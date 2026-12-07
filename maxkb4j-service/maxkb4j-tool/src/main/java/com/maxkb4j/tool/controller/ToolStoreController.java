@@ -1,8 +1,10 @@
 package com.maxkb4j.tool.controller;
 
 import com.alibaba.fastjson.JSONObject;
+import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
+import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.IoUtil;
 import com.maxkb4j.common.util.JarUtil;
@@ -30,6 +32,7 @@ import java.util.stream.Collectors;
 @RequestMapping(AppConst.ADMIN_API)
 public class ToolStoreController {
 
+    @SaCheckPerm(PermissionEnum.TOOL_READ)
     @GetMapping("/workspace/internal/tool")
     public R<List<ToolVO>> store(String name) throws IOException {
         List<ToolEntity> list = new ArrayList<>();

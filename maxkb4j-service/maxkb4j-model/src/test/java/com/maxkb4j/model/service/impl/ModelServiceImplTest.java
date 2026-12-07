@@ -36,7 +36,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * {@link ModelServiceImpl#updateModel(String, ModelEntity)} 凭证回退逻辑测试：
- * 未传 credential、回传脱敏 apiKey、回传新 apiKey 三条路径均不应 NPE 且密钥不被脱敏值覆盖。
+ * 未传 credential、回传脱敏 apiKey、回传新 apiKey 三条路径均不应 NPE 且密钥不被脱敏值覆盖，
+ * 落库必须是明文密钥，而返回值必须脱敏。
  * 另含 {@link ModelServiceImpl#createModel(ModelEntity)} 事务边界测试：
  * 远程校验必须发生在事务开启之前，避免长校验占死数据库连接。
  */
@@ -61,6 +62,7 @@ class ModelServiceImplTest {
     private PlatformTransactionManager transactionManager;
 
     private ModelServiceImpl service;
+    private String persistedApiKey;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -80,6 +82,17 @@ class ModelServiceImplTest {
         field.set(target, value);
     }
 
+    /**
+     * 落库参数要在调用当时快照：updateModel 返回前会就地脱敏同一个 credential 对象。
+     */
+    private void stubUpdateByIdCapturingApiKey() {
+        when(modelMapper.updateById(any(ModelEntity.class))).thenAnswer(invocation -> {
+            ModelCredential credential = invocation.getArgument(0, ModelEntity.class).getCredential();
+            persistedApiKey = credential == null ? null : credential.getApiKey();
+            return 1;
+        });
+    }
+
     @Test
     void updateModel_credentialMissing_fallsBackToStoredCredential() {
         ModelEntity stored = storedModel();
@@ -87,7 +100,7 @@ class ModelServiceImplTest {
         when(modelMapper.selectCount(any())).thenReturn(0L);
         when(modelMapper.selectById(MODEL_ID)).thenReturn(stored);
         when(providerRegistry.get("OpenAI")).thenReturn(provider);
-        when(modelMapper.updateById(any(ModelEntity.class))).thenReturn(1);
+        stubUpdateByIdCapturingApiKey();
 
         ModelEntity request = requestModel();
         request.setCredential(null);
@@ -96,7 +109,8 @@ class ModelServiceImplTest {
 
         assertNotNull(result.getCredential());
         assertSame(stored.getCredential(), result.getCredential());
-        assertEquals(STORED_API_KEY, result.getCredential().getApiKey());
+        assertEquals(STORED_API_KEY, persistedApiKey);
+        assertEquals(DataMaskUtil.maskApiKey(STORED_API_KEY), result.getCredential().getApiKey());
         verify(provider).modelIsValid(eq("LLM"), eq("gpt-4o"), same(stored.getCredential()), any());
     }
 
@@ -107,7 +121,7 @@ class ModelServiceImplTest {
         when(modelMapper.selectCount(any())).thenReturn(0L);
         when(modelMapper.selectById(MODEL_ID)).thenReturn(stored);
         when(providerRegistry.get("OpenAI")).thenReturn(provider);
-        when(modelMapper.updateById(any(ModelEntity.class))).thenReturn(1);
+        stubUpdateByIdCapturingApiKey();
 
         ModelCredential credential = new ModelCredential();
         credential.setApiKey(DataMaskUtil.maskApiKey(STORED_API_KEY));
@@ -117,7 +131,8 @@ class ModelServiceImplTest {
 
         ModelEntity result = service.updateModel(MODEL_ID, request);
 
-        assertEquals(STORED_API_KEY, result.getCredential().getApiKey());
+        assertEquals(STORED_API_KEY, persistedApiKey);
+        assertEquals(DataMaskUtil.maskApiKey(STORED_API_KEY), result.getCredential().getApiKey());
         assertEquals("https://new.example.com/v1", result.getCredential().getBaseUrl());
     }
 
@@ -127,7 +142,7 @@ class ModelServiceImplTest {
         when(modelMapper.selectCount(any())).thenReturn(0L);
         when(modelMapper.selectById(MODEL_ID)).thenReturn(storedModel());
         when(providerRegistry.get("OpenAI")).thenReturn(provider);
-        when(modelMapper.updateById(any(ModelEntity.class))).thenReturn(1);
+        stubUpdateByIdCapturingApiKey();
 
         ModelCredential credential = new ModelCredential();
         credential.setApiKey("sk-brand-new-key");
@@ -138,7 +153,8 @@ class ModelServiceImplTest {
         ModelEntity result = service.updateModel(MODEL_ID, request);
 
         assertSame(credential, result.getCredential());
-        assertEquals("sk-brand-new-key", result.getCredential().getApiKey());
+        assertEquals("sk-brand-new-key", persistedApiKey);
+        assertEquals(DataMaskUtil.maskApiKey("sk-brand-new-key"), result.getCredential().getApiKey());
     }
 
     @Test

@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /**
  * OSS 文件 HTTP 响应处理工具类。
@@ -23,6 +24,16 @@ public final class FileResponseHelper {
      */
     public static final String DEFAULT_CONTENT_TYPE = "application/octet-stream";
 
+    /**
+     * SVG 媒体类型，可内嵌脚本，禁止内联预览。
+     */
+    private static final String SVG_MEDIA_TYPE = "image/svg+xml";
+
+    /**
+     * PDF 媒体类型，支持内联预览。
+     */
+    private static final String PDF_MEDIA_TYPE = "application/pdf";
+
     private FileResponseHelper() {
     }
 
@@ -30,13 +41,28 @@ public final class FileResponseHelper {
      * 判断给定 Content-Type 是否支持浏览器内联预览。
      * <p>
      * 注意：SVG（image/svg+xml）可内嵌脚本，若以 inline 返回会形成同源存储 XSS，
-     * 因此排除在预览白名单之外，强制走附件下载。
+     * 因此排除在预览白名单之外，强制走附件下载。比较前必须先剥离 {@code ; charset=...}
+     * 等参数并归一化，否则 {@code image/svg+xml; charset=utf-8} 会绕过排除规则。
      * </p>
      */
     public static boolean isPreviewAble(String contentType) {
-        return contentType != null
-                && !"image/svg+xml".equalsIgnoreCase(contentType)
-                && (contentType.startsWith("image/") || "application/pdf".equals(contentType));
+        String mediaType = extractMediaType(contentType);
+        if (mediaType == null || SVG_MEDIA_TYPE.equals(mediaType)) {
+            return false;
+        }
+        return mediaType.startsWith("image/") || PDF_MEDIA_TYPE.equals(mediaType);
+    }
+
+    /**
+     * 剥离参数并归一化出媒体类型主体，无法识别时返回 {@code null}。
+     */
+    private static String extractMediaType(String contentType) {
+        if (contentType == null) {
+            return null;
+        }
+        int semicolonIndex = contentType.indexOf(';');
+        String mediaType = (semicolonIndex < 0 ? contentType : contentType.substring(0, semicolonIndex)).trim();
+        return mediaType.isEmpty() ? null : mediaType.toLowerCase(Locale.ROOT);
     }
 
     /**

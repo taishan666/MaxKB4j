@@ -46,6 +46,31 @@ class CompareOperatorTest {
     }
 
     @Test
+    void equalAndNotEqualAcrossTypes() {
+        assertThat(CompareOperator.EQ.compare(5, "5")).isTrue();
+        assertThat(CompareOperator.EQ.compare(5, "6")).isFalse();
+        assertThat(CompareOperator.EQ.compare(5.0, "5")).isTrue();
+        assertThat(CompareOperator.EQ.compare("5", 5)).isTrue();
+        assertThat(CompareOperator.EQ.compare(5, "abc")).isFalse();
+        assertThat(CompareOperator.EQ.compare(Boolean.TRUE, "true")).isTrue();
+        assertThat(CompareOperator.EQ.compare(Boolean.TRUE, "false")).isFalse();
+        assertThat(CompareOperator.EQ.compare(Boolean.FALSE, "false")).isTrue();
+        assertThat(CompareOperator.EQ.compare(Boolean.TRUE, "abc")).isFalse();
+
+        assertThat(CompareOperator.NE.compare(5, "6")).isTrue();
+        assertThat(CompareOperator.NE.compare(5, "5")).isFalse();
+        assertThat(CompareOperator.NE.compare(Boolean.TRUE, "false")).isTrue();
+        assertThat(CompareOperator.NE.compare(Boolean.TRUE, "true")).isFalse();
+    }
+
+    @Test
+    void equalDoesNotCoerceCollectionsOrUnrelatedTypes() {
+        assertThat(CompareOperator.EQ.compare(List.of(1, 2, 3), "3")).isFalse();
+        assertThat(CompareOperator.EQ.compare(List.of("a"), List.of("a"))).isTrue();
+        assertThat(CompareOperator.EQ.compare(Boolean.TRUE, 1)).isFalse();
+    }
+
+    @Test
     void containAndNotContain() {
         assertThat(CompareOperator.CONTAIN.compare("hello world", "world")).isTrue();
         assertThat(CompareOperator.CONTAIN.compare("hello world", "mars")).isFalse();

@@ -1,8 +1,10 @@
 package com.maxkb4j.model.controller;
 
+import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.domain.dto.KeyAndValue;
+import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.model.form.BaseField;
 import com.maxkb4j.model.enums.ModelType;
 import com.maxkb4j.model.provider.AbsModelProvider;
@@ -33,6 +35,7 @@ public class ProviderController {
 
     private final ModelProviderRegistry providerRegistry;
 
+    @SaCheckPerm(PermissionEnum.MODEL_READ)
     @GetMapping(ApiPath.PROVIDER)
     public R<List<ModelProviderInfo>> provider(String modelType) {
         if (StringUtils.isBlank(modelType)) {

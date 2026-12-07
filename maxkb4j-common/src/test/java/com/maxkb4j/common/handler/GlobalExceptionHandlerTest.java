@@ -15,7 +15,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void handleSaJwtException_expiredTokenReturnsExpiredMessage() {
-        SaJwtException exception = (SaJwtException) new SaJwtException("token expired")
+        SaJwtException exception = new SaJwtException("token expired")
                 .setCode(SaJwtErrorCode.CODE_30204);
         MockHttpServletResponse response = new MockHttpServletResponse();
 

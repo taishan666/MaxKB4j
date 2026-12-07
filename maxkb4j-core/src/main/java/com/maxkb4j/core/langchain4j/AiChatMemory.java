@@ -4,13 +4,14 @@ import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.service.memory.ChatMemoryService;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import static dev.langchain4j.internal.ValidationUtils.ensureNotNull;
 
+@Slf4j
 public class AiChatMemory implements ChatMemory {
     private final Object id;
     private final List<ChatMessage> messages;
@@ -26,13 +27,15 @@ public class AiChatMemory implements ChatMemory {
     }
 
     public static AiChatMemory withMessages(Object chatId, List<ChatMessage> messages) {
-        List<ChatMessage> historyMessages = new ArrayList<>(messages.size());
-        historyMessages.addAll(messages);
-        if (Objects.nonNull(chatId)) {
-            return builder().id(chatId).messages(historyMessages).build();
+        // 必须拷贝为可变列表：调用方传入的可能是不可变列表，且本实例后续要 add()
+        List<ChatMessage> historyMessages = messages == null ? new ArrayList<>() : new ArrayList<>(messages);
+        if (chatId == null) {
+            // 回退到默认 id 而非丢弃历史：会话 ID 缺失时上下文仍需保留，否则模型表现为「不记得上一句」
+            log.warn("chatId is null, falling back to the default chat memory id; {} history message(s) retained",
+                    historyMessages.size());
+            return builder().messages(historyMessages).build();
         }
-        // 不能使用 List.of()：不可变列表会导致后续 add() 抛 UnsupportedOperationException
-        return builder().messages(new ArrayList<>()).build();
+        return builder().id(chatId).messages(historyMessages).build();
     }
 
     @Override

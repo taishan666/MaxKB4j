@@ -100,7 +100,11 @@ public class MessageConverter {
             if (RenderTags.containsFormRender(answer)) {
                 continue;
             }
-            messages.add(new UserMessage(record.getProblemText()));
+            String problem = record.getProblemText();
+            if (problem == null) {
+                problem = "";
+            }
+            messages.add(new UserMessage(problem));
             messages.add(new AiMessage(RenderTags.stripToolCallsRender(answer)));
         }
         return lastRounds(messages, dialogueRounds);

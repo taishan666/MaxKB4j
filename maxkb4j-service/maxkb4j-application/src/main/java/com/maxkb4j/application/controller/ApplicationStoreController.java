@@ -4,8 +4,10 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.application.entity.ApplicationEntity;
 import com.maxkb4j.application.util.ResourceUtil;
+import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
+import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.common.util.IoUtil;
 import com.maxkb4j.common.util.JarUtil;
 import com.maxkb4j.application.dto.AppTemplate;
@@ -31,6 +33,7 @@ import java.util.stream.Collectors;
 @RequestMapping(AppConst.ADMIN_API)
 public class ApplicationStoreController {
 
+    @SaCheckPerm(PermissionEnum.APPLICATION_READ)
     @GetMapping("/workspace/store/application_template")
     public R<JSONObject> applicationTemplate(String name) throws IOException {
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();

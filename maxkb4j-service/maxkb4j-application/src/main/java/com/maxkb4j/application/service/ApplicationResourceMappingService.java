@@ -34,9 +34,9 @@ public class ApplicationResourceMappingService {
         List<String> modelIds = new ArrayList<>(Stream.of(app.getModelId(), app.getSttModelId(), app.getTtsModelId())
                 .filter(Objects::nonNull)
                 .toList());
-        List<String> applicationIds = app.getApplicationIds() == null ? new ArrayList<>() : app.getApplicationIds();
-        List<String> knowledgeIds = app.getKnowledgeIds() == null ? new ArrayList<>() : app.getKnowledgeIds();
-        List<String> toolIds = app.getToolIds() == null ? new ArrayList<>() : app.getToolIds();
+        List<String> applicationIds = app.getApplicationIds() == null ? new ArrayList<>() : new ArrayList<>(app.getApplicationIds());
+        List<String> knowledgeIds = app.getKnowledgeIds() == null ? new ArrayList<>() : new ArrayList<>(app.getKnowledgeIds());
+        List<String> toolIds = app.getToolIds() == null ? new ArrayList<>() : new ArrayList<>(app.getToolIds());
         JSONObject workFlow = app.getWorkFlow();
         if (workFlow != null && workFlow.containsKey("nodes")) {
             JSONArray nodes = workFlow.getJSONArray("nodes");

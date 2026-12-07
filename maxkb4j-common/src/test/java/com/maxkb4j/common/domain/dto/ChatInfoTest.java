@@ -52,4 +52,25 @@ class ChatInfoTest {
                 .extracting(ChatRecordDTO::getId)
                 .isEqualTo("record-1");
     }
+
+    /**
+     * 缓存中已存在 id 为 null 的记录（外部注入的历史消息）时，不得抛 NPE，
+     * 且新记录不能因 id 同为空而被误判为同一条导致替换丢记录。
+     */
+    @Test
+    void addChatRecord_withNullIdHistoryRecord_doesNotThrowAndAppends() {
+        ChatInfo chatInfo = new ChatInfo("chat-1", "app-1");
+        ChatRecordDTO nullIdRecord = new ChatRecordDTO();
+        nullIdRecord.setAnswerText("history");
+        chatInfo.addChatRecord(nullIdRecord);
+
+        ChatRecordDTO current = new ChatRecordDTO();
+        current.setId("record-1");
+        current.setAnswerText("current");
+        chatInfo.addChatRecord(current);
+
+        assertThat(chatInfo.getChatRecordList())
+                .extracting(ChatRecordDTO::getAnswerText)
+                .containsExactly("history", "current");
+    }
 }

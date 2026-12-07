@@ -19,10 +19,9 @@ import java.util.stream.Collectors;
 @AllArgsConstructor
 public enum CompareOperator {
 
-    EQ("eq", "等于", Objects::equals),
+    EQ("eq", "等于", (source, target) -> isEqual(source, target)),
 
-    NE("ne", "不等于", (source, target) ->
-            !Objects.equals(source, target)),
+    NE("ne", "不等于", (source, target) -> !isEqual(source, target)),
 
     GT("gt", "大于", (source, target) -> {
         Integer cmp = compareNumeric(source, target);
@@ -137,6 +136,46 @@ public enum CompareOperator {
      */
     public static CompareOperator fromCode(String code) {
         return code == null ? null : CODE_MAP.get(code);
+    }
+
+    /**
+     * Equality that tolerates the type mismatch between the referenced workflow value
+     * and the string literal configured on the condition (e.g. 5 vs "5", true vs "true").
+     */
+    private static boolean isEqual(Object source, Object target) {
+        if (source == null || target == null) {
+            return source == target;
+        }
+        if (source instanceof Boolean || target instanceof Boolean) {
+            Boolean sourceBool = toBoolean(source);
+            Boolean targetBool = toBoolean(target);
+            if (sourceBool != null && targetBool != null) {
+                return sourceBool.equals(targetBool);
+            }
+        }
+        if ((source instanceof Number || source instanceof String)
+                && (target instanceof Number || target instanceof String)) {
+            Integer cmp = compareNumeric(source, target);
+            if (cmp != null) {
+                return cmp == 0;
+            }
+        }
+        return source.equals(target);
+    }
+
+    private static Boolean toBoolean(Object value) {
+        if (value instanceof Boolean bool) {
+            return bool;
+        }
+        if (value instanceof String str) {
+            if ("true".equalsIgnoreCase(str)) {
+                return Boolean.TRUE;
+            }
+            if ("false".equalsIgnoreCase(str)) {
+                return Boolean.FALSE;
+            }
+        }
+        return null;
     }
 
     /**

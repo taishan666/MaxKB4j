@@ -9,6 +9,8 @@ import com.maxkb4j.application.service.IApplicationChatService;
 import com.maxkb4j.common.cache.ChatInfoStore;
 import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.chat.filter.ChatCompletionsStreamRoutingFilter;
+import com.maxkb4j.chat.dto.OpenAIMessage;
+import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.domain.vo.Answer;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.dto.ChatParams;
@@ -27,6 +29,8 @@ import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -259,5 +263,25 @@ class ChatOpenAiControllerTest {
         assertFalse(responseBody.contains("chat.completion"), responseBody);
         verify(chatService, never()).chatOpen(anyString(), anyBoolean());
         verify(chatService, never()).chatMessage(any(ChatParams.class), any(ChatState.class), any());
+    }
+
+    /**
+     * 预置进会话缓存的历史记录必须带 id：ChatInfo.addChatRecord 按 id 匹配，
+     * id 为 null 会使本轮记录写不进缓存，后续轮次上下文持续丢失。
+     */
+    @Test
+    void buildHistoryRecords_assignsIdToEveryRecord() {
+        List<ChatRecordDTO> history = ChatOpenAiController.buildHistoryRecords(List.of(
+                OpenAIMessage.user("q1"),
+                OpenAIMessage.assistant("a1"),
+                OpenAIMessage.user("q2"),
+                OpenAIMessage.assistant("a2"),
+                OpenAIMessage.user("q3")));
+
+        assertEquals(2, history.size());
+        for (ChatRecordDTO record : history) {
+            assertNotNull(record.getId(), "历史记录 id 不能为空");
+        }
+        assertNotEquals(history.get(0).getId(), history.get(1).getId());
     }
 }

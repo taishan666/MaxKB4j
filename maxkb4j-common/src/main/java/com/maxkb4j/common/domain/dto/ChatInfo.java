@@ -39,11 +39,14 @@ public class ChatInfo implements Serializable {
 
     public synchronized void addChatRecord(ChatRecordDTO chatRecord) {
         String chatRecordId = chatRecord.getId();
-        // 存在相同 id 的记录时替换，否则添加
-        for (int i = 0; i < this.chatRecordList.size(); i++) {
-            if (this.chatRecordList.get(i).getId().equals(chatRecordId)) {
-                this.chatRecordList.set(i, chatRecord);
-                return;
+        // 存在相同 id 的记录时替换，否则添加；id 为空的记录（外部注入的历史消息）没有可比身份，直接追加，
+        // 否则与已有空 id 记录按相等匹配会误替换丢记录
+        if (chatRecordId != null) {
+            for (int i = 0; i < this.chatRecordList.size(); i++) {
+                if (chatRecordId.equals(this.chatRecordList.get(i).getId())) {
+                    this.chatRecordList.set(i, chatRecord);
+                    return;
+                }
             }
         }
         this.chatRecordList.add(chatRecord);

@@ -1,6 +1,7 @@
 package com.maxkb4j.chat.controller;
 
 import com.alibaba.fastjson.JSON;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.application.dto.ApplicationApiKeyDTO;
 import com.maxkb4j.application.dto.ChatResponse;
 import com.maxkb4j.common.domain.vo.ResultCallback;
@@ -102,6 +103,8 @@ public class ChatOpenAiController {
 
     private static ChatRecordDTO newRecord(OpenAIMessage problem, OpenAIMessage answer) {
         ChatRecordDTO record = new ChatRecordDTO();
+        // 预置进缓存的记录必须带 id，否则 ChatInfo.addChatRecord 按 id 匹配时取到 null
+        record.setId(IdWorker.get32UUID());
         record.setProblemText(problem.getContent());
         record.setAnswerText(answer != null ? answer.getContent() : "");
         return record;

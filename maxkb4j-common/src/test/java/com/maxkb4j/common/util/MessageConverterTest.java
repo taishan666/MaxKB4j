@@ -95,6 +95,16 @@ class MessageConverterTest {
     }
 
     @Test
+    void toHistoryMessages_nullProblemTextFallsBackToEmpty() {
+        List<ChatMessage> messages = MessageConverter.toHistoryMessages(
+                List.of(record(null, "a1")), 5);
+
+        assertThat(messages).hasSize(2);
+        assertThat(((UserMessage) messages.get(0)).singleText()).isEmpty();
+        assertThat(((AiMessage) messages.get(1)).text()).isEqualTo("a1");
+    }
+
+    @Test
     void toHistoryMessages_keepsOnlyLastRounds() {
         List<ChatRecordDTO> records = List.of(
                 record("q1", "a1"),

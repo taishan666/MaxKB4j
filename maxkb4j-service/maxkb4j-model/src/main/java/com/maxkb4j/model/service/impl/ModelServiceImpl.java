@@ -167,6 +167,11 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, ModelEntity> impl
         modelProvider.modelIsValid(model.getModelType(), model.getModelName(), model.getCredential(), params);
         this.updateById(model);
         evictCache(id);
+        // 与 getInfo 保持一致：响应体不得回传明文密钥，必须在落库之后脱敏，否则会把掩码写进库
+        ModelCredential updatedCredential = model.getCredential();
+        if (updatedCredential != null) {
+            updatedCredential.setApiKey(DataMaskUtil.maskApiKey(updatedCredential.getApiKey()));
+        }
         return model;
     }
 
