@@ -73,7 +73,7 @@ services:
       # 可选：默认管理员口令；不设置时首次启动自动生成随机口令并打印到日志
       - SYSTEM_DEFAULT_PASSWORD=${SYSTEM_DEFAULT_PASSWORD:-}
       - SPRING_DATA_MONGODB_URI=mongodb://tarzan_mongo:ycn4NRhjN2@mongo:27017/MaxKB4j?authSource=admin
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/MaxKB4j
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/MaxKB4j?client_encoding=UTF8
       - SPRING_DATASOURCE_USERNAME=tarzan_postgres
       - SPRING_DATASOURCE_PASSWORD=ycn4NRhjN2
     volumes:

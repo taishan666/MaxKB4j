@@ -106,25 +106,3 @@ system:
   # 防止伪造请求头绕过嵌入/分享 IP 白名单、@RateLimit 限流与验证码绑定。
   # 部署在 nginx 等反代之后时，需把反代网段加入此列表（并确保反代追加而非透传 X-Forwarded-For）
   trusted-proxies: []
-
-
-
-# Docling 文档解析引擎
-doc-ling:
-  enabled: ${MINERU_ENABLED:false}
-  # 自建 Docling 服务地址（self-hosted 模式）
-  base-url: http://localhost:5001
-  # API Key（precision 模式必填）
-  api-key:
-  enable-ocr: true
-  enable-table: true
-  enable-code: false
-  enable-formula: false
-  timeout: 600
-  supported-extensions:
-    - .pdf
-    - .docx
-    - .pptx
-    - .csv
-    - .xlsx
-    - .html

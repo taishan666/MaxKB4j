@@ -175,7 +175,7 @@ servers, no proxy needed, auto-scaling).
 | Category       | Tech                                                    |
 |:---------------|:--------------------------------------------------------|
 | Backend        | Java 21, Spring Boot 3, Virtual Threads, Sa-Token       |
-| AI framework   | LangChain4j 1.x, Docling document parsing, Volcengine Ark SDK |
+| AI framework   | LangChain4j 1.x, local document parsing, Volcengine Ark SDK |
 | Storage        | PostgreSQL 15 + pgvector, MongoDB 6.0+, Caffeine cache  |
 | Frontend       | Element Plus, Vue 3, Node.js v20.16.0                    |
 | Script sandbox | groovy-sandbox                                          |

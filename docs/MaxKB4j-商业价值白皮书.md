@@ -56,7 +56,7 @@ maxkb4j-start        启动入口、配置、打包
 | Sa-Token                     | 1.39.0 | 成熟的权限/SSO 框架，企业级鉴权开箱即用      |
 | MyBatis-Plus                 | 3.5.9  | 主流 ORM，DBA 与 Java 团队零学习成本   |
 | PostgreSQL + pgvector        | 0.7.0  | 用一套数据库同时承载业务与向量，运维极简        |
-| Docling                      | 0.5.2  | IBM 出品的文档解析引擎，复杂版式/表格抽取更准   |
+| 本地文档解析器                       | 内置    | PDF/Word/Excel/PPT/CSV/HTML/MD/TXT 统一解析 |
 | Caffeine                     | 2.9    | 多级缓存，加速检索与模型调用链             |
 
 > 一句话：**没有"炫技式"的冷门依赖，全是 Java 企业团队熟悉的主流栈**——这意味着可维护、可招聘、可接手，是企业敢于上生产的前提。
@@ -82,7 +82,7 @@ maxkb4j-start        启动入口、配置、打包
 
 知识库（knowledge）是代码库中投入最大的模块（近三月 49 次提交），构建了一条完整的、可治理的 RAG 管线：
 
-- **多格式文档解析**：内置 PDF / Word / Excel / PPT / CSV / HTML / Markdown / TXT 解析器，并集成 Docling 引擎处理复杂版式与表格。
+- **多格式文档解析**：内置 PDF / Word / Excel / PPT / CSV / HTML / Markdown / TXT 解析器，全部在本地完成解析。
 - **向量存储与检索重塑**：采用 **PostgreSQL + pgvector**，一套库同时跑业务与向量检索；支持批量处理、重试机制、统一相似度计算标准。
 - **二阶段精排**：支持 **Reranker（重排序）模型**，对召回结果二次排序，显著提升 Top-K 命中率。
 - **知识治理**：文档标签体系、按标签检索/删除、批量导出、问题更新自动重新向量化、批量删除分块事务。
@@ -279,11 +279,11 @@ MaxKB4j 采用 **Open Core（开放核心）** 模式，可持续且健康：
 | 模块结构    | 5 层 Maven 架构，9 个业务子模块 + 8 个契约子模块                                                          |
 | 工作流节点   | 30+ 种节点类型                                                                                 |
 | 模型供应商   | 约 18 家（国际 + 国内公有 + 本地私有）                                                                  |
-| 文档解析器   | PDF/Word/Excel/PPT/CSV/HTML/MD/TXT + Docling                                              |
+| 文档解析器   | PDF/Word/Excel/PPT/CSV/HTML/MD/TXT（本地解析）                                                   |
 | 预置智能体模板 | 12 个行业模板                                                                                  |
 | 内置工具库   | 搜索/消息推送/数据库/OCR/图表/翻译等                                                                    |
 | 触发器     | 定时（Cron）+ 事件（Webhook）                                                                     |
 | 接入方式    | RESTful API / OpenAI 兼容接口 / MCP / iframe / Web SDK                                        |
-| 技术栈     | Java 21 · Spring Boot 3 · LangChain4j 1.17 · Sa-Token · MyBatis-Plus · pgvector · Docling |
+| 技术栈     | Java 21 · Spring Boot 3 · LangChain4j 1.17 · Sa-Token · MyBatis-Plus · pgvector · 本地文档解析 |
 
 > 📌 本文基于 MaxKB4j 代码库（`maxkb4j-*` 模块、`deploy`、`README`）阅读理解撰写，能力点均可在对应源码与模块目录中验证。

@@ -55,12 +55,14 @@
         <rapidocr.platform.version>1.2.2</rapidocr.platform.version>
         <imageio.version>1.4.0</imageio.version>
         <jsoup.version>1.15.3</jsoup.version>
-        <docling.version>0.5.2</docling.version>
         <ivy.version>2.5.2</ivy.version>
         <ofdrw.version>2.2.3</ofdrw.version>
         <jaudiotagger.version>2.0.3</jaudiotagger.version>
         <httpclient.version>4.5.14</httpclient.version>
         <volcengine-ark.version>2.0.27</volcengine-ark.version>
+        <verapdf.validation.version>1.31.250</verapdf.validation.version>
+        <verapdf.wcag.algorithms.version>1.31.53</verapdf.wcag.algorithms.version>
+        <opendataloader-pdf-core.version>2.5.25</opendataloader-pdf-core.version>
     </properties>
     <modules>
         <module>maxkb4j-common</module>
@@ -408,17 +410,6 @@
                 <artifactId>langchain4j-experimental-skills-shell</artifactId>
                 <version>${langchain4j.beta.version}</version>
             </dependency>
-            <!--   langchain4j-parser -->
-            <dependency>
-                <groupId>ai.docling</groupId>
-                <artifactId>docling-serve-client</artifactId>
-                <version>${docling.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>dev.langchain4j</groupId>
-                <artifactId>langchain4j-document-parser-docling</artifactId>
-                <version>${langchain4j.beta.version}</version>
-            </dependency>
             <dependency>
                 <groupId>com.openai</groupId>
                 <artifactId>openai-java</artifactId>
@@ -549,6 +540,27 @@
                 <artifactId>volcengine-java-sdk-ark-runtime</artifactId>
                 <version>${volcengine-ark.version}</version>
             </dependency>
+            <!-- opendataloader-pdf-core 使用 [1.31.0,1.32.0-RC) 版本区间，固定解析结果避免 dev 仓库版本漂移 -->
+            <dependency>
+                <groupId>org.verapdf</groupId>
+                <artifactId>validation-model</artifactId>
+                <version>${verapdf.validation.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.verapdf</groupId>
+                <artifactId>wcag-validation</artifactId>
+                <version>${verapdf.validation.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.verapdf</groupId>
+                <artifactId>wcag-algorithms</artifactId>
+                <version>${verapdf.wcag.algorithms.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.opendataloader</groupId>
+                <artifactId>opendataloader-pdf-core</artifactId>
+                <version>${opendataloader-pdf-core.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
     <dependencies>
@@ -572,6 +584,14 @@
             <snapshots>
                 <enabled>true</enabled>
             </snapshots>
+        </repository>
+        <repository>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+            <id>vera-dev</id>
+            <name>Vera development</name>
+            <url>https://artifactory.openpreservation.org/artifactory/vera-dev</url>
         </repository>
     </repositories>
 
