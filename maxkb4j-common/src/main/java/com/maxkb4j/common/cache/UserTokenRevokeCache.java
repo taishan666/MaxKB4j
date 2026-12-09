@@ -21,8 +21,8 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>Sa-Token 的 {@code StpLogicJwtForStateless} 模式下令牌自包含、服务端不存会话，
  * {@code logout()} 等操作无法使已签发的令牌失效。本缓存按用户记录「撤销时间戳」，
- * 请求侧比对令牌签发时间({@link StpKit#ISSUED_AT_CLAIM} iat claim)：签发时间早于撤销
- * 时间戳的令牌一律拒绝。禁用用户、删除用户、重置口令后调用 {@link #revoke(String)}
+ * 请求侧比对令牌签发时间({@link StpKit#ISSUED_AT_CLAIM} iat claim)：签发时间不晚于撤销
+ * 时间戳的令牌一律拒绝。禁用用户、删除用户、重置口令、登出后调用 {@link #revoke(String)}
  * 即可令其存量令牌立即失效；撤销后的重新登录会获得携带新 iat 的令牌，不受影响。
  *
  * <p>撤销记录的过期时间取 sa-token 的 token 有效期(timeout) 加缓冲，
@@ -64,11 +64,11 @@ public class UserTokenRevokeCache {
     }
 
     /**
-     * 撤销指定用户的全部存量令牌（记录当前撤销时间戳）。
-     * 撤销后签发于该时间点之前的令牌在请求侧校验时即被拒绝。
+     * 撤销指定用户的全部存量令牌（记录当前撤销时间戳，毫秒）。
+     * 撤销后签发于该时间点及之前的令牌在请求侧校验时即被拒绝。
      */
     public void revoke(String userId) {
-        cache.put(userId, System.currentTimeMillis() / 1000);
+        cache.put(userId, System.currentTimeMillis());
     }
 
     /**
@@ -78,12 +78,12 @@ public class UserTokenRevokeCache {
         if (userIds == null || userIds.isEmpty()) {
             return;
         }
-        long revokedAt = System.currentTimeMillis() / 1000;
+        long revokedAt = System.currentTimeMillis();
         userIds.forEach(userId -> cache.put(userId, revokedAt));
     }
 
     /**
-     * 校验令牌未被撤销：签发时间(iat)早于撤销时间戳时抛出 TOKEN_FREEZE 未登录异常。
+     * 校验令牌未被撤销：签发时间(iat)不晚于撤销时间戳时抛出 TOKEN_FREEZE 未登录异常。
      * <p>失败安全（fail-closed）：令牌缺少 iat（如升级前的存量令牌）或解析失败时，
      * 只要该用户存在撤销记录即拒绝——客户端重新登录即可获得携带 iat 的新令牌。
      *
@@ -97,13 +97,13 @@ public class UserTokenRevokeCache {
             return;
         }
         long issuedAt = tokenIssuedAt(tokenValue, stpLogic);
-        if (issuedAt <= 0 || issuedAt < revokedAt) {
+        if (issuedAt <= 0 || issuedAt <= revokedAt) {
             throw new NotLoginException(I18nUtil.get("auth.token.invalid"), stpLogic.getLoginType(), NotLoginException.TOKEN_FREEZE);
         }
     }
 
     /**
-     * 解析令牌签发时间(iat，秒级时间戳)；解析失败返回 0。
+     * 解析令牌签发时间(iat，毫秒级时间戳)；解析失败返回 0。
      */
     private long tokenIssuedAt(String tokenValue, StpLogicJwtForStateless stpLogic) {
         try {

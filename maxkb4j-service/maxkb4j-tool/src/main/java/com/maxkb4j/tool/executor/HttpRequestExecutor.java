@@ -7,14 +7,19 @@ import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.domain.dto.KeyAndValue;
 import com.maxkb4j.tool.dto.ToolHttpRequest;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.model.input.PromptTemplate;
 import lombok.Getter;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Getter
 public class HttpRequestExecutor extends AbsToolExecutor {
+
+    /** 与 langchain4j DefaultPromptTemplateFactory 的变量占位符规则保持一致 */
+    private static final Pattern VARIABLE_PATTERN = Pattern.compile("\\{\\{\\s*(.+?)\\s*\\}\\}");
+
     private final ToolHttpRequest data;
     private final Map<String, Object> initParams;
 
@@ -111,10 +116,18 @@ public class HttpRequestExecutor extends AbsToolExecutor {
     }
 
     private String renderPrompt(String prompt, Map<String, Object> variables) {
-        if (StringUtils.isNotBlank(prompt)) {
-            PromptTemplate promptTemplate = PromptTemplate.from(prompt);
-            return promptTemplate.apply(variables).text();
+        if (StringUtils.isBlank(prompt)) {
+            return "";
         }
-        return "";
+        // 自行替换而非调用 PromptTemplate：后者对缺失变量、值为 null 的变量以及渲染结果为空串
+        // （如 header 值为单个可选占位符）都会抛 IllegalArgumentException，导致可选参数未提供时整个工具调用失败
+        Matcher matcher = VARIABLE_PATTERN.matcher(prompt);
+        StringBuilder rendered = new StringBuilder(prompt.length());
+        while (matcher.find()) {
+            Object value = variables.get(matcher.group(1).trim());
+            matcher.appendReplacement(rendered, Matcher.quoteReplacement(value == null ? "" : value.toString()));
+        }
+        matcher.appendTail(rendered);
+        return rendered.toString();
     }
 }

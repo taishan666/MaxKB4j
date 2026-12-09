@@ -11,10 +11,11 @@ import java.util.Map;
 public class StpKit {
 
     /**
-     * 签发时间(JWT 载荷 claim,秒级时间戳)。
+     * 签发时间(JWT 载荷 claim,毫秒级时间戳)。
      * <p>sa-token-jwt 的 eff 为失效时间(毫秒)而非签发时间,无法用于令牌撤销比对,
      * 故在 {@link StpLogicJwtForStateless#createTokenValue} 中自动写入本 claim,
-     * 供 {@code UserTokenRevokeCache} 按「签发时间早于撤销时间点即失效」规则校验。
+     * 供 {@code UserTokenRevokeCache} 按「签发时间不晚于撤销时间点即失效」规则校验。
+     * <p>用毫秒而非秒:撤销与签发可能落在同一秒内,秒级截断会给撤销留下时间窗。
      */
     public static final String ISSUED_AT_CLAIM = "iat";
 
@@ -60,7 +61,7 @@ public class StpKit {
      */
     private static Map<String, Object> withIssuedAt(Map<String, Object> extraData) {
         Map<String, Object> extra = extraData == null ? new HashMap<>() : new HashMap<>(extraData);
-        extra.put(ISSUED_AT_CLAIM, System.currentTimeMillis() / 1000);
+        extra.put(ISSUED_AT_CLAIM, System.currentTimeMillis());
         return extra;
     }
 

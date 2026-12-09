@@ -7,11 +7,15 @@ import com.maxkb4j.application.service.IApplicationChatService;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.vo.Answer;
+import com.maxkb4j.common.domain.vo.ChatMessageVO;
+import com.maxkb4j.common.domain.vo.ResultCallback;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.tool.service.IToolExecuteService;
 import com.maxkb4j.tool.service.IToolService;
 import com.maxkb4j.trigger.entity.EventTriggerTaskEntity;
+import com.maxkb4j.trigger.entity.EventTriggerTaskRecordEntity;
+import com.maxkb4j.trigger.enums.TaskState;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -52,6 +56,49 @@ class TriggerTaskExecutorTest {
 
     @Test
     void applicationTaskCarriesStableTriggerUserId() {
+        EventTriggerTaskEntity task = applicationTask();
+        when(taskService.list(any(Wrapper.class))).thenReturn(List.of(task));
+        when(applicationChatService.chatOpen("app-1", false)).thenReturn("chat-1");
+        when(applicationChatService.chatMessage(any(ChatParams.class), any(ChatState.class), any()))
+                .thenReturn(new ChatResponse(
+                        List.of(Answer.builder().content("done").build()), new JSONObject()));
+
+        executor.execute("trigger-1", new JSONObject());
+
+        ArgumentCaptor<ChatState> captor = ArgumentCaptor.forClass(ChatState.class);
+        verify(applicationChatService).chatOpen(eq("app-1"), eq(false));
+        verify(applicationChatService).chatMessage(any(ChatParams.class), captor.capture(), any());
+        assertEquals("app-1", captor.getValue().getAppId());
+        assertEquals("trigger-1", captor.getValue().getChatUserId());
+        assertEquals(ChatUserType.TRIGGER_USER, captor.getValue().getChatUserType());
+        assertEquals(ChatSource.TRIGGER, captor.getValue().getSource());
+    }
+
+    /**
+     * chatMessage 在访问超限 / 应用不存在时只通过 callback.onError 报错并返回空 answers，
+     * 这类失败必须记为 FAILURE，否则触发器看起来一直成功。
+     */
+    @Test
+    void applicationTaskWithEmptyAnswersIsRecordedAsFailure() {
+        EventTriggerTaskEntity task = applicationTask();
+        when(taskService.list(any(Wrapper.class))).thenReturn(List.of(task));
+        when(applicationChatService.chatOpen("app-1", false)).thenReturn("chat-1");
+        when(applicationChatService.chatMessage(any(ChatParams.class), any(ChatState.class), any()))
+                .thenAnswer(invocation -> {
+                    ResultCallback<ChatMessageVO> callback = invocation.getArgument(2);
+                    callback.onError(new IllegalStateException("application.not.found"));
+                    return new ChatResponse(List.of(), null);
+                });
+
+        executor.execute("trigger-1", new JSONObject());
+
+        ArgumentCaptor<EventTriggerTaskRecordEntity> captor = ArgumentCaptor.forClass(EventTriggerTaskRecordEntity.class);
+        verify(recordService).save(captor.capture());
+        assertEquals(TaskState.FAILURE.name(), captor.getValue().getState());
+        assertEquals("application.not.found", captor.getValue().getMeta().getString("error"));
+    }
+
+    private EventTriggerTaskEntity applicationTask() {
         EventTriggerTaskEntity task = new EventTriggerTaskEntity();
         task.setId("task-1");
         task.setTriggerId("trigger-1");
@@ -60,20 +107,6 @@ class TriggerTaskExecutorTest {
         JSONObject parameter = new JSONObject();
         parameter.put("question", "hi");
         task.setParameter(parameter);
-        when(taskService.list(any(Wrapper.class))).thenReturn(List.of(task));
-        when(applicationChatService.chatOpen("app-1", true)).thenReturn("chat-1");
-        when(applicationChatService.chatMessage(any(ChatParams.class), any(ChatState.class), any()))
-                .thenReturn(new ChatResponse(
-                        List.of(Answer.builder().content("done").build()), new JSONObject()));
-
-        executor.execute("trigger-1", new JSONObject());
-
-        ArgumentCaptor<ChatState> captor = ArgumentCaptor.forClass(ChatState.class);
-        verify(applicationChatService).chatOpen(eq("app-1"), eq(true));
-        verify(applicationChatService).chatMessage(any(ChatParams.class), captor.capture(), any());
-        assertEquals("app-1", captor.getValue().getAppId());
-        assertEquals("trigger-1", captor.getValue().getChatUserId());
-        assertEquals(ChatUserType.TRIGGER_USER, captor.getValue().getChatUserType());
-        assertEquals(ChatSource.TRIGGER, captor.getValue().getSource());
+        return task;
     }
 }

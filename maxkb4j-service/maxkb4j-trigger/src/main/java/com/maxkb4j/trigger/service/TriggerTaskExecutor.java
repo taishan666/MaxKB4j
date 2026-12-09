@@ -10,6 +10,9 @@ import com.maxkb4j.application.service.IApplicationChatService;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
+import com.maxkb4j.common.domain.vo.Answer;
+import com.maxkb4j.common.domain.vo.ChatMessageVO;
+import com.maxkb4j.common.domain.vo.ResultCallback;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.tool.dto.ToolDTO;
@@ -28,6 +31,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Component
 @RequiredArgsConstructor
@@ -117,7 +121,8 @@ public class TriggerTaskExecutor {
         String question = parameter != null ? parameter.getString("question") : null;
         if (StringUtils.isNotBlank(question)) {
             try {
-                String chatId = applicationChatService.chatOpen(appId, true);
+                // 触发器是正式执行而非调试：只能跑已发布版本，未发布应用在此直接抛 application.not.published
+                String chatId = applicationChatService.chatOpen(appId, false);
                 ChatParams chatParams = ChatParams.builder()
                         .message(question)
                         .chatId(chatId)
@@ -132,8 +137,9 @@ public class TriggerTaskExecutor {
                         .source(ChatSource.TRIGGER)
                         .build();
                 // 异步执行 LLM 会话，避免阻塞调度线程；添加超时保护
+                AtomicReference<Throwable> chatError = new AtomicReference<>();
                 CompletableFuture<ChatResponse> future = CompletableFuture.supplyAsync(
-                        () -> applicationChatService.chatMessage(chatParams, chatState, null)
+                        () -> applicationChatService.chatMessage(chatParams, chatState, errorCapturingCallback(chatError))
                 );
                 ChatResponse response;
                 try {
@@ -147,8 +153,15 @@ public class TriggerTaskExecutor {
                     return;
                 }
                 float runTime = (System.currentTimeMillis() - startTime) / 1000f;
-                TaskState state = (response != null && response.getAnswers() != null) ? TaskState.SUCCESS : TaskState.FAILURE;
-                JSONObject meta = (response != null) ? response.getRunDetails() : new JSONObject();
+                // 访问超限、应用不存在等失败场景 chatMessage 只通过 callback.onError 报错并返回空 answers，
+                // 因此成功必须同时满足「无错误回调」与「有回答」，否则失败会被记成 SUCCESS
+                List<Answer> answers = response != null ? response.getAnswers() : null;
+                boolean success = answers != null && !answers.isEmpty() && chatError.get() == null;
+                TaskState state = success ? TaskState.SUCCESS : TaskState.FAILURE;
+                JSONObject meta = (response != null && response.getRunDetails() != null) ? response.getRunDetails() : new JSONObject();
+                if (!success && chatError.get() != null) {
+                    meta.putAll(buildErrorMeta(chatError.get()));
+                }
                 saveRecord(task.getTriggerId(), task.getId(), ResourceType.APPLICATION, appId, state, runTime, meta);
                 log.info("Application task executed: appId={}, chatId={}, state={}, runTime={}s",
                         appId, chatId, state, runTime);
@@ -198,7 +211,24 @@ public class TriggerTaskExecutor {
         }
     }
 
-    private JSONObject buildErrorMeta(Exception e) {
+    private ResultCallback<ChatMessageVO> errorCapturingCallback(AtomicReference<Throwable> errorRef) {
+        return new ResultCallback<>() {
+            @Override
+            public void onEvent(ChatMessageVO message) {
+            }
+
+            @Override
+            public void onComplete() {
+            }
+
+            @Override
+            public void onError(Throwable e) {
+                errorRef.compareAndSet(null, e);
+            }
+        };
+    }
+
+    private JSONObject buildErrorMeta(Throwable e) {
         JSONObject meta = new JSONObject();
         meta.put("error", e.getMessage());
         meta.put("errorType", e.getClass().getSimpleName());

@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * 无状态 JWT 撤销缓存校验逻辑测试。
  * <p>sa-token-jwt 的 eff 为失效时间(毫秒)而非签发时间，签发时间由 StpKit 写入的
- * iat claim 提供；无 iat 的令牌（升级前存量）按 fail-closed 拒绝。
+ * iat claim(毫秒)提供；无 iat 的令牌（升级前存量）按 fail-closed 拒绝。
  */
 class UserTokenRevokeCacheTest {
 
@@ -86,11 +86,12 @@ class UserTokenRevokeCacheTest {
     }
 
     @Test
-    void tokenIssuedAfterRevocation_passes() {
+    void tokenIssuedAfterRevocation_passes() throws InterruptedException {
         UserTokenRevokeCache cache = new UserTokenRevokeCache();
         useTestSecretOnAdmin();
         cache.revoke(USER_ID);
-        // 撤销后重新登录签发的新令牌 iat >= 撤销时间戳，应放行
+        // 撤销后重新登录签发的新令牌 iat 必须严格晚于撤销时间戳才放行
+        TimeUnit.MILLISECONDS.sleep(5);
         String freshToken = adminToken();
 
         assertThatCode(() -> cache.assertNotRevoked(USER_ID, freshToken, adminLogic()))
@@ -102,8 +103,23 @@ class UserTokenRevokeCacheTest {
         UserTokenRevokeCache cache = new UserTokenRevokeCache();
         useTestSecretOnAdmin();
         String oldToken = adminToken();
-        // 等待跨越秒级边界，保证撤销时间戳严格大于令牌签发时间
-        TimeUnit.MILLISECONDS.sleep(1100);
+        TimeUnit.MILLISECONDS.sleep(5);
+        cache.revoke(USER_ID);
+
+        assertThatThrownBy(() -> cache.assertNotRevoked(USER_ID, oldToken, adminLogic()))
+                .isInstanceOf(NotLoginException.class)
+                .satisfies(e -> org.assertj.core.api.Assertions.assertThat(((NotLoginException) e).getType())
+                        .isEqualTo(NotLoginException.TOKEN_FREEZE));
+    }
+
+    /**
+     * 签发与撤销落在同一时刻（无任何等待）也必须拒绝，秒级截断会漏掉这种令牌。
+     */
+    @Test
+    void revocationInSameInstantAsIssuance_rejectsOldToken() {
+        UserTokenRevokeCache cache = new UserTokenRevokeCache();
+        useTestSecretOnAdmin();
+        String oldToken = adminToken();
         cache.revoke(USER_ID);
 
         assertThatThrownBy(() -> cache.assertNotRevoked(USER_ID, oldToken, adminLogic()))
@@ -116,8 +132,8 @@ class UserTokenRevokeCacheTest {
     void seededFutureRevocation_rejectsOldTokenWithoutSleep() {
         useTestSecretOnAdmin();
         String oldToken = adminToken();
-        long now = System.currentTimeMillis() / 1000;
-        UserTokenRevokeCache cache = new UserTokenRevokeCache(seededCache(now + 60));
+        long now = System.currentTimeMillis();
+        UserTokenRevokeCache cache = new UserTokenRevokeCache(seededCache(now + 60_000));
 
         assertThatThrownBy(() -> cache.assertNotRevoked(USER_ID, oldToken, adminLogic()))
                 .isInstanceOf(NotLoginException.class);
@@ -126,8 +142,8 @@ class UserTokenRevokeCacheTest {
     @Test
     void tokenWithoutIatClaim_rejectedWhenRevoked_failClosed() {
         StpLogicJwtForStateless legacy = legacyStpLogic();
-        long now = System.currentTimeMillis() / 1000;
-        UserTokenRevokeCache cache = new UserTokenRevokeCache(seededCache(now + 60));
+        long now = System.currentTimeMillis();
+        UserTokenRevokeCache cache = new UserTokenRevokeCache(seededCache(now + 60_000));
         // 裸 StpLogic 签发的令牌不含 iat，存在撤销记录时按 fail-closed 拒绝
         String legacyToken = legacy.createTokenValue(USER_ID, "PC", TOKEN_TIMEOUT_SECONDS, null);
 
@@ -137,18 +153,19 @@ class UserTokenRevokeCacheTest {
 
     @Test
     void unparseableToken_rejectedWhenRevoked_failClosed() {
-        long now = System.currentTimeMillis() / 1000;
-        UserTokenRevokeCache cache = new UserTokenRevokeCache(seededCache(now + 60));
+        long now = System.currentTimeMillis();
+        UserTokenRevokeCache cache = new UserTokenRevokeCache(seededCache(now + 60_000));
 
         assertThatThrownBy(() -> cache.assertNotRevoked(USER_ID, "not-a-jwt", adminLogic()))
                 .isInstanceOf(NotLoginException.class);
     }
 
     @Test
-    void revokeAll_coversEveryUser() {
+    void revokeAll_coversEveryUser() throws InterruptedException {
         UserTokenRevokeCache cache = new UserTokenRevokeCache();
         useTestSecretOnAdmin();
         cache.revokeAll(List.of(USER_ID, "user-2"));
+        TimeUnit.MILLISECONDS.sleep(5);
         String freshToken = adminToken();
 
         assertThatCode(() -> cache.assertNotRevoked(USER_ID, freshToken, adminLogic()))

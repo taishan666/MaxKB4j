@@ -95,6 +95,9 @@ public class AuthController {
     @PostMapping("/user/logout")
     public R<Boolean> logout() {
         if (StpKit.ADMIN.isLogin()) {
+            // stateless JWT 下 logout 只能清当前请求的 storage/cookie，无法作废已签发令牌；
+            // 撤销该用户存量令牌，避免退出登录后令牌仍可被重放复用
+            tokenRevokeCache.revoke(userContext.getUserId());
             StpKit.ADMIN.logout();
         }
         return R.status(true);

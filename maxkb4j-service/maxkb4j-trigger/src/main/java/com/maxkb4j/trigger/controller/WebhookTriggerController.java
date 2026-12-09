@@ -87,7 +87,7 @@ public class WebhookTriggerController {
         if (!TriggerType.EVENT.name().equals(eventTrigger.getTriggerType())) {
             return R.fail(I18nUtil.get("trigger.event.type.invalid"));
         }
-        if (!eventTrigger.getIsActive()) {
+        if (!Boolean.TRUE.equals(eventTrigger.getIsActive())) {
             return R.fail(I18nUtil.get("trigger.event.disabled"));
         }
         TriggerSetting setting = TriggerSetting.from(eventTrigger.getTriggerSetting());

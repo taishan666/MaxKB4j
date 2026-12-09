@@ -78,6 +78,8 @@ services:
       - SPRING_DATASOURCE_PASSWORD=ycn4NRhjN2
     volumes:
       - ./logs:/logs
+      # 首次启动生成的随机管理员口令写入容器内 /root/.maxkb4j，挂载后容器重建不丢失
+      - ./data:/root/.maxkb4j
     healthcheck:
       # 应用镜像未引入 actuator，用 bash /dev/tcp 探测端口就绪（amazoncorretto:21 自带 bash）
       test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8080'"]

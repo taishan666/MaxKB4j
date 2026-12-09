@@ -170,6 +170,8 @@ extra.put(ISSUED_AT_CLAIM, System.currentTimeMillis() / 1000);
 
 **置信度**：高
 
+**✅ 已修复**：`logout()` 在 `StpKit.ADMIN.logout()` 前调用 `tokenRevokeCache.revoke(userContext.getUserId())`，登出后重放旧令牌会被 `assertNotRevoked` 以 `TOKEN_FREEZE` 拒绝；签发（`StpKit.withIssuedAt`）与撤销（`revoke` / `revokeAll`）统一改用毫秒时间戳，判定改为 `issuedAt <= revokedAt`（fail-closed，同一毫秒签发并撤销的令牌同样失效）。回归测试见 `maxkb4j-common/src/test/java/com/maxkb4j/common/cache/UserTokenRevokeCacheTest.java`（新增 `revocationInSameInstantAsIssuance_rejectsOldToken`）与 `maxkb4j-service/maxkb4j-system/src/test/java/com/maxkb4j/system/controller/AuthControllerTest.java`（登出撤销 / 未登录不撤销；common 163 个用例、system 42 个用例全部通过）。
+
 ---
 
 ### P0-5 Webhook 端点未鉴权，且请求体在限流与 token 校验之前被完整反序列化 → 未授权 OOM
@@ -654,6 +656,8 @@ public static AiChatMemory withMessages(Object chatId, List<ChatMessage> message
 
 **置信度**：高
 
+**✅ 已修复**：`messages` 判空后回退为空列表（消除 `new ArrayList<>(messages.size())` 的 NPE）；`chatId` 为 null 时记录 warn 日志并回退到 `ChatMemoryService.DEFAULT`，**保留全部历史消息**不再静默丢弃。历史仍拷贝为可变 `ArrayList`，后续 `add()` 不会抛 `UnsupportedOperationException`。经 `javap` 核实 langchain4j 1.22.0：`AiServices.chatMemory(ChatMemory)` 将实例存入 `ChatMemoryService.defaultChatMemory`，`getOrCreateChatMemory(任意 id)` 无条件返回该实例，故回退到 DEFAULT id 不会造成跨会话串号。回归测试见 `maxkb4j-core/src/test/java/com/maxkb4j/core/langchain4j/AiChatMemoryTest.java`（5 个用例全部通过）。
+
 ---
 
 ### P1-15 `AiChatMemory.clear()` 空实现，违反 `ChatMemory` 契约
@@ -888,6 +892,8 @@ TaskState state = (response != null && response.getAnswers() != null) ? TaskStat
 **修复建议**：`ChatState` 补 `.debug(true)`（或改用 `chatOpen(appId, false)` 并前置发布校验）；成功判定改为 `response != null && response.getAnswers() != null && !response.getAnswers().isEmpty()`。
 
 **置信度**：高
+
+**✅ 已修复**：`chatOpen` 改为 `chatOpen(appId, false)`，未发布应用直接抛 `application.not.published` 并被 catch 记为 FAILURE（`ChatState.debug` 保持 false，`visitCountOver` 的 accessNum 每日上限对触发器仍然生效，因此不采用补 `.debug(true)` 的方案）；成功判定改为「`callback.onError` 未被触发且 `answers` 非空」，空 answers 一律记 FAILURE，并把 `onError` 捕获到的异常写入 `meta`（`error` / `errorType`）以便运维定位失败原因。回归测试见 `maxkb4j-service/maxkb4j-trigger/src/test/java/com/maxkb4j/trigger/service/TriggerTaskExecutorTest.java` 的 `applicationTaskWithEmptyAnswersIsRecordedAsFailure`（模块全量 10 个用例通过）。
 
 ---
 
@@ -1626,6 +1632,8 @@ if (!eventTrigger.getIsActive()) {
 
 **置信度**：高
 
+**✅ 已修复**：`batchActivate` 两个重载入口先校验 `isActive`，为 null 时抛 `ApiException("common.illegal.argument")`，不再把 NULL 写进 `event_trigger.is_active` / `event_trigger_task.is_active`；`WebhookTriggerController.webhook` 的 `!eventTrigger.getIsActive()` 改为 `!Boolean.TRUE.equals(...)`，历史 NULL 数据按「未启用」返回 `trigger.event.disabled` 而不是 NPE。回归测试见 `maxkb4j-service/maxkb4j-trigger/src/test/java/com/maxkb4j/trigger/service/impl/EventTriggerServiceImplTest.java`（null 拒绝覆盖单 id / id 列表 / 空 id 三条路径）与 `.../controller/WebhookTriggerControllerTest.java`（`is_active` 为 null 与 false 均被拒绝且不触发任务执行；模块全量 16 个用例通过）。
+
 ---
 
 ### P2-34 定时触发器无分布式锁，多实例部署下重复执行
@@ -1701,6 +1709,8 @@ private String renderPrompt(String prompt, Map<String, Object> variables) {
 **触发场景**：工具把非必填字段写进 URL / header / body 模板（如 `{{pageSize}}`），LLM 判断该参数无需提供 → 整个工具调用抛 `IllegalArgumentException` 失败，而不是把占位符替换为空串。这类工具在配置界面上完全正常，只在运行时随机失败。
 
 **修复建议**：调用 `apply` 前先提取模板中出现的所有变量名，为 `variables` 中缺失的键补 `""` 默认值。
+
+**✅ 已修复**：`renderPrompt` 改为按与 `DefaultPromptTemplateFactory` 完全相同的占位符规则（`\{\{\s*(.+?)\s*\}\}`，捕获组 `trim()`，替换值经 `Matcher.quoteReplacement` 转义）自行替换，不再调用 `PromptTemplate.apply`，缺失或值为 `null` 的变量一律渲染为空串。修复过程中实测发现补空串仍不够：`Prompt.from` 对渲染结果为空串同样抛 `IllegalArgumentException: text cannot be null or blank`（如 header 值只写了一个可选占位符 `{{traceId}}`），因此改为完全绕开 `PromptTemplate` 的校验。回归测试见 `maxkb4j-service/maxkb4j-tool/src/test/java/com/maxkb4j/tool/executor/HttpRequestExecutorTest.java`（7 个用例，含本地 HTTP 服务端到端验证可选参数缺失时请求正常发出；模块全量 102 个用例通过）。
 
 **置信度**：高
 

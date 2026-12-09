@@ -165,6 +165,9 @@ public class EventTriggerServiceImpl extends ServiceImpl<EventTriggerMapper, Eve
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean batchActivate(String id, Boolean isActive) {
+        if (isActive == null) {
+            throw new ApiException("common.illegal.argument");
+        }
         if (StringUtils.isBlank(id)) {
             return false;
         }
@@ -174,6 +177,9 @@ public class EventTriggerServiceImpl extends ServiceImpl<EventTriggerMapper, Eve
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean batchActivate(List<String> idList, Boolean isActive) {
+        if (isActive == null) {
+            throw new ApiException("common.illegal.argument");
+        }
         if (idList == null || idList.isEmpty()) {
             return true;
         }
