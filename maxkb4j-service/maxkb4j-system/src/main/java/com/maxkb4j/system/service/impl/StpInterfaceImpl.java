@@ -81,6 +81,7 @@ public class StpInterfaceImpl implements StpInterface {
 
     private UserEntity getActiveUser(Object loginId) {
         LambdaQueryWrapper<UserEntity> wrapper = Wrappers.lambdaQuery();
+        wrapper.select(UserEntity::getRole);
         wrapper.eq(UserEntity::getId, loginId);
         wrapper.eq(UserEntity::getIsActive, true);
         wrapper.select(UserEntity::getId, UserEntity::getRole);
