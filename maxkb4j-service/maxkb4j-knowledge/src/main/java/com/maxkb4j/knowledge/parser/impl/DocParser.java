@@ -12,7 +12,6 @@ import org.apache.tika.parser.AutoDetectParser;
 import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.Parser;
 import org.apache.tika.parser.microsoft.OfficeParserConfig;
-import org.apache.tika.parser.pdf.PDFParserConfig;
 import org.apache.tika.sax.ToXMLContentHandler;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -54,11 +53,6 @@ public class DocParser implements DocumentParser {
         OfficeParserConfig officeConfig = new OfficeParserConfig();
         officeConfig.setIncludeHeadersAndFooters(false);
         parseContext.set(OfficeParserConfig.class, officeConfig);
-
-        PDFParserConfig pdfConfig = new PDFParserConfig();
-        pdfConfig.setOcrStrategy(PDFParserConfig.OCR_STRATEGY.NO_OCR);
-        parseContext.set(PDFParserConfig.class, pdfConfig);
-
         // 🌟 关键：用于存储提取出的嵌入资源（如图片）
         Map<String, byte[]> embeddedResources = new ConcurrentHashMap<>();
         EmbeddedDocumentExtractor embeddedDocumentExtractor = new EmbeddedDocumentExtractor() {
