@@ -1,15 +1,24 @@
 package com.maxkb4j.knowledge.parser.impl;
 
+import com.benjaminwan.ocrlibrary.OcrResult;
 import com.maxkb4j.common.exception.FileLimitExceededException;
 import com.maxkb4j.knowledge.parser.DocumentParser;
 import com.maxkb4j.oss.service.IOssService;
+import io.github.mymonstercat.Model;
+import io.github.mymonstercat.ocr.InferenceEngine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.opendataloader.pdf.api.Config;
 import org.opendataloader.pdf.api.OpenDataLoaderPDF;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -41,6 +50,11 @@ public class PdfParser implements DocumentParser {
     private static final String IMAGE_DIR_NAME = "images";
     private static final int BUFFER_SIZE = 8192;
     private static final Pattern MARKDOWN_IMAGE_PATTERN = Pattern.compile("!\\[([^\\]]*)\\]\\(([^)]+)\\)");
+    private static final InferenceEngine OCR_ENGINE = InferenceEngine.getInstance(Model.ONNX_PPOCR_V4);
+    /**
+     * 单页有效文本字符数低于该阈值时视为扫描页
+     */
+    private static final int MIN_TEXT_CHARS_PER_PAGE = 10;
 
     private final IOssService ossService;
 
@@ -66,6 +80,11 @@ public class PdfParser implements DocumentParser {
             Path pdfPath = workDir.resolve(PDF_FILE_NAME);
             writeBounded(inputStream, pdfPath);
 
+            if (isScannedPdf(pdfPath)) {
+                log.info("PDF 全部为扫描页，改用 OCR 引擎提取文本");
+                return ocrScannedPdf(pdfPath, workDir);
+            }
+
             Path imageDir = workDir.resolve(IMAGE_DIR_NAME);
             Files.createDirectories(imageDir);
 
@@ -82,6 +101,53 @@ public class PdfParser implements DocumentParser {
             throw new RuntimeException("Failed to parse PDF with OpenDataLoader", e);
         } finally {
             deleteRecursively(workDir);
+        }
+    }
+
+    /**
+     * 判断 PDF 是否整份为扫描件：逐页检查可提取文本，只有所有页面都没有有效文本才算扫描件。
+     */
+    private static boolean isScannedPdf(Path pdfPath) throws IOException {
+        try (PDDocument document = Loader.loadPDF(pdfPath.toFile())) {
+            int pageCount = document.getNumberOfPages();
+            if (pageCount == 0) {
+                return false;
+            }
+            for (int page = 1; page <= pageCount; page++) {
+                PDFTextStripper stripper = new PDFTextStripper();
+                stripper.setStartPage(page);
+                stripper.setEndPage(page);
+                String text = stripper.getText(document);
+                if (text.replaceAll("\\s+", "").length() >= MIN_TEXT_CHARS_PER_PAGE) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    /**
+     * 逐页渲染为图片后通过本地推理引擎识别文本，临时图片随 workDir 一起清理。
+     */
+    private static String ocrScannedPdf(Path pdfPath, Path workDir) throws IOException {
+        try (PDDocument document = Loader.loadPDF(pdfPath.toFile())) {
+            PDFRenderer renderer = new PDFRenderer(document);
+            StringBuilder fullText = new StringBuilder();
+            for (int i = 0; i < document.getNumberOfPages(); i++) {
+                BufferedImage image = renderer.renderImage(i);
+                Path pageImage = workDir.resolve("ocr_page_" + i + ".png");
+                ImageIO.write(image, "png", pageImage.toFile());
+                OcrResult result;
+                // 引擎为 JNI 原生静态实例，非线程安全，必须串行调用
+                synchronized (OCR_ENGINE) {
+                    result = OCR_ENGINE.runOcr(pageImage.toString());
+                }
+                if (result != null && result.getStrRes() != null) {
+                    fullText.append(result.getStrRes()).append("\n\n");
+                }
+                Files.deleteIfExists(pageImage);
+            }
+            return fullText.toString().trim();
         }
     }
 
