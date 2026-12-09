@@ -34,7 +34,7 @@ public class StpInterfaceImpl implements StpInterface {
         if (getActiveUser(loginId) == null) {
             return List.of();
         }
-        Set<String> permissions = new LinkedHashSet<>();
+        Set<String> permissions = new LinkedHashSet<>(getWorkspaceDefaultPermission());
         List<UserResourcePermissionEntity> userResourcePermissions = userResourcePermissionService.getByUserId(String.valueOf(loginId));
         for (UserResourcePermissionEntity userResourcePermission : userResourcePermissions) {
             permissions.addAll(getWorkspaceResourcePermission(userResourcePermission));
