@@ -29,7 +29,7 @@ public class KnowledgeTagsController {
 
     private final ITagService tagService;
 
-    @SaCheckPerm(PermissionEnum.KNOWLEDGE_CREATE)
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_TAG_CREATE)
     @PostMapping("/knowledge/{id}/tags")
     public R<Boolean> addTags(@PathVariable String id, @RequestBody List<TagAddDTO> tags) {
         List<TagEntity> entities = tags == null ? List.of() : tags.stream().map(dto -> {
@@ -41,7 +41,7 @@ public class KnowledgeTagsController {
         return R.status(tagService.addTags(id, entities));
     }
 
-    @SaCheckPerm(PermissionEnum.KNOWLEDGE_READ)
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_TAG_READ)
     @GetMapping("/knowledge/{id}/tags")
     public R<List<TagListVO>> listTags(@PathVariable String id, @RequestParam(required = false) String name) {
         List<TagVO> tags = tagService.listTags(id, name);
@@ -49,7 +49,7 @@ public class KnowledgeTagsController {
     }
 
 
-    @SaCheckPerm(PermissionEnum.KNOWLEDGE_EDIT)
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_TAG_EDIT)
     @PutMapping("/knowledge/{id}/tags/{tagId}")
     public R<Boolean> updateTagId(@PathVariable("id") String id, @PathVariable String tagId, @RequestBody TagUpdateDTO dto) {
         TagEntity tagEntity = new TagEntity();
@@ -59,7 +59,7 @@ public class KnowledgeTagsController {
         return R.status(tagService.updateById(tagEntity));
     }
 
-    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DELETE)
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_TAG_DELETE)
     @DeleteMapping("/knowledge/{id}/tags/{tagId}/one")
     public R<Boolean> deleteTagId(@PathVariable("id") String id, @PathVariable String tagId) {
         return R.status(tagService.deleteTagId(tagId));

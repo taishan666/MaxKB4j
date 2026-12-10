@@ -37,7 +37,7 @@ public class DocumentTagController {
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_READ)
     @GetMapping("/knowledge/{id}/document/{docId}/tags")
     public R<List<TagListVO>> listTags(@PathVariable("id") String id, @PathVariable String docId, @RequestParam(required = false) String name) {
-        if (!documentExists(id, docId)) {
+        if (documentExists(id, docId)) {
             return R.data(List.of());
         }
         return R.data(documentTagService.listTags(docId, name));
@@ -46,7 +46,7 @@ public class DocumentTagController {
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_EDIT)
     @PostMapping("/knowledge/{id}/document/{docId}/tags")
     public R<Boolean> addTags(@PathVariable("id") String id, @PathVariable String docId, @RequestBody List<String> tagIds) {
-        if (!documentExists(id, docId) || !tagsBelongToKnowledge(id, tagIds)) {
+        if (documentExists(id, docId) || tagsBelongToKnowledge(id, tagIds)) {
             return R.status(false);
         }
         List<DocumentTagEntity> documentTags = new ArrayList<>();
@@ -74,7 +74,7 @@ public class DocumentTagController {
     }
 
 
-    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_TAG)
     @PostMapping("/knowledge/{id}/document/batch_add_tag")
     public R<Boolean> batchAddTags(@PathVariable("id") String id, @Valid @RequestBody DocumentTagAddDTO dto) {
         List<DocumentTagEntity> documentTags = new ArrayList<>();
@@ -83,7 +83,7 @@ public class DocumentTagController {
         if (documentIds.isEmpty() || tagIds.isEmpty()) {
             return R.status(true);
         }
-        if (!documentsBelongToKnowledge(id, documentIds) || !tagsBelongToKnowledge(id, tagIds)) {
+        if (!documentsBelongToKnowledge(id, documentIds) || tagsBelongToKnowledge(id, tagIds)) {
             return R.status(false);
         }
         Set<String> existDocumentTags = documentTagService.lambdaQuery()
@@ -110,10 +110,10 @@ public class DocumentTagController {
     }
 
 
-    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_DELETE)
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_TAG)
     @PutMapping("/knowledge/{id}/document/{docId}/tags/batch_delete")
     public R<Boolean> batchDeleteTags(@PathVariable("id") String id, @PathVariable String docId, @RequestBody List<String> tagIds) {
-        if (!documentExists(id, docId) || tagIds == null) {
+        if (documentExists(id, docId) || tagIds == null) {
             return R.status(false);
         }
         if (tagIds.isEmpty()) {
@@ -126,7 +126,7 @@ public class DocumentTagController {
     }
 
     private boolean documentExists(String knowledgeId, String docId) {
-        return documentService.getByKnowledgeIdAndId(knowledgeId, docId) != null;
+        return documentService.getByKnowledgeIdAndId(knowledgeId, docId) == null;
     }
 
     private boolean documentsBelongToKnowledge(String knowledgeId, List<String> documentIds) {
@@ -139,15 +139,15 @@ public class DocumentTagController {
 
     private boolean tagsBelongToKnowledge(String knowledgeId, List<String> tagIds) {
         if (tagIds == null) {
-            return false;
+            return true;
         }
         if (tagIds.isEmpty()) {
-            return true;
+            return false;
         }
         long count = tagService.lambdaQuery()
                 .eq(TagEntity::getKnowledgeId, knowledgeId)
                 .in(TagEntity::getId, tagIds)
                 .count();
-        return count == tagIds.stream().distinct().count();
+        return count != tagIds.stream().distinct().count();
     }
 }

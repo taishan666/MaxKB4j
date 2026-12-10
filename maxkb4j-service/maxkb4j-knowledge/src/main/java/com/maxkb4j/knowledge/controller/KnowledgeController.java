@@ -122,7 +122,7 @@ public class KnowledgeController {
         return R.status(knowledgeWorkflowService.embeddingKnowledge(id));
     }
 
-    @SaCheckPerm(PermissionEnum.KNOWLEDGE_PROBLEM_RELATE)
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_GENERATE)
     @PutMapping("/knowledge/{id}/generate_related")
     public R<Boolean> generateRelated(@PathVariable String id, @Valid @RequestBody GenerateProblemDTO dto) {
         return R.status(knowledgeWorkflowService.generateRelated(id, dto));

@@ -34,7 +34,7 @@ public enum PermissionEnum {
     APPLICATION_CHAT_LOG_ANNOTATION(ResourceType.APPLICATION, ResourceGroup.APPLICATION_CHAT_LOG, Operate.ANNOTATION, Permission.MANAGE),
     APPLICATION_CHAT_LOG_EXPORT(ResourceType.APPLICATION, ResourceGroup.APPLICATION_CHAT_LOG, Operate.EXPORT, Permission.MANAGE),
     APPLICATION_CHAT_LOG_READ(ResourceType.APPLICATION, ResourceGroup.APPLICATION_CHAT_LOG, Operate.READ, Permission.VIEW),
-
+    // 应用接入
     APPLICATION_ACCESS_READ(ResourceType.APPLICATION, ResourceGroup.APPLICATION_ACCESS,  Operate.READ, Permission.VIEW),
     APPLICATION_ACCESS_EDIT(ResourceType.APPLICATION,  ResourceGroup.APPLICATION_ACCESS,  Operate.EDIT, Permission.MANAGE),
 
@@ -78,6 +78,7 @@ public enum PermissionEnum {
     KNOWLEDGE_TAG_CREATE(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_TAG, Operate.CREATE, Permission.MANAGE),
     KNOWLEDGE_TAG_EDIT(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_TAG, Operate.EDIT, Permission.MANAGE),
     KNOWLEDGE_TAG_DELETE(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_TAG, Operate.DELETE, Permission.MANAGE),
+    KNOWLEDGE_DOCUMENT_TAG(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_TAG, Operate.TAG, Permission.MANAGE),
 
     TOOL_READ(ResourceType.TOOL, ResourceGroup.TOOL,Operate.READ, Permission.VIEW),
     TOOL_CREATE(ResourceType.TOOL, ResourceGroup.TOOL, Operate.CREATE, Permission.MANAGE),

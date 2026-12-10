@@ -54,7 +54,7 @@ public class ApplicationChatController {
         return R.data(BeanUtil.copyPage(chatService.chatLogs(id, page, size, query), ApplicationChatVO.class));
     }
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_EXPORT)
+    @SaCheckPerm(PermissionEnum.APPLICATION_CHAT_LOG_EXPORT)
     @PostMapping("/application/{id}/chat/export")
     public void export(@PathVariable String id, @RequestBody List<String> selectIds, HttpServletResponse response) throws IOException {
         chatService.chatExport(id, selectIds, response);

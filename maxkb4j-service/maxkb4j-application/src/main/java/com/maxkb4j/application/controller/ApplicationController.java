@@ -147,14 +147,14 @@ public class ApplicationController {
     }
 
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_ACCESS_READ)
+    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_ACCESS)
     @GetMapping("/application/{id}/access_token")
     public R<ApplicationAccessTokenVO> getAccessToken(@PathVariable("id") String id) {
         ApplicationAccessTokenEntity e = accessTokenService.accessToken(id);
         return R.data(e == null ? null : BeanUtil.copy(e, ApplicationAccessTokenVO.class));
     }
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_ACCESS_EDIT)
+    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_ACCESS)
     @PutMapping("/application/{id}/access_token")
     public R<ApplicationAccessTokenVO> updateAccessToken(@PathVariable("id") String id, @Valid @RequestBody ApplicationAccessTokenDTO dto) {
         ApplicationAccessTokenEntity e = accessTokenService.updateAccessToken(id, dto);
@@ -167,19 +167,19 @@ public class ApplicationController {
         return applicationPromptService.promptGenerate(applicationService.getById(id), modelId, dto);
     }
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_READ)
+    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_READ)
     @GetMapping("/application/{id}/application_stats")
     public R<List<ApplicationStatisticsVO>> applicationStats(@PathVariable("id") String id, ChatQueryDTO query) {
         return R.data(applicationStatsService.applicationStats(id, query));
     }
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_READ)
+    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_READ)
     @GetMapping("/application/{id}/application_token_usage")
     public R<List<ApplicationStatisticsVO>> getTokenUsage(@PathVariable("id") String id, ChatQueryDTO query) {
         return R.data(applicationStatsService.getTokenUsage(id, query));
     }
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_READ)
+    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_READ)
     @GetMapping("/application/{id}/top_questions")
     public R<List<ApplicationStatisticsVO>> topQuestions(@PathVariable("id") String id, ChatQueryDTO query) {
         return R.data(applicationStatsService.topQuestions(id, query));

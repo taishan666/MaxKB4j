@@ -25,19 +25,19 @@ public class ApplicationKeyController {
 
     private final IApplicationApiKeyInternalService apiKeyService;
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_READ)
+    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_API_KEY)
     @GetMapping("/application/{id}/application_key")
     public R<List<ApplicationApiKeyVO>> listApikey(@PathVariable("id") String id) {
         return R.data(BeanUtil.copyList(apiKeyService.listApikey(id), ApplicationApiKeyVO.class));
     }
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_CREATE)
+    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_API_KEY)
     @PostMapping("/application/{id}/application_key")
     public R<Boolean> createApikey(@PathVariable("id") String id) {
         return R.status(apiKeyService.createApikey(id));
     }
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_EDIT)
+    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_API_KEY)
     @PutMapping("/application/{id}/application_key/{apiKeyId}")
     public R<Boolean> updateApikey(@PathVariable("id") String id, @PathVariable("apiKeyId") String apiKeyId, @RequestBody ApiKeyUpdateDTO dto) {
         ApplicationApiKeyEntity apiKeyEntity = new ApplicationApiKeyEntity();
@@ -47,7 +47,7 @@ public class ApplicationKeyController {
         return R.status(apiKeyService.updateApikey(id, apiKeyId, apiKeyEntity));
     }
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_DELETE)
+    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_API_KEY)
     @DeleteMapping("/application/{id}/application_key/{apiKeyId}")
     public R<Boolean> deleteApikey(@PathVariable("id") String id, @PathVariable("apiKeyId") String apiKeyId) {
         return R.status(apiKeyService.deleteApikey(id, apiKeyId));
