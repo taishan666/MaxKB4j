@@ -1,0 +1,228 @@
+package com.maxkb4j.knowledge.service.impl;
+
+import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * 分段时 Markdown 表格与图片的原子性测试：表格行不脱离表头、图片语法不被切断。
+ */
+class DocumentSplitServiceImplTest {
+
+    private final DocumentSplitServiceImpl service = new DocumentSplitServiceImpl();
+
+    @Test
+    void smartSplit_keepsTableWhole() {
+        StringBuilder text = new StringBuilder("| 名称 | 说明 |\n| --- | --- |\n");
+        for (int i = 0; i < 20; i++) {
+            text.append("| 参数").append(i).append(" | 描述").append(i).append(" |\n");
+        }
+
+        List<ParagraphSimple> slices = tableSlices(service.smartSplit(text.toString()));
+
+        assertEquals(1, slices.size(), "表格应整体保留在一个分段");
+        assertTrue(slices.get(0).getContent().contains("| 参数19 | 描述19 |"));
+    }
+
+    @Test
+    void smartSplit_keepsOversizedTableWholeInSingleParagraph() {
+        StringBuilder text = new StringBuilder("| 名称 | 说明 |\n| --- | --- |\n");
+        for (int i = 0; i < 120; i++) {
+            text.append("| 参数").append(i).append(" | 描述说明文字").append(i).append(" |\n");
+        }
+
+        List<ParagraphSimple> slices = tableSlices(service.smartSplit(text.toString()));
+
+        assertEquals(1, slices.size(), "超长表格也不拆分，应完整放入一个分段");
+        String content = slices.get(0).getContent();
+        assertTrue(content.startsWith("| 名称 | 说明 |"));
+        assertTrue(content.contains("| --- | --- |"));
+        assertTrue(content.contains("| 参数0 | 描述说明文字0 |"));
+        assertTrue(content.contains("| 参数119 | 描述说明文字119 |"));
+    }
+
+    private static List<ParagraphSimple> tableSlices(List<ParagraphSimple> paragraphs) {
+        return paragraphs.stream().filter(p -> p.getContent().contains("| 参数")).toList();
+    }
+
+    @Test
+    void smartSplit_keepsPageBrokenTableWhole() {
+        StringBuilder text = new StringBuilder("| 名称 | 说明 |\n| --- | --- |\n");
+        for (int i = 0; i < 10; i++) {
+            text.append("| 参数").append(i).append(" | 描述").append(i).append(" |\n");
+        }
+        // PDF 跨页提取：空行 + 页脚 + 单元格折行
+        text.append("\n第 3 页\n单元格折行内容\n");
+        for (int i = 10; i < 20; i++) {
+            text.append("| 参数").append(i).append(" | 描述").append(i).append(" |\n");
+        }
+        text.append("\n后续文字。".repeat(80));
+
+        List<ParagraphSimple> slices = tableSlices(service.smartSplit(text.toString()));
+
+        assertEquals(1, slices.size(), "跨页表格应完整放入一个分段");
+        String content = slices.get(0).getContent();
+        assertTrue(content.contains("| 参数0 | 描述0 |"));
+        assertTrue(content.contains("| 参数19 | 描述19 |"));
+    }
+
+    @Test
+    void smartSplit_keepsLeadingPipeTableRowsWithHeader() {
+        StringBuilder text = new StringBuilder("前置说明文字。".repeat(80)).append("\n\n");
+        text.append("| 名称 | 说明 |\n| --- | --- |\n");
+        for (int i = 0; i < 30; i++) {
+            text.append("| 参数").append(i).append(" | 描述").append(i).append(" |\n");
+        }
+        text.append("\n后续文字。".repeat(80));
+
+        List<ParagraphSimple> paragraphs = service.smartSplit(text.toString());
+
+        String all = join(paragraphs);
+        assertTrue(all.contains("| 参数0 | 描述0 |"));
+        assertTrue(all.contains("| 参数29 | 描述29 |"));
+        for (ParagraphSimple paragraph : paragraphs) {
+            if (paragraph.getContent().contains("| 参数")) {
+                assertTrue(paragraph.getContent().contains("| 名称 | 说明 |"), "数据行必须与表头同段");
+            }
+        }
+    }
+
+    @Test
+    void smartSplit_keepsPipeLessTableIntact() {
+        StringBuilder text = new StringBuilder("前置说明文字。".repeat(80)).append("\n\n");
+        text.append("名称 | 说明\n--- | ---\n");
+        for (int i = 0; i < 30; i++) {
+            text.append("参数").append(i).append(" | 描述").append(i).append("\n");
+        }
+
+        List<ParagraphSimple> paragraphs = service.smartSplit(text.toString());
+
+        String all = join(paragraphs);
+        assertTrue(all.contains("参数0 | 描述0"));
+        assertTrue(all.contains("参数29 | 描述29"));
+        for (ParagraphSimple paragraph : paragraphs) {
+            if (paragraph.getContent().contains("参数5 | 描述5")) {
+                assertTrue(paragraph.getContent().contains("名称 | 说明"), "数据行必须与表头同段");
+            }
+        }
+    }
+
+    @Test
+    void recursive_customPatternsDoNotShredTable() {
+        String doc = "# 标题\n| 列A | 列B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |\n";
+
+        List<ParagraphSimple> paragraphs = service.recursive(doc, new String[]{"(?<!\\n)\\n(?!\\n)"}, 512, false);
+
+        assertTrue(paragraphs.stream().anyMatch(p -> p.getContent().contains("| 列A | 列B |")
+                && p.getContent().contains("| 1 | 2 |")
+                && p.getContent().contains("| 3 | 4 |")), "表格应整体保留");
+    }
+
+    @Test
+    void recursive_customPatternsDoNotBreakImageSyntax() {
+        String image = "![图 1](https://example.com/a,b(c).png \"标题\")";
+        String doc = "# 标题\n" + "说明文字，重复。".repeat(60) + "\n" + image + "\n" + "结尾文字。".repeat(60);
+
+        List<ParagraphSimple> paragraphs = service.recursive(
+                doc, new String[]{"(?<!，)，(?!，)", "(?<! ) (?! )", "(?<!\\n)\\n(?!\\n)"}, 200, false);
+
+        String all = join(paragraphs);
+        assertTrue(all.contains(image), "图片语法应完整保留");
+        assertFalse(all.replace(image, "").contains("!["), "不应出现被截断的图片语法");
+    }
+
+    @Test
+    void recursive_customPatternsDoNotBreakLinkAndImageLink() {
+        String link = "[文档 中心](https://example.com/a,b(c) \"标题\")";
+        String imageLink = "[![图 2](https://example.com/i.png)](https://example.com/target)";
+        String doc = "前置文字，重复。".repeat(60) + "\n" + link + "\n" + imageLink + "\n" + "结尾文字。".repeat(60);
+
+        List<ParagraphSimple> paragraphs = service.recursive(
+                doc, new String[]{"(?<!，)，(?!，)", "(?<! ) (?! )", "(?<!\\n)\\n(?!\\n)"}, 200, true);
+
+        String all = join(paragraphs);
+        assertTrue(all.contains(link), "链接语法应完整保留");
+        assertTrue(all.contains(imageLink), "图片链接语法应完整保留");
+    }
+
+    @Test
+    void recursive_keepsReferenceLinkAndDefinitionIntact() {
+        String usage = "参见 [参考 文档][ref-1] 与 ![引用 图][ref-2] 说明。";
+        String definition = "[ref-1]: https://example.com/doc \"参考 标题\"";
+        String doc = "前置文字，重复。".repeat(60) + "\n" + usage + "\n" + definition + "\n";
+
+        List<ParagraphSimple> paragraphs = service.recursive(
+                doc, new String[]{"(?<!，)，(?!，)", "(?<! ) (?! )"}, 200, true);
+
+        String all = join(paragraphs);
+        assertTrue(all.contains("[参考 文档][ref-1]"), "引用式链接应完整保留");
+        assertTrue(all.contains("![引用 图][ref-2]"), "引用式图片应完整保留");
+        assertTrue(all.contains(definition), "引用定义行应完整保留");
+    }
+
+    @Test
+    void smartSplit_keepsFencedCodeBlockWhole() {
+        StringBuilder code = new StringBuilder("```java\n# 不是标题\n");
+        for (int i = 0; i < 60; i++) {
+            code.append("    int value").append(i).append(" = ").append(i).append(";  // 注释, 逗号\n");
+        }
+        code.append("```\n");
+        String doc = "前置说明文字。".repeat(80) + "\n" + code + "\n后续文字。".repeat(80);
+
+        List<ParagraphSimple> paragraphs = service.smartSplit(doc);
+
+        List<ParagraphSimple> codeSlices = paragraphs.stream()
+                .filter(p -> p.getContent().contains("int value"))
+                .toList();
+        assertEquals(1, codeSlices.size(), "代码块应整体保留在一个分段");
+        String content = codeSlices.get(0).getContent();
+        assertTrue(content.startsWith("```java"), "代码块应保留围栏");
+        assertTrue(content.contains("# 不是标题"), "代码块内的 # 不应被当作标题剥离");
+        assertTrue(content.contains("    int value59 = 59;"), "代码缩进不应被清洗压缩");
+        assertTrue(content.trim().endsWith("```"), "代码块应完整闭合");
+    }
+
+    @Test
+    void smartSplit_keepsBlockquoteWhole() {
+        StringBuilder quote = new StringBuilder();
+        for (int i = 0; i < 60; i++) {
+            quote.append("> 引用内容").append(i).append("，包含逗号与 空格。\n");
+        }
+        String doc = "前置说明文字。".repeat(80) + "\n" + quote + "\n后续文字。".repeat(80);
+
+        List<ParagraphSimple> paragraphs = service.smartSplit(doc);
+
+        List<ParagraphSimple> quoteSlices = paragraphs.stream()
+                .filter(p -> p.getContent().contains("> 引用内容"))
+                .toList();
+        assertEquals(1, quoteSlices.size(), "引用块应整体保留在一个分段");
+        assertTrue(quoteSlices.get(0).getContent().contains("> 引用内容59"));
+    }
+
+    @Test
+    void recursive_keepsCodeBlockAndInlineCodeIntact() {
+        String doc = "前置文字，重复。".repeat(60) + "\n"
+                + "行内代码 `a, b (c)` 结束。\n"
+                + "```\n# 注释, 逗号\n第二行\n```\n";
+
+        List<ParagraphSimple> paragraphs = service.recursive(
+                doc, new String[]{"(?<!，)，(?!，)", "(?<! ) (?! )", "(?<!\\n)\\n(?!\\n)"}, 200, true);
+
+        String all = join(paragraphs);
+        assertTrue(all.contains("`a, b (c)`"), "行内代码应完整保留");
+        assertTrue(all.contains("# 注释, 逗号"), "代码块内容应完整保留");
+    }
+
+    private static String join(List<ParagraphSimple> paragraphs) {
+        StringBuilder sb = new StringBuilder();
+        for (ParagraphSimple paragraph : paragraphs) {
+            sb.append(paragraph.getContent()).append("\n");
+        }
+        return sb.toString();
+    }
+}

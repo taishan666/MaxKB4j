@@ -23,15 +23,19 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 /**
  * 基于 OpenDataLoader PDF 的 PDF 解析器。
@@ -50,11 +54,26 @@ public class PdfParser implements DocumentParser {
     private static final String IMAGE_DIR_NAME = "images";
     private static final int BUFFER_SIZE = 8192;
     private static final Pattern MARKDOWN_IMAGE_PATTERN = Pattern.compile("!\\[([^\\]]*)\\]\\(([^)]+)\\)");
-    private static final InferenceEngine OCR_ENGINE = InferenceEngine.getInstance(Model.ONNX_PPOCR_V4);
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
     /**
      * 单页有效文本字符数低于该阈值时视为扫描页
      */
     private static final int MIN_TEXT_CHARS_PER_PAGE = 10;
+    /**
+     * 引擎为 JNI 原生实例，非线程安全，必须串行调用
+     */
+    private static final Object OCR_LOCK = new Object();
+    /**
+     * OpenDataLoader 并行解析时会在工作线程残留源文件句柄，句柄要等 GC 才释放，
+     * 立即删除失败后交给后台线程重试，避免临时目录堆积。
+     */
+    private static final int CLEANUP_MAX_ATTEMPTS = 60;
+    private static final long CLEANUP_RETRY_INTERVAL_SECONDS = 5;
+    private static final ScheduledExecutorService CLEANUP_EXECUTOR = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "pdf-temp-cleanup");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private final IOssService ossService;
 
@@ -80,23 +99,14 @@ public class PdfParser implements DocumentParser {
             Path pdfPath = workDir.resolve(PDF_FILE_NAME);
             writeBounded(inputStream, pdfPath);
 
-            if (isScannedPdf(pdfPath)) {
-                log.info("PDF 全部为扫描页，改用 OCR 引擎提取文本");
-                return ocrScannedPdf(pdfPath, workDir);
+            try (PDDocument document = Loader.loadPDF(pdfPath.toFile())) {
+                if (isScanned(document)) {
+                    log.info("PDF 全部为扫描页，改用 OCR 引擎提取文本");
+                    return ocr(document, workDir);
+                }
             }
 
-            Path imageDir = workDir.resolve(IMAGE_DIR_NAME);
-            Files.createDirectories(imageDir);
-
-            Config config = createConfig(workDir, imageDir);
-            OpenDataLoaderPDF.processFile(pdfPath.toString(), config);
-
-            Path markdownPath = workDir.resolve(MARKDOWN_FILE_NAME);
-            if (!Files.isRegularFile(markdownPath)) {
-                throw new IOException("OpenDataLoader did not generate markdown output");
-            }
-            String markdown = Files.readString(markdownPath, StandardCharsets.UTF_8);
-            return replaceImageLinks(markdown, imageDir);
+            return parseWithOpenDataLoader(pdfPath, workDir);
         } catch (IOException e) {
             throw new RuntimeException("Failed to parse PDF with OpenDataLoader", e);
         } finally {
@@ -107,48 +117,58 @@ public class PdfParser implements DocumentParser {
     /**
      * 判断 PDF 是否整份为扫描件：逐页检查可提取文本，只有所有页面都没有有效文本才算扫描件。
      */
-    private static boolean isScannedPdf(Path pdfPath) throws IOException {
-        try (PDDocument document = Loader.loadPDF(pdfPath.toFile())) {
-            int pageCount = document.getNumberOfPages();
-            if (pageCount == 0) {
+    private static boolean isScanned(PDDocument document) throws IOException {
+        int pageCount = document.getNumberOfPages();
+        if (pageCount == 0) {
+            return false;
+        }
+        PDFTextStripper stripper = new PDFTextStripper();
+        for (int page = 1; page <= pageCount; page++) {
+            stripper.setStartPage(page);
+            stripper.setEndPage(page);
+            String text = WHITESPACE_PATTERN.matcher(stripper.getText(document)).replaceAll("");
+            if (text.length() >= MIN_TEXT_CHARS_PER_PAGE) {
                 return false;
             }
-            for (int page = 1; page <= pageCount; page++) {
-                PDFTextStripper stripper = new PDFTextStripper();
-                stripper.setStartPage(page);
-                stripper.setEndPage(page);
-                String text = stripper.getText(document);
-                if (text.replaceAll("\\s+", "").length() >= MIN_TEXT_CHARS_PER_PAGE) {
-                    return false;
-                }
-            }
-            return true;
         }
+        return true;
     }
 
     /**
      * 逐页渲染为图片后通过本地推理引擎识别文本，临时图片随 workDir 一起清理。
      */
-    private static String ocrScannedPdf(Path pdfPath, Path workDir) throws IOException {
-        try (PDDocument document = Loader.loadPDF(pdfPath.toFile())) {
-            PDFRenderer renderer = new PDFRenderer(document);
-            StringBuilder fullText = new StringBuilder();
-            for (int i = 0; i < document.getNumberOfPages(); i++) {
-                BufferedImage image = renderer.renderImage(i);
-                Path pageImage = workDir.resolve("ocr_page_" + i + ".png");
-                ImageIO.write(image, "png", pageImage.toFile());
-                OcrResult result;
-                // 引擎为 JNI 原生静态实例，非线程安全，必须串行调用
-                synchronized (OCR_ENGINE) {
-                    result = OCR_ENGINE.runOcr(pageImage.toString());
-                }
-                if (result != null && result.getStrRes() != null) {
-                    fullText.append(result.getStrRes()).append("\n\n");
-                }
-                Files.deleteIfExists(pageImage);
+    private static String ocr(PDDocument document, Path workDir) throws IOException {
+        InferenceEngine engine = OcrEngineHolder.INSTANCE;
+        PDFRenderer renderer = new PDFRenderer(document);
+        StringBuilder fullText = new StringBuilder();
+        for (int i = 0; i < document.getNumberOfPages(); i++) {
+            BufferedImage image = renderer.renderImage(i);
+            Path pageImage = workDir.resolve("ocr_page_" + i + ".png");
+            ImageIO.write(image, "png", pageImage.toFile());
+            OcrResult result;
+            synchronized (OCR_LOCK) {
+                result = engine.runOcr(pageImage.toString());
             }
-            return fullText.toString().trim();
+            if (result != null && result.getStrRes() != null) {
+                fullText.append(result.getStrRes()).append("\n\n");
+            }
+            Files.deleteIfExists(pageImage);
         }
+        return fullText.toString().trim();
+    }
+
+    private String parseWithOpenDataLoader(Path pdfPath, Path workDir) throws IOException {
+        Path imageDir = workDir.resolve(IMAGE_DIR_NAME);
+        Files.createDirectories(imageDir);
+
+        OpenDataLoaderPDF.processFile(pdfPath.toString(), createConfig(workDir, imageDir));
+
+        Path markdownPath = workDir.resolve(MARKDOWN_FILE_NAME);
+        if (!Files.isRegularFile(markdownPath)) {
+            throw new IOException("OpenDataLoader did not generate markdown output");
+        }
+        String markdown = Files.readString(markdownPath, StandardCharsets.UTF_8);
+        return replaceImageLinks(markdown, imageDir);
     }
 
     private Config createConfig(Path workDir, Path imageDir) {
@@ -200,6 +220,9 @@ public class PdfParser implements DocumentParser {
             String original = matcher.group();
             String altText = matcher.group(1);
             String link = matcher.group(2);
+            if (link.length() >= 2 && link.charAt(0) == '<' && link.charAt(link.length() - 1) == '>') {
+                link = link.substring(1, link.length() - 1);
+            }
             Path imagePath = resolveImagePath(link, markdownDir, absoluteImageDir);
             if (imagePath == null) {
                 appendReplacement(matcher, result, original);
@@ -218,6 +241,18 @@ public class PdfParser implements DocumentParser {
         return result.toString();
     }
 
+    /**
+     * 将当前匹配之前的原文和本次替换文本追加到结果中。
+     * <p>
+     * 使用 {@link Matcher#quoteReplacement(String)} 对替换文本转义，避免链接中的
+     * {@code $} 或 {@code \} 被当作正则替换语法（如分组引用）解析，从而原样写入
+     * 原始图片链接或 OSS URL。
+     * </p>
+     *
+     * @param matcher     Markdown 图片链接匹配器
+     * @param result      累积替换结果的缓冲区
+     * @param replacement 本次要原样写入的替换文本
+     */
     private static void appendReplacement(Matcher matcher, StringBuilder result, String replacement) {
         matcher.appendReplacement(result, Matcher.quoteReplacement(replacement));
     }
@@ -231,6 +266,19 @@ public class PdfParser implements DocumentParser {
         }
     }
 
+    /**
+     * 将 Markdown 中的图片链接解析为本次解析生成的图片文件。
+     * <p>
+     * 相对路径基于 Markdown 所在目录解析，绝对路径直接规范化；随后校验结果必须位于
+     * imageDir 内且是普通文件，防止路径穿越读取或上传临时目录之外的文件。
+     * 链接非法、越界或文件不存在时返回 null，由调用方保留原始链接。
+     * </p>
+     *
+     * @param link        Markdown 图片链接
+     * @param markdownDir Markdown 文件所在目录
+     * @param imageDir    本次解析允许访问的图片目录
+     * @return 合法的图片路径；无效时返回 null
+     */
     private static Path resolveImagePath(String link, Path markdownDir, Path imageDir) {
         try {
             Path candidate = Path.of(link);
@@ -250,16 +298,75 @@ public class PdfParser implements DocumentParser {
         if (workDir == null || !Files.exists(workDir)) {
             return;
         }
-        try (Stream<Path> paths = Files.walk(workDir)) {
-            paths.sorted(Comparator.reverseOrder()).forEach(path -> {
-                try {
-                    Files.deleteIfExists(path);
-                } catch (IOException e) {
-                    log.warn("清理 PDF 临时文件失败: {}", path, e);
+        if (deleteImmediately(workDir)) {
+            return;
+        }
+        CLEANUP_EXECUTOR.schedule(new DeferredCleanup(workDir, CLEANUP_MAX_ATTEMPTS),
+                CLEANUP_RETRY_INTERVAL_SECONDS, TimeUnit.SECONDS);
+    }
+
+    private static boolean deleteImmediately(Path workDir) {
+        try {
+            Files.walkFileTree(workDir, new SimpleFileVisitor<Path>() {
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                    deleteQuietly(file);
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFileFailed(Path file, IOException exc) {
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult postVisitDirectory(Path dir, IOException exc) {
+                    deleteQuietly(dir);
+                    return FileVisitResult.CONTINUE;
                 }
             });
         } catch (IOException e) {
-            log.warn("清理 PDF 临时目录失败: {}", workDir, e);
+            log.debug("清理 PDF 临时目录失败: {}", workDir, e);
         }
+        return !Files.exists(workDir);
+    }
+
+    private static void deleteQuietly(Path path) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            log.debug("清理 PDF 临时文件失败（可能被占用）: {}", path, e);
+        }
+    }
+
+    private static final class DeferredCleanup implements Runnable {
+
+        private final Path workDir;
+        private int remainingAttempts;
+
+        private DeferredCleanup(Path workDir, int attempts) {
+            this.workDir = workDir;
+            this.remainingAttempts = attempts;
+        }
+
+        @Override
+        public void run() {
+            if (deleteImmediately(workDir)) {
+                return;
+            }
+            if (--remainingAttempts <= 0) {
+                log.warn("PDF 临时目录清理失败，重试 {} 次后仍被占用: {}", CLEANUP_MAX_ATTEMPTS, workDir);
+                return;
+            }
+            CLEANUP_EXECUTOR.schedule(this, CLEANUP_RETRY_INTERVAL_SECONDS, TimeUnit.SECONDS);
+        }
+    }
+
+    /**
+     * 持有者模式延迟加载：原生模型体积大，只在真的遇到扫描件时才初始化，
+     * 初始化失败也不会连带普通文本 PDF 无法解析。
+     */
+    private static final class OcrEngineHolder {
+        private static final InferenceEngine INSTANCE = InferenceEngine.getInstance(Model.ONNX_PPOCR_V4);
     }
 }
