@@ -6,6 +6,7 @@ import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.common.util.BeanUtil;
+import com.maxkb4j.knowledge.dto.ProblemBatchAssociation;
 import com.maxkb4j.knowledge.dto.ProblemDTO;
 import com.maxkb4j.knowledge.dto.ProblemUpdateDTO;
 import com.maxkb4j.knowledge.entity.ProblemEntity;
@@ -28,7 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ProblemController {
 
-    private final IKnowledgeInternalService datasetService;
+    private final IKnowledgeInternalService knowledgeInternalService;
     private final IProblemService problemService;
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_PROBLEM_CREATE)
@@ -74,7 +75,13 @@ public class ProblemController {
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_PROBLEM_READ)
     @GetMapping("/knowledge/{id}/problem/{problemId}/paragraph")
     public R<List<RelationParagraphVO>> getParagraphByProblemId(@PathVariable String id, @PathVariable("problemId") String problemId) {
-        return R.data(BeanUtil.copyList(datasetService.getParagraphByProblemId(id, problemId), RelationParagraphVO.class));
+        return R.data(BeanUtil.copyList(knowledgeInternalService.getParagraphByProblemId(id, problemId), RelationParagraphVO.class));
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_PROBLEM_EDIT)
+    @PutMapping("/knowledge/{id}/problem/batch_association")
+    public R<Boolean> batchAssociation(@RequestBody ProblemBatchAssociation dto) {
+        return R.data(knowledgeInternalService.batchAssociation(dto));
     }
 
 

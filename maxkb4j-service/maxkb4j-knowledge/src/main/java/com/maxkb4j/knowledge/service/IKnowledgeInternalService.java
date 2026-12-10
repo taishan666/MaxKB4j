@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.maxkb4j.knowledge.dto.KnowledgeQuery;
+import com.maxkb4j.knowledge.dto.ProblemBatchAssociation;
 import com.maxkb4j.knowledge.dto.WebKnowledgeDTO;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.entity.ParagraphEntity;
@@ -35,4 +36,6 @@ public interface IKnowledgeInternalService extends IKnowledgeService, IService<K
     List<KnowledgeListVO> listKnowledge(KnowledgeQuery query);
 
     void updateKnowledge(String id, KnowledgeEntity knowledge);
+
+    boolean batchAssociation(ProblemBatchAssociation dto);
 }

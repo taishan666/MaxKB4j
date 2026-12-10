@@ -13,6 +13,7 @@ import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.core.support.permission.DataPermissionSupport;
 import com.maxkb4j.knowledge.dto.KnowledgeQuery;
 import com.maxkb4j.knowledge.dto.KnowledgeSimple;
+import com.maxkb4j.knowledge.dto.ProblemBatchAssociation;
 import com.maxkb4j.knowledge.dto.WebKnowledgeDTO;
 import com.maxkb4j.knowledge.entity.*;
 import com.maxkb4j.knowledge.event.CreateWebDocsEvent;
@@ -41,8 +42,10 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 知识库核心服务
@@ -271,5 +274,88 @@ public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, Knowledge
         knowledge.setId(id);
         this.updateById(knowledge);
         this.saveResourceMappings(knowledge);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean batchAssociation(ProblemBatchAssociation dto) {
+        if (dto == null || CollectionUtils.isEmpty(dto.getProblemIdList())
+                || CollectionUtils.isEmpty(dto.getParagraphList())) {
+            return false;
+        }
+        List<String> problemIds = dto.getProblemIdList().stream()
+                .filter(StringUtils::hasText)
+                .distinct()
+                .toList();
+        List<ProblemBatchAssociation.Paragraph> paragraphs = dto.getParagraphList().stream()
+                .filter(Objects::nonNull)
+                .filter(p -> StringUtils.hasText(p.getParagraphId()))
+                .filter(p -> StringUtils.hasText(p.getDocumentId()))
+                .toList();
+        if (problemIds.isEmpty() || paragraphs.isEmpty()) {
+            return false;
+        }
+
+        // 接口未传 knowledgeId：以问题归属反查知识库，并要求所有问题、段落同属该知识库，防止跨库关联
+        Map<String, ProblemEntity> problemMap = problemMapper.selectByIds(problemIds).stream()
+                .filter(Objects::nonNull)
+                .collect(Collectors.toMap(ProblemEntity::getId, p -> p, (a, b) -> a));
+        if (problemMap.size() != problemIds.size()) {
+            return false;
+        }
+        Set<String> knowledgeIds = problemMap.values().stream()
+                .map(ProblemEntity::getKnowledgeId)
+                .collect(Collectors.toSet());
+        if (knowledgeIds.size() != 1 || knowledgeIds.iterator().next() == null) {
+            return false;
+        }
+        String knowledgeId = knowledgeIds.iterator().next();
+
+        List<String> paragraphIds = paragraphs.stream()
+                .map(ProblemBatchAssociation.Paragraph::getParagraphId)
+                .distinct()
+                .toList();
+        Map<String, ParagraphEntity> paragraphMap = paragraphMapper.selectByIds(paragraphIds).stream()
+                .filter(Objects::nonNull)
+                .filter(p -> knowledgeId.equals(p.getKnowledgeId()))
+                .collect(Collectors.toMap(ParagraphEntity::getId, p -> p, (a, b) -> a));
+        if (paragraphMap.size() != paragraphIds.size()) {
+            return false;
+        }
+        for (ProblemBatchAssociation.Paragraph paragraph : paragraphs) {
+            ParagraphEntity entity = paragraphMap.get(paragraph.getParagraphId());
+            if (entity == null || !Objects.equals(paragraph.getDocumentId(), entity.getDocumentId())) {
+                return false;
+            }
+        }
+
+        dataPermissionSupport.checkManagePermission(AuthTargetType.KNOWLEDGE, List.of(knowledgeId));
+
+        // 已存在的关联跳过，保证重复提交不会插入重复行
+        Set<String> existingKeys = problemParagraphMapper.selectList(Wrappers.<ProblemParagraphEntity>lambdaQuery()
+                        .select(ProblemParagraphEntity::getProblemId, ProblemParagraphEntity::getParagraphId)
+                        .in(ProblemParagraphEntity::getProblemId, problemIds)
+                        .in(ProblemParagraphEntity::getParagraphId, paragraphIds))
+                .stream()
+                .filter(Objects::nonNull)
+                .map(mapping -> mapping.getProblemId() + ":" + mapping.getParagraphId())
+                .collect(Collectors.toSet());
+
+        Set<String> seenKeys = new HashSet<>();
+        for (String problemId : problemIds) {
+            for (ProblemBatchAssociation.Paragraph paragraph : paragraphs) {
+                String key = problemId + ":" + paragraph.getParagraphId();
+                if (existingKeys.contains(key) || !seenKeys.add(key)) {
+                    continue;
+                }
+                ProblemParagraphEntity mapping = new ProblemParagraphEntity();
+                mapping.setKnowledgeId(knowledgeId);
+                mapping.setProblemId(problemId);
+                mapping.setParagraphId(paragraph.getParagraphId());
+                mapping.setDocumentId(paragraph.getDocumentId());
+                problemParagraphMapper.insert(mapping);
+            }
+        }
+        return true;
     }
 }

@@ -115,6 +115,8 @@ application:
       error: Invalid file format
 
 model:
+  auth:
+    failed: Model authentication failed
   name:
     exists: Model name already exists
     not:

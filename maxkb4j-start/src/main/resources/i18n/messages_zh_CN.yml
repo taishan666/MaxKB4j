@@ -115,6 +115,8 @@ application:
       error: 文件格式错误
 
 model:
+  auth:
+    failed: 模型鉴权失败
   name:
     exists: 模型名称已存在
     not:
