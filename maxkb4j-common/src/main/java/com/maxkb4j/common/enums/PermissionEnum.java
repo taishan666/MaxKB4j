@@ -68,6 +68,8 @@ public enum PermissionEnum {
     KNOWLEDGE_DOCUMENT_DOWNLOAD(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_DOCUMENT, Operate.DOWNLOAD, Permission.MANAGE),
     KNOWLEDGE_DOCUMENT_REPLACE(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_DOCUMENT, Operate.REPLACE, Permission.MANAGE),
     KNOWLEDGE_DOCUMENT_EXPORT(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_DOCUMENT, Operate.EXPORT, Permission.MANAGE),
+    KNOWLEDGE_DOCUMENT_TAG(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_DOCUMENT, Operate.TAG, Permission.MANAGE),
+
     KNOWLEDGE_PROBLEM_CREATE(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_PROBLEM, Operate.CREATE, Permission.MANAGE),
     KNOWLEDGE_PROBLEM_EDIT(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_PROBLEM, Operate.EDIT, Permission.MANAGE),
     KNOWLEDGE_PROBLEM_DELETE(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_PROBLEM, Operate.DELETE, Permission.MANAGE),
@@ -78,7 +80,6 @@ public enum PermissionEnum {
     KNOWLEDGE_TAG_CREATE(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_TAG, Operate.CREATE, Permission.MANAGE),
     KNOWLEDGE_TAG_EDIT(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_TAG, Operate.EDIT, Permission.MANAGE),
     KNOWLEDGE_TAG_DELETE(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_TAG, Operate.DELETE, Permission.MANAGE),
-    KNOWLEDGE_DOCUMENT_TAG(ResourceType.KNOWLEDGE, ResourceGroup.KNOWLEDGE_TAG, Operate.TAG, Permission.MANAGE),
 
     TOOL_READ(ResourceType.TOOL, ResourceGroup.TOOL,Operate.READ, Permission.VIEW),
     TOOL_CREATE(ResourceType.TOOL, ResourceGroup.TOOL, Operate.CREATE, Permission.MANAGE),
