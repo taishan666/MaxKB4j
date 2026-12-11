@@ -100,6 +100,16 @@
             <if test="query.hitHandlingMethod != null and query.hitHandlingMethod != ''">
                 AND d.hit_handling_method = #{query.hitHandlingMethod}
             </if>
+            <if test="query.status != null">
+                <choose>
+                    <when test="query.status == 2">
+                        AND d.status ~ '^[2n]*$'
+                    </when>
+                    <otherwise>
+                        AND d.status LIKE CONCAT('%', #{query.status}, '%')
+                    </otherwise>
+                </choose>
+            </if>
             <if test="query.tagExclude != null and query.tagExclude">
                 <if test="query.tags != null and !query.tags.isEmpty()">
                     <bind name="tagCount" value="query.tags.size()"/>

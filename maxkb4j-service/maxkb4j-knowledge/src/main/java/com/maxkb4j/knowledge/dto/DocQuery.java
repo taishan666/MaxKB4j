@@ -12,4 +12,5 @@ public class DocQuery {
     private String hitHandlingMethod;
     private List<String> tags;
     private Boolean tagExclude;
+    private Integer status;
 }
