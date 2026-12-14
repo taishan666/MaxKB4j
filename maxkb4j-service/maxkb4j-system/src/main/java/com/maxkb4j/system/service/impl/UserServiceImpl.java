@@ -235,6 +235,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         return updated;
     }
 
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void createDefaultAdminUser() {
         String defaultPassword = systemProperties.getDefaultPassword();
@@ -300,16 +301,31 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             throw new NotLoginException(I18nUtil.get("login.user.not.found"), "", "");
         }
         UserProfileVO user = BeanUtil.copy(userEntity, UserProfileVO.class);
-        user.setPermissions(stpInterface.getPermissionList(userId, null));
+        List<String> permissionList = stpInterface.getPermissionList(userId, null);
+        Map<String, String> permissions = new HashMap<>();
+        for (String permission : permissionList) {
+            int index = permission.lastIndexOf(":");
+            if (index < 0) {
+                continue;
+            }
+            String key = permission.substring(0, index);
+            // StpInterfaceImpl 已按位或合并位掩码并输出为十六进制，此处直接透传
+            String value = permission.substring(index + 1);
+            permissions.put(key, value);
+        }
+        user.setPermissions(permissions);
         user.setRoleName(Set.of(userEntity.getRole()));
         Set<String> role = new HashSet<>();
         role.add(userEntity.getRole());
         if (RoleConst.ADMIN.equals(userEntity.getRole())) {
-            role.add(RoleConst.WORKSPACE_MANAGE + ":/WORKSPACE/default");
+            role.add(RoleConst.WORKSPACE_MANAGE + ":w:default");
         } else {
-            role.add(RoleConst.USER + ":/WORKSPACE/default");
+            role.add(RoleConst.USER + ":w:default");
         }
         user.setRole(role);
+        List<Map<String, String>> roleInfo = new ArrayList<>();
+        roleInfo.add(Map.of("roleId", "ADMIN", "roleName", "ADMIN"));
+        user.setRoleInfo(roleInfo);
         List<Map<String, String>> workspaceList = new ArrayList<>();
         workspaceList.add(Map.of("id", "default", "name", "default"));
         user.setWorkspaceList(workspaceList);
@@ -524,4 +540,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     }
 
 
+    @Override
+    public boolean existsUsers() {
+        return super.count()>0;
+    }
 }

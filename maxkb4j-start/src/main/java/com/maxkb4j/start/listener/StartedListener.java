@@ -1,13 +1,13 @@
 package com.maxkb4j.start.listener;
 
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.common.cache.SystemSettingStore;
 import com.maxkb4j.common.cache.SystemKeySetting;
+import com.maxkb4j.common.cache.SystemSettingStore;
 import com.maxkb4j.common.enums.SettingType;
 import com.maxkb4j.common.util.RSAUtil;
-import com.maxkb4j.system.entity.SystemSettingEntity;
-import com.maxkb4j.system.service.SystemSettingService;
-import com.maxkb4j.system.service.impl.UserServiceImpl;
+import com.maxkb4j.system.dto.SystemSetting;
+import com.maxkb4j.system.service.ISystemSettingInternalService;
+import com.maxkb4j.user.service.IUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
@@ -34,18 +34,17 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class StartedListener implements ApplicationListener<ApplicationStartedEvent> {
 
-    private final SystemSettingService systemSettingService;
-    private final UserServiceImpl userService;
+    private final ISystemSettingInternalService systemSettingService;
+    private final IUserService userService;
     private final JwtSecretInitializer jwtSecretInitializer;
     private final SystemSettingStore systemSettingStore;
 
     @Override
     public void onApplicationEvent(@NonNull ApplicationStartedEvent event) {
-        long userCount = userService.count();
-        if (userCount == 0) {
+        if (!userService.existsUsers()) {
             userService.createDefaultAdminUser();
         }
-        List<SystemSettingEntity> systemSettings = systemSettingService.list();
+        List<SystemSetting> systemSettings = systemSettingService.listAll();
         if (systemSettings.stream().noneMatch(setting -> Objects.equals(setting.getType(), SettingType.KEY.getType()))) {
             try {
                 KeyPair keyPair = RSAUtil.generateRSAKeyPair();
@@ -60,7 +59,7 @@ public class StartedListener implements ApplicationListener<ApplicationStartedEv
                 throw new RuntimeException(e);
             }
         }
-        for (SystemSettingEntity systemSetting : systemSettings) {
+        for (SystemSetting systemSetting : systemSettings) {
             systemSettingStore.put(systemSetting.getType(), systemSetting.getMeta());
         }
         jwtSecretInitializer.initialize();

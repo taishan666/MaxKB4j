@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Set;
 
 public interface IUserService {
+    boolean existsUsers();
+    void createDefaultAdminUser();
     Set<String> getRoleById(String userId);
 
     Map<String, String> getNicknameMap();

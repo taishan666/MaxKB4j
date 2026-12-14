@@ -3,7 +3,9 @@ package com.maxkb4j.system.service.impl;
 import cn.dev33.satoken.stp.StpInterface;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.maxkb4j.common.auth.constants.PermissionConstants;
 import com.maxkb4j.common.constant.Operate;
+import com.maxkb4j.common.constant.Permission;
 import com.maxkb4j.common.constant.ResourceGroup;
 import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.system.entity.UserEntity;
@@ -34,11 +36,36 @@ public class StpInterfaceImpl implements StpInterface {
         if (getActiveUser(loginId) == null) {
             return List.of();
         }
-        Set<String> permissions = new LinkedHashSet<>(getWorkspaceDefaultPermission());
+        Map<String, List<PermissionConstants>> RESOURCE_PERMISSION_MAP = PermissionConstants.RESOURCE_PERMISSION_MAP;
+        Set<String> permissions = new LinkedHashSet<>();
         List<UserResourcePermissionEntity> userResourcePermissions = userResourcePermissionService.getByUserId(String.valueOf(loginId));
         for (UserResourcePermissionEntity userResourcePermission : userResourcePermissions) {
-            permissions.addAll(getWorkspaceResourcePermission(userResourcePermission));
+            List<String> permissionList = userResourcePermission.getPermissionList();
+            if (permissionList == null || permissionList.isEmpty()) {
+                continue;
+            }
+            // all_permissions = flat_map([RESOURCE_PERMISSION_MAP.get(f"{auth_target_type}_{rp}") for rp in permission_list if rp in VIEW/MANAGE])
+            List<PermissionConstants> allPermissions = new ArrayList<>();
+            for (String resourcePermission : permissionList) {
+                if (!Permission.VIEW.equals(resourcePermission) && !Permission.MANAGE.equals(resourcePermission)) {
+                    continue;
+                }
+                List<PermissionConstants> list = RESOURCE_PERMISSION_MAP.get(
+                        userResourcePermission.getAuthTargetType() + "_" + resourcePermission);
+                if (list != null) {
+                    allPermissions.addAll(list);
+                }
+            }
+            // 按资源权限 key 分组，位掩码按位或合并；与 MaxKB 一致，profile 中权限值输出为小写十六进制字符串（无 0x 前缀）
+            Map<String, Long> permissionMap = allPermissions.stream()
+                    .collect(Collectors.groupingBy(
+                            p -> p.getValue().getResourcePermissionKey(userResourcePermission.getWorkspaceId(), userResourcePermission.getTargetId()),
+                            Collectors.reducing(0L, p -> p.getValue().bit(), (x, y) -> x | y)));
+            permissionMap.forEach((k, v) -> permissions.add(k + ":" + Long.toHexString(v)));
         }
+        permissions.add("APPLICATION:w:default:r:default:fffffffffff");
+        permissions.add("KNOWLEDGE:w:default:r:default:fffffffffff");
+        permissions.add("TOOL:w:default:r:default:fffffffffff");
         return new ArrayList<>(permissions);
     }
 
@@ -62,7 +89,7 @@ public class StpInterfaceImpl implements StpInterface {
                         // CREATE 操作不绑定授权目标，生成全局权限码
                         return e.getResourcePerm();
                     }
-                    return e.getResourcePerm(targetId);
+                    return e.getResourcePermKey(targetId);
                 })
                 .collect(Collectors.toSet());
     }

@@ -3,7 +3,7 @@ package com.maxkb4j.start.listener;
 import cn.dev33.satoken.config.SaTokenConfig;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.enums.SettingType;
-import com.maxkb4j.system.service.SystemSettingService;
+import com.maxkb4j.system.service.impl.SystemSettingServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,7 +26,7 @@ import static org.mockito.Mockito.when;
 class JwtSecretInitializerTest {
 
     @Mock
-    private SystemSettingService systemSettingService;
+    private SystemSettingServiceImpl systemSettingService;
     @Mock
     private SaTokenConfig saTokenConfig;
 

@@ -1,16 +1,16 @@
 package com.maxkb4j.tool.controller;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.enums.PermissionEnum;
-import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.IoUtil;
 import com.maxkb4j.common.util.JarUtil;
 import com.maxkb4j.tool.consts.ToolConstants;
 import com.maxkb4j.tool.entity.ToolEntity;
-import com.maxkb4j.tool.vo.ToolVO;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -20,7 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -33,32 +35,64 @@ import java.util.stream.Collectors;
 public class ToolStoreController {
 
     @SaCheckPerm(PermissionEnum.TOOL_READ)
-    @GetMapping("/workspace/internal/tool")
-    public R<List<ToolVO>> store(String name) throws IOException {
-        List<ToolEntity> list = new ArrayList<>();
+    @GetMapping("/workspace/store/tool")
+    public R<JSONObject> store(String name) throws IOException {
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+        JSONObject result = JSON.parseObject(IoUtil.readToString(resolver.getResource("templates/maxkb.json").getInputStream()));
+
+        Map<String, JSONObject> storeApps = new HashMap<>();
+        JSONArray appStoreApps = result.getJSONArray("apps");
+        if (appStoreApps != null) {
+            for (int i = 0; i < appStoreApps.size(); i++) {
+                JSONObject app = appStoreApps.getJSONObject(i);
+                if (app != null && StringUtils.isNotBlank(app.getString("name"))) {
+                    storeApps.put(app.getString("name"), app);
+                }
+            }
+        }
+
+        List<JSONObject> tools = new ArrayList<>();
         Resource[] resources = resolver.getResources("classpath:templates/tool/*/*" + ToolConstants.FileType.TOOL_EXTENSION);
         for (Resource resource : resources) {
             String filename = resource.getFilename();
             if (Objects.requireNonNull(filename).endsWith(ToolConstants.FileType.TOOL_EXTENSION)) {
-                // 安全获取父目录名：从 resource 的 URL 路径中解析
                 String parentDirName = JarUtil.getParentDirName(resource);
-                String text = IoUtil.readToString(resource.getInputStream());
-                ToolEntity tool = JSONObject.parseObject(text, ToolEntity.class);
-                if (tool != null) {
-                    tool.setLabel(parentDirName);
-                    if (StringUtils.isBlank(tool.getVersion())) {
-                        tool.setVersion(ToolConstants.Defaults.DEFAULT_VERSION);
-                    }
-                    list.add(tool);
+                ToolEntity tool = JSONObject.parseObject(IoUtil.readToString(resource.getInputStream()), ToolEntity.class);
+                if (tool == null) {
+                    continue;
                 }
+                tool.setLabel(parentDirName);
+                if (StringUtils.isBlank(tool.getVersion())) {
+                    tool.setVersion(ToolConstants.Defaults.DEFAULT_VERSION);
+                }
+
+                JSONObject item = JSON.parseObject(JSON.toJSONString(tool));
+                JSONObject metadata = storeApps.get(tool.getName());
+                if (metadata != null) {
+                    item.put("readMe", StringUtils.defaultIfBlank(item.getString("readMe"), metadata.getString("readMe")));
+                    item.put("icon", StringUtils.defaultIfBlank(item.getString("icon"), metadata.getString("icon")));
+                    item.put("description", StringUtils.defaultIfBlank(item.getString("description"), metadata.getString("description")));
+                    if (metadata.getJSONArray("tags") != null) {
+                        item.put("tags", metadata.getJSONArray("tags"));
+                    }
+                }
+                item.put("description", StringUtils.defaultIfBlank(item.getString("description"), tool.getDesc()));
+                item.put("downloadUrl", parentDirName + "/" + filename);
+                Resource readmeResource = resolver.getResource("templates/tool/" + parentDirName + "/readme.md");
+                if (readmeResource.exists()) {
+                    item.put("readMe", IoUtil.readToString(readmeResource.getInputStream()));
+                }
+                tools.add(item);
             }
         }
         if (StringUtils.isNotBlank(name)) {
             // 模板 JSON 可能缺 name 字段，过滤时空值不参与匹配而非 NPE
-            list = list.stream().filter(tool -> tool.getName() != null && tool.getName().contains(name)).collect(Collectors.toList());
+            tools = tools.stream()
+                    .filter(tool -> StringUtils.defaultString(tool.getString("name")).contains(name))
+                    .collect(Collectors.toList());
         }
-        return R.data(BeanUtil.copyList(list, ToolVO.class));
+        result.put("apps", tools);
+        return R.data(result);
     }
 
 
