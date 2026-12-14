@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Groovy 沙箱安全策略：编译期与运行期共用的唯一事实来源。
@@ -103,6 +104,9 @@ public final class GroovySandboxPolicy {
             "groovy.sql.Sql",
             "java.sql.Timestamp",
             "java.sql.Date",
+            // 数组列（PostgreSQL varchar[]/int4[] 等）取值类型：运行期实现类为驱动的 PgArray，
+            // 按接口放行，脚本只读其元素（getArray），不放开 getResultSet
+            "java.sql.Array",
             // Sql.eachRow 传给闭包的 row 是 GroovyResultSetProxy 创建的 JDK 动态代理
             // （运行期类名为 jdk.proxyN.$ProxyM），直接接口为 groovy.sql.GroovyResultSet，
             // isAllowedType 需按该接口放行，否则 row.getMetaData()/row[columnName] 均被拒绝
@@ -302,6 +306,8 @@ public final class GroovySandboxPolicy {
             "parseText", "toJson", "prettyPrint",
             // ===== 数据库查询（groovy.sql.Sql） =====
             "rows",
+            // java.sql.Array#getArray：读取数组列元素（只读），仅对白名单接收者生效
+            "getArray",
             // sql.rows(query) 返回 GroovyRowResult（implements Map），DGM 扩展
             // DefaultGroovyMethods.toMapString(Map) 可输出 [列名:值, ...] 字符串。
             // 注意：eachRow 闭包的 row 是 GroovyResultSet 动态代理（非 Map），不支持
@@ -352,7 +358,10 @@ public final class GroovySandboxPolicy {
             // ===== Apache HttpClient + Jackson（HTTP 推送工具，如钉钉机器人脚本） =====
             // withCloseable 为 DGM 对 Closeable 的资源托管扩展；execute 为危险方法名
             // 受信例外，仅放行 HttpClient 系接收者（见 DANGEROUS_METHOD_EXCEPTIONS）
+            // setHeader/addHeader 为 AbstractHttpMessage 的请求头设置（等同 HttpURLConnection
+            // 的 setRequestProperty/addRequestProperty），仅往请求对象写头，无系统副作用
             "withCloseable", "execute", "setEntity", "getEntity",
+            "setHeader", "addHeader",
             "getStatusLine", "getStatusCode", "writeValueAsString", "readValue",
             // ===== langchain4j Web Search（web_search 工具族：SearXNG / Tavily / SearchApi / Google 自定义搜索） =====
             // map 供 Stream.map 中间操作（搜索结果流式转换为 JSONObject）；
@@ -390,6 +399,9 @@ public final class GroovySandboxPolicy {
             "groovy.json.JsonBuilder",
             "java.lang.String",
             "java.lang.IllegalArgumentException",
+            // 脚本参数校验失败时 throw new RuntimeException(msg) 是常见写法：
+            // 异常构造无副作用，且该类已在 ALLOWED_EXCEPTION_CLASSES 中可被 catch/读取消息
+            "java.lang.RuntimeException",
             "net.objecthunter.exp4j.ExpressionBuilder",
             // fastjson：内置工具构造 JSON 对象（new JSONObject() / new JSONArray()）
             "com.alibaba.fastjson.JSONObject",
@@ -585,7 +597,6 @@ public final class GroovySandboxPolicy {
      * 在编译前对脚本内容做粗粒度拦截，命中即拒绝。
      */
     private static final List<String> DANGEROUS_TOKENS = List.of(
-            "runtime",
             "processbuilder",
             "java.lang.process", "java.lang.system",
             "system.getenv", "system.getproperty",
@@ -593,8 +604,8 @@ public final class GroovySandboxPolicy {
             "getruntime",
             // ".exec"/".execute" 不再进入文本预检：HttpClient 等白名单接收者的 execute(...)
             // 会被粗筛误杀（如钉钉机器人脚本的 httpClient.execute）。
-            // 命令执行入口已由 "runtime"/"processbuilder" 标记与 DANGEROUS_METHODS
-            // （exec/execute 仅放行受信接收者）在编译期+运行期双层拦截
+            // 命令执行入口已由 Runtime 类型引用匹配、"getruntime"/"processbuilder" 标记
+            // 与 DANGEROUS_METHODS（exec/execute 仅放行受信接收者）在编译期+运行期双层拦截
             // 必须带左括号：裸 ".start" 会把白名单方法 startsWith 误判为危险调用
             ".start(",
             "getclass",
@@ -605,6 +616,18 @@ public final class GroovySandboxPolicy {
             "java.net.",
             "groovyshell", "groovyclassloader"
     );
+    /**
+     * {@code Runtime} 类型引用的精确匹配：只命中独立的 {@code Runtime} 标识符
+     * （{@code Runtime.getRuntime()}、{@code java.lang.Runtime}）。
+     * <p>
+     * 裸 "runtime" 子串标记会误杀白名单异常 {@code RuntimeException}（脚本可合法 catch）、
+     * 小写变量名 {@code runtime}、字符串字面量以及 {@code org.codehaus.groovy.runtime.*}
+     * 全限定引用。命令执行入口另有 {@code getruntime} 标记、编译期
+     * （java.lang.Runtime 禁止导入 + 类引用白名单）与运行期
+     * （{@link #isDangerousClass} + {@link #DANGEROUS_METHODS}）拦截。
+     * </p>
+     */
+    private static final Pattern RUNTIME_TYPE_REFERENCE = Pattern.compile("(?<![\\w$])Runtime(?![\\w$])");
     /**
      * 受控 HTTP 客户端允许的 URL 协议：仅 http/https，禁止 file:/jar:/ftp: 等读取本地资源。
      */
@@ -801,6 +824,9 @@ public final class GroovySandboxPolicy {
      * 脚本文本预检：返回脚本内容中命中的第一个危险标记，未命中返回 null。
      */
     public static String findDangerousToken(String script) {
+        if (RUNTIME_TYPE_REFERENCE.matcher(script).find()) {
+            return "Runtime";
+        }
         String normalized = script.toLowerCase();
         for (String token : DANGEROUS_TOKENS) {
             if (normalized.contains(token)) {

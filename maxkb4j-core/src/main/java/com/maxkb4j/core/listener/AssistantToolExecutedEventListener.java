@@ -10,9 +10,7 @@ public class AssistantToolExecutedEventListener implements ToolExecutedEventList
     @Override
     public void onEvent(ToolExecutedEvent event) {
         ToolExecutionRequest request = event.request();
-        if (request != null) {
-            log.info(request.toString());
-        }
+        log.info(request.toString());
         log.info(event.resultText());
     }
 }

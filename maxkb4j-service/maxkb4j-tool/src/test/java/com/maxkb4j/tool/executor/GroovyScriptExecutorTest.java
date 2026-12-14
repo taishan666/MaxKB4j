@@ -18,6 +18,7 @@ import java.net.InetSocketAddress;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -1358,6 +1359,11 @@ class GroovyScriptExecutorTest {
         assertTrue(GroovySandboxPolicy.isMethodAllowed("close"));
         assertTrue(GroovySandboxPolicy.isMethodAllowed("leftShift"));
         assertTrue(GroovySandboxPolicy.isMethodAllowed("toMapString"));
+        // 数组列（varchar[] 等）取值：脚本用 instanceof java.sql.Array 判定并调用 getArray()
+        assertTrue(GroovySandboxPolicy.isAllowedClassName("java.sql.Array"));
+        assertTrue(GroovySandboxPolicy.isMethodAllowed("getArray"));
+        // getResultSet 不放行，驱动 ResultSet 不得被脚本读取
+        assertFalse(GroovySandboxPolicy.isMethodAllowed("getResultSet"));
     }
 
     @Test
@@ -1388,38 +1394,60 @@ class GroovyScriptExecutorTest {
     void execute_postgresqlQueryScript_compiles() {
         // 复现内置「PostgreSQL 查询」工具脚本（sql.rows 方案，仅验证编译期，不实际连库）：
         // Sql sql = null 变量类型声明、Sql.newInstance 受信静态调用（"newInstance" 在
-        // 危险方法名黑名单中，需静态白名单优先放行）、rows/collect/each/putAt/toInstant/
-        // toDouble/toString/close 均应通过 SecureASTCustomizer 与编译期表达式检查器。
+        // 危险方法名黑名单中，需静态白名单优先放行）、Objects.isNull/rows/collect/each/putAt/
+        // toInstant/toDouble/toString/close 均应通过 SecureASTCustomizer 与编译期表达式检查器。
         // 模板已从 eachRow 改为 sql.rows：eachRow 的 row 是 GroovyResultSetProxy 动态代理，
         // 运行期不支持 toMapString；sql.rows 返回 GroovyRowResult（本身就是 Map），更健壮
         String code = """
                 import groovy.sql.Sql
                 import groovy.json.JsonBuilder
-                import java.sql.Timestamp
                 import java.math.BigDecimal
-                
+                import java.util.Objects
+
                 def url = "jdbc:postgresql://${host}:${port}/${database}"
                 def driver = 'org.postgresql.Driver'
-                
+
+                def toJsonSafe = { value ->
+                    if (Objects.isNull(value)) {
+                        return null
+                    }
+                    if (value instanceof java.sql.Array) {
+                        try {
+                            return value.getArray()
+                        } catch (Exception ignored) {
+                            return String.valueOf(value)
+                        }
+                    }
+                    if (value instanceof java.util.Date) {
+                        try {
+                            return value.toInstant().toString()
+                        } catch (Exception ignored) {
+                            return String.valueOf(value)
+                        }
+                    }
+                    if (value instanceof BigDecimal) {
+                        return value.toDouble()
+                    }
+                    if (value instanceof String || value instanceof Number || value instanceof Boolean
+                            || value instanceof Character || value instanceof java.util.UUID || value instanceof byte[]) {
+                        return value
+                    }
+                    return String.valueOf(value)
+                }
+
                 Sql sql = null
                 try {
                     sql = Sql.newInstance(url, user, password, driver)
                     println "连接成功！"
-                
+
                     def result = sql.rows(query).collect { row ->
                         def map = [:]
                         row.each { columnName, value ->
-                            if (value instanceof Timestamp) {
-                                map[columnName] = value.toInstant().toString()
-                            } else if (value instanceof BigDecimal) {
-                                map[columnName] = value.toDouble()
-                            } else {
-                                map[columnName] = value
-                            }
+                            map[columnName] = toJsonSafe(value)
                         }
                         map
                     }
-                
+
                     return new JsonBuilder(result).toString()
                 } catch (Exception e) {
                     println "发生错误：${e.message}"
@@ -1433,6 +1461,209 @@ class GroovyScriptExecutorTest {
         // 注意：GroovyScriptExecutor 构造器并不编译，必须经缓存 get 才真正走编译期沙箱
         GroovyScriptCache.get(code);
         assertTrue(GroovyScriptExecutor.isScriptCached(code));
+    }
+
+    /**
+     * 回归测试：数组列（application.tool_ids 等 varchar[]）的驱动对象不得交给 JsonBuilder
+     * 按 JavaBean 反射序列化——JsonBuilder 会调用其全部 getter，PgArray.getResultSet()
+     * 返回的 PgResultSet 未实现 getHoldability()，导致整个查询工具抛
+     * SQLFeatureNotSupportedException。列值需先归一化为 JsonBuilder 原生支持的类型。
+     * 同时覆盖：判空不得用 value == null（沙箱会转成对驱动对象的 equals 调用并校验接收者类型，
+     * jsonb 列的 PGobject 不在白名单内会被拒绝），java.sql.Date/Time 不支持 toInstant。
+     */
+    @Test
+    void execute_postgresqlArrayColumnValue_notSerializedByBeanReflection() {
+        String code = """
+                import groovy.json.JsonBuilder
+                import java.math.BigDecimal
+                import java.util.Objects
+
+                def toJsonSafe = { value ->
+                    if (Objects.isNull(value)) {
+                        return null
+                    }
+                    if (value instanceof java.sql.Array) {
+                        try {
+                            return value.getArray()
+                        } catch (Exception ignored) {
+                            return String.valueOf(value)
+                        }
+                    }
+                    if (value instanceof java.util.Date) {
+                        try {
+                            return value.toInstant().toString()
+                        } catch (Exception ignored) {
+                            return String.valueOf(value)
+                        }
+                    }
+                    if (value instanceof BigDecimal) {
+                        return value.toDouble()
+                    }
+                    if (value instanceof String || value instanceof Number || value instanceof Boolean
+                            || value instanceof Character || value instanceof java.util.UUID || value instanceof byte[]) {
+                        return value
+                    }
+                    return String.valueOf(value)
+                }
+
+                def result = rows.collect { row ->
+                    def map = [:]
+                    row.each { columnName, value ->
+                        map[columnName] = toJsonSafe(value)
+                    }
+                    map
+                }
+                return new JsonBuilder(result).toString()
+                """;
+        StubSqlArray toolIds = new StubSqlArray(new String[]{"t1", "t2"});
+        // 元素类型不在沙箱安全数组白名单内：getArray() 被拒绝，脚本需回退为字符串
+        StubSqlArray unsafeIds = new StubSqlArray(new Object[]{"x"});
+        Map<String, Object> row = new java.util.LinkedHashMap<>();
+        row.put("tool_ids", toolIds);
+        row.put("unsafe_ids", unsafeIds);
+        row.put("knowledge_setting", new StubDriverObject("jsonb-text"));
+        row.put("create_time", new java.sql.Timestamp(0L));
+        row.put("dialogue_number", new java.math.BigDecimal("3"));
+        row.put("date_col", java.sql.Date.valueOf("2026-12-14"));
+        row.put("time_col", java.sql.Time.valueOf("11:23:24"));
+        row.put("null_col", null);
+        GroovyScriptExecutor executor = new GroovyScriptExecutor(code, null);
+        String json = executor.execute(params("rows", List.of(row))).toString();
+        assertTrue(json.contains("\"tool_ids\":[\"t1\",\"t2\"]"), json);
+        assertTrue(json.contains("\"unsafe_ids\":\"{stub}\""), json);
+        assertTrue(json.contains("\"knowledge_setting\":\"jsonb-text\""), json);
+        assertTrue(json.contains("\"create_time\":\"1970-01-01T00:00:00Z\""), json);
+        assertTrue(json.contains("\"dialogue_number\":3.0"), json);
+        assertTrue(json.contains("\"date_col\":\"2026-12-14\""), json);
+        assertTrue(json.contains("\"time_col\":\"11:23:24\""), json);
+        assertTrue(json.contains("\"null_col\":null"), json);
+        assertFalse(toolIds.resultSetRequested(), "数组列不得再触发驱动 ResultSet 的反射序列化");
+        assertFalse(unsafeIds.resultSetRequested(), "数组列不得再触发驱动 ResultSet 的反射序列化");
+    }
+
+    /**
+     * 校验内置「PostgreSQL 查询」工具模板：JSON 转义正确、脚本可通过文本预检与沙箱编译期检查。
+     */
+    @Test
+    void postgresqlToolTemplateScript_passesTokenScanAndCompiles() throws Exception {
+        java.nio.file.Path template = java.nio.file.Path.of("..", "..", "maxkb4j-start", "src", "main",
+                "resources", "templates", "tool", "database_search", "PostgreSQL+查询-1.0.0.tool");
+        org.junit.jupiter.api.Assumptions.assumeTrue(java.nio.file.Files.exists(template),
+                "模板文件不存在，跳过：" + template.toAbsolutePath());
+        String script = JSONUtil.parseObj(java.nio.file.Files.readString(template,
+                java.nio.charset.StandardCharsets.UTF_8)).getStr("code");
+        assertNull(GroovySandboxPolicy.findDangerousToken(script));
+        GroovyScriptCache.get(script);
+        assertTrue(GroovyScriptExecutor.isScriptCached(script));
+    }
+
+    /**
+     * 模拟 pgjdbc 的 PgArray：getResultSet() 返回的驱动 ResultSet 未实现 getHoldability()。
+     */
+    public static final class StubSqlArray implements java.sql.Array {
+
+        private final Object[] elements;
+        private final java.util.concurrent.atomic.AtomicBoolean resultSetRequested =
+                new java.util.concurrent.atomic.AtomicBoolean();
+
+        StubSqlArray(Object[] elements) {
+            this.elements = elements;
+        }
+
+        boolean resultSetRequested() {
+            return resultSetRequested.get();
+        }
+
+        @Override
+        public String getBaseTypeName() {
+            return "varchar";
+        }
+
+        @Override
+        public int getBaseType() {
+            return java.sql.Types.VARCHAR;
+        }
+
+        @Override
+        public Object getArray() {
+            return elements;
+        }
+
+        @Override
+        public Object getArray(java.util.Map<String, Class<?>> map) {
+            return elements;
+        }
+
+        @Override
+        public Object getArray(long index, int count) {
+            return elements;
+        }
+
+        @Override
+        public Object getArray(long index, int count, java.util.Map<String, Class<?>> map) {
+            return elements;
+        }
+
+        @Override
+        public java.sql.ResultSet getResultSet() {
+            resultSetRequested.set(true);
+            return (java.sql.ResultSet) java.lang.reflect.Proxy.newProxyInstance(
+                    GroovyScriptExecutorTest.class.getClassLoader(),
+                    new Class<?>[]{java.sql.ResultSet.class},
+                    (proxy, method, args) -> {
+                        throw new java.sql.SQLFeatureNotSupportedException(
+                                "这个 org.postgresql.jdbc.PgResultSet." + method.getName() + "() 方法尚未被实作。");
+                    });
+        }
+
+        @Override
+        public java.sql.ResultSet getResultSet(java.util.Map<String, Class<?>> map) {
+            return getResultSet();
+        }
+
+        @Override
+        public java.sql.ResultSet getResultSet(long index, int count) {
+            return getResultSet();
+        }
+
+        @Override
+        public java.sql.ResultSet getResultSet(long index, int count, java.util.Map<String, Class<?>> map) {
+            return getResultSet();
+        }
+
+        @Override
+        public void free() {
+        }
+
+        @Override
+        public String toString() {
+            return "{stub}";
+        }
+    }
+
+    /**
+     * 模拟驱动返回的非 JSON 原生类型（如 jsonb 列的 PGobject）。
+     */
+    public static final class StubDriverObject {
+
+        private final String text;
+
+        StubDriverObject(String text) {
+            this.text = text;
+        }
+
+        public String getType() {
+            return "jsonb";
+        }
+
+        public String getValue() {
+            return text;
+        }
+
+        @Override
+        public String toString() {
+            return text;
+        }
     }
 
     @Test
@@ -1685,6 +1916,66 @@ class GroovyScriptExecutorTest {
                 "props.put(\"mail.smtp.starttls.enable\", tlsEnable)"));
         assertEquals(".start(", GroovySandboxPolicy.findDangerousToken(
                 "new Thread(r).start()"));
+    }
+
+    /**
+     * 回归测试：裸 "runtime" 子串标记曾把白名单异常 RuntimeException、小写变量名 runtime、
+     * 字符串字面量与 org.codehaus.groovy.runtime.* 全限定引用误判为危险调用
+     * （报 "脚本包含不允许的危险调用：runtime"）。现只匹配独立的 Runtime 类型引用，
+     * 真实的命令执行入口仍被拦截。
+     */
+    @Test
+    void findDangerousToken_runtimeIdentifierForms_onlyTypeReferenceRejected() {
+        assertNull(GroovySandboxPolicy.findDangerousToken(
+                "try { work() } catch (RuntimeException e) { return e.getMessage() }"));
+        assertNull(GroovySandboxPolicy.findDangerousToken("def runtime = 3; runtime + 1"));
+        assertNull(GroovySandboxPolicy.findDangerousToken("json.getString(\"runtime\")"));
+        assertNull(GroovySandboxPolicy.findDangerousToken(
+                "org.codehaus.groovy.runtime.StringGroovyMethods.capitalize(name)"));
+        assertEquals("Runtime", GroovySandboxPolicy.findDangerousToken("Runtime.getRuntime().exec('ls')"));
+        assertEquals("Runtime", GroovySandboxPolicy.findDangerousToken("java.lang.Runtime.getRuntime()"));
+        assertEquals("getruntime", GroovySandboxPolicy.findDangerousToken("def r = holder.getRuntime()"));
+    }
+
+    /**
+     * 端到端回归：catch (RuntimeException e) 是脚本常见写法，必须能通过文本预检并执行
+     * （RuntimeException 在异常白名单中，getMessage 为白名单方法）。
+     */
+    @Test
+    void execute_catchRuntimeException_returnsMessage() {
+        String code = """
+                try {
+                    Integer.parseInt("abc")
+                } catch (RuntimeException e) {
+                    return e.getMessage()
+                }
+                """;
+        GroovyScriptExecutor executor = new GroovyScriptExecutor(code, null);
+        assertNotNull(executor.execute(params()));
+    }
+
+    /**
+     * 回归测试：脚本内 throw new RuntimeException(msg) 曾被运行期构造器白名单拒绝
+     * （报 "不允许实例化类: java.lang.RuntimeException"）。该类已在异常白名单中可被 catch
+     * 并读取消息，构造无副作用，应与已放行的 IllegalArgumentException 同等允许。
+     */
+    @Test
+    void execute_throwNewRuntimeException_allowed() {
+        String code = """
+                def check(value) {
+                    if (value == null) {
+                        throw new RuntimeException("value 不能为空")
+                    }
+                    return value
+                }
+                try {
+                    return check(null)
+                } catch (RuntimeException e) {
+                    return "捕获: " + e.getMessage()
+                }
+                """;
+        GroovyScriptExecutor executor = new GroovyScriptExecutor(code, null);
+        assertEquals("捕获: value 不能为空", executor.execute(params()));
     }
 
     /**
@@ -2037,6 +2328,25 @@ class GroovyScriptExecutorTest {
         assertNull(GroovySandboxPolicy.findDangerousToken(FEISHU_ROBOT_SCRIPT));
         GroovyScriptCache.get(FEISHU_ROBOT_SCRIPT);
         assertTrue(GroovyScriptExecutor.isScriptCached(FEISHU_ROBOT_SCRIPT));
+    }
+
+    /**
+     * 回归测试：Apache HttpClient 的请求头设置曾被运行期方法白名单拒绝
+     * （报 "不允许在类 org.apache.http.client.methods.HttpPost 上调用方法: setHeader"）。
+     * 接收者 HttpPost 已在类白名单中，设置请求头无系统副作用，
+     * 应与 HttpURLConnection 的 setRequestProperty/addRequestProperty 同等放行。
+     */
+    @Test
+    void execute_httpPostSetHeader_allowed() {
+        String code = """
+                import org.apache.http.client.methods.HttpPost
+                def httpPost = new HttpPost("http://127.0.0.1:1/robot/send")
+                httpPost.setHeader("Content-Type", "application/json")
+                httpPost.addHeader("X-Test", "1")
+                return "ok"
+                """;
+        GroovyScriptExecutor executor = new GroovyScriptExecutor(code, null);
+        assertEquals("ok", executor.execute(params()));
     }
 
     // ==================== langchain4j Web Search（web_search 工具族） ====================
