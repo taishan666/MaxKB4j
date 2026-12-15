@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.util.BeanUtil;
@@ -89,7 +90,9 @@ public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, Knowledge
     @Override
     public IPage<KnowledgeVO> pageList(Page<KnowledgeVO> knowledgePage, KnowledgeQuery query) {
         dataPermissionSupport.fill(query, AuthTargetType.KNOWLEDGE);
-        return baseMapper.pageList(knowledgePage, query);
+        IPage<KnowledgeVO> result = baseMapper.pageList(knowledgePage, query);
+        result.getRecords().forEach(item -> item.setWorkspaceId(AppConst.DEFAULT_ID));
+        return result;
     }
 
 
