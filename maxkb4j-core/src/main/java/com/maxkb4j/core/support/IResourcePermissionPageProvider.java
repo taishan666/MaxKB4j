@@ -3,6 +3,7 @@ package com.maxkb4j.core.support;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,6 +34,17 @@ public interface IResourcePermissionPageProvider {
      * @param permissionFilter 权限过滤集合（VIEW/MANAGE/NOT_AUTH），空表示不限
      */
     IPage<UserResourcePermissionVO> pageResource(int current, int size, String name,
+                                                 Map<String, String> permissionMap,
+                                                 Set<String> permissionFilter);
+
+    /**
+     * 按名称与权限过滤查询全部资源，返回资源权限 VO 列表（不分页）。
+     *
+     * @param name             资源名称模糊匹配（可空）
+     * @param permissionMap    targetId -> 已解析权限；未在 map 中的视为 NOT_AUTH
+     * @param permissionFilter 权限过滤集合，空表示不限
+     */
+    List<UserResourcePermissionVO> listResource(String name,
                                                  Map<String, String> permissionMap,
                                                  Set<String> permissionFilter);
 }

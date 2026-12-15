@@ -11,6 +11,7 @@ import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -40,6 +41,17 @@ public class ApplicationResourcePermissionProvider implements IResourcePermissio
                                                         Set<String> permissionFilter) {
         return ResourcePermissionQuerySupport.pageResource(
                 new Page<>(current, size), applicationMapper,
+                ApplicationEntity::getName, ApplicationEntity::getId,
+                name, ApplicationEntity::getIcon,
+                permissionMap, permissionFilter, supportType(), null);
+    }
+
+    @Override
+    public List<UserResourcePermissionVO> listResource(String name,
+                                                       Map<String, String> permissionMap,
+                                                       Set<String> permissionFilter) {
+        return ResourcePermissionQuerySupport.listResource(
+                applicationMapper,
                 ApplicationEntity::getName, ApplicationEntity::getId,
                 name, ApplicationEntity::getIcon,
                 permissionMap, permissionFilter, supportType(), null);

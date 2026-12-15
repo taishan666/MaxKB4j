@@ -2,19 +2,24 @@ package com.maxkb4j.system.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.core.metadata.OrderItem;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.constant.RoleConst;
+import com.maxkb4j.system.dto.SystemUserGroup;
 import com.maxkb4j.system.entity.SystemUserGroupEntity;
-import com.maxkb4j.system.service.IUserGroupService;
+import com.maxkb4j.system.entity.SystemUserGroupRelationEntity;
+import com.maxkb4j.system.service.ISystemUserGroupRelationService;
+import com.maxkb4j.system.service.ISystemUserGroupService;
 import com.maxkb4j.system.vo.UserSimpleVO;
 import com.maxkb4j.user.dto.UserQuery;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * @author tarzan
@@ -25,70 +30,70 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserGroupController {
 
-    private final IUserGroupService userGroupService;
+    private final ISystemUserGroupService userGroupService;
+    private final ISystemUserGroupRelationService userGroupRelationService;
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
     @GetMapping("/system/workspace/default/user_group")
-    public R<List<SystemUserGroupEntity>> userGroup() {
-        return R.data(userGroupService.list());
+    public R<List<SystemUserGroup>> userGroup() {
+        return R.data(userGroupService.grouplist());
     }
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
     @PostMapping("/system/workspace/default/user_group")
-    public R<Boolean> userGroup(@RequestBody SystemUserGroupEntity systemUserGroup) {
+    public R<SystemUserGroupEntity> userGroup(@RequestBody SystemUserGroupEntity systemUserGroup) {
         systemUserGroup.setWorkspaceId(AppConst.DEFAULT_ID);
-        return R.status(userGroupService.save(systemUserGroup));
+        userGroupService.saveOrUpdate(systemUserGroup);
+        return R.data(systemUserGroup);
     }
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @DeleteMapping("/system/workspace/default/user_group/{groupId}")
+    public R<Boolean> userGroup(@PathVariable("groupId") String groupId) {
+        return R.data(userGroupService.removeById(groupId));
+    }
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @PostMapping("/system/workspace/default/user_group/{groupId}/add_member")
+    @Transactional
+    public R<Boolean> addMember(@PathVariable("groupId") String groupId,@RequestBody List<String> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return R.data(true);
+        }
+        List<String> distinctUserIds = userIds.stream().distinct().toList();
+        Set<String> existingUserIds = userGroupRelationService.lambdaQuery()
+                .eq(SystemUserGroupRelationEntity::getGroupId, groupId)
+                .in(SystemUserGroupRelationEntity::getUserId, distinctUserIds)
+                .list()
+                .stream()
+                .map(SystemUserGroupRelationEntity::getUserId)
+                .collect(Collectors.toSet());
+        List<SystemUserGroupRelationEntity> list = distinctUserIds.stream()
+                .filter(userId -> !existingUserIds.contains(userId))
+                .map(userId -> {
+                    SystemUserGroupRelationEntity userGroupRelation = new SystemUserGroupRelationEntity();
+                    userGroupRelation.setGroupId(groupId);
+                    userGroupRelation.setUserId(userId);
+                    return userGroupRelation;
+                })
+                .toList();
+        if (list.isEmpty()) {
+            return R.data(true);
+        }
+        return R.data(userGroupRelationService.saveBatch(list));
+    }
+
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
     @GetMapping("/system/workspace/default/user_group/{groupId}/user_list/{current}/{size}")
-    public R<IPage<UserSimpleVO>> userList(@PathVariable("groupId") String groupId, @PathVariable("current") int current, @PathVariable("size") int size, UserQuery dto) {
-        return R.data(new IPage<>() {
-            @Override
-            public List<OrderItem> orders() {
-                return List.of();
-            }
+    public R<IPage<UserSimpleVO>> userList(@PathVariable("groupId") String groupId, @PathVariable("current") int current, @PathVariable("size") int size, UserQuery query) {
+        return R.data(userGroupService.userList(groupId,current,size,query));
+    }
 
-            @Override
-            public List<UserSimpleVO> getRecords() {
-                return List.of();
-            }
-
-            @Override
-            public IPage<UserSimpleVO> setRecords(List<UserSimpleVO> records) {
-                return null;
-            }
-
-            @Override
-            public long getTotal() {
-                return 0;
-            }
-
-            @Override
-            public IPage<UserSimpleVO> setTotal(long total) {
-                return null;
-            }
-
-            @Override
-            public long getSize() {
-                return 0;
-            }
-
-            @Override
-            public IPage<UserSimpleVO> setSize(long size) {
-                return null;
-            }
-
-            @Override
-            public long getCurrent() {
-                return 0;
-            }
-
-            @Override
-            public IPage<UserSimpleVO> setCurrent(long current) {
-                return null;
-            }
-        });
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @PostMapping("/system/workspace/default/user_group/{groupId}/remove_member")
+    public R<Boolean> removeMember(@PathVariable("groupId") String groupId,@RequestBody List<String> groupRelationIds) {
+        return R.status(userGroupService.removeMember(groupId,groupRelationIds));
     }
 
 

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.maxkb4j.system.mapper.ChatUserMapper">
+
+    <resultMap id="chatUserVOMap" type="com.maxkb4j.system.vo.ChatUserVO">
+        <id property="id" column="id"/>
+        <result property="email" column="email"/>
+        <result property="phone" column="phone"/>
+        <result property="nickname" column="nickname"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="isActive" column="isActive"/>
+        <result property="source" column="source"/>
+        <result property="createTime" column="createTime"/>
+        <result property="updateTime" column="updateTime"/>
+        <result property="userGroupIds" column="userGroupIds"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
+        <result property="userGroupNames" column="userGroupNames"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
+    </resultMap>
+
+    <select id="pageList" resultMap="chatUserVOMap">
+        SELECT
+        "chat_user".id AS id,
+        "chat_user".email AS email,
+        "chat_user".phone AS phone,
+        "chat_user".nickname AS nickname,
+        "chat_user".username AS username,
+        "chat_user".is_active AS isActive,
+        "chat_user".source AS source,
+        "chat_user".create_time AS createTime,
+        "chat_user".update_time AS updateTime,
+        COALESCE(
+            (
+                SELECT json_agg(r.group_id)
+                FROM "user_group_relation" r
+                WHERE r.user_id = "chat_user".id
+            ),
+            '[]'
+        ) AS userGroupIds,
+        COALESCE(
+            (
+                SELECT json_agg(g.name)
+                FROM "user_group_relation" r
+                INNER JOIN "chat_user_group" g ON g.id = r.group_id
+                WHERE r.user_id = "chat_user".id
+            ),
+            '[]'
+        ) AS userGroupNames
+        FROM
+        "chat_user"
+        <where>
+            <if test="query.username != null and query.username != ''">
+                AND "chat_user".username LIKE CONCAT('%', #{query.username}, '%')
+            </if>
+            <if test="query.email != null and query.email != ''">
+                AND "chat_user".email LIKE CONCAT('%', #{query.email}, '%')
+            </if>
+            <if test="query.nickname != null and query.nickname != ''">
+                AND "chat_user".nickname LIKE CONCAT('%', #{query.nickname}, '%')
+            </if>
+            <if test="query.isActive != null">
+                AND "chat_user".is_active = #{query.isActive}
+            </if>
+            <if test="query.source != null and query.source != ''">
+                AND "chat_user".source = #{query.source}
+            </if>
+        </where>
+        ORDER BY "chat_user".create_time DESC
+    </select>
+    <select id="groupPageList" resultType="com.maxkb4j.system.vo.ChatUserSimpleVO">
+        SELECT
+        "chat_user".id AS id,
+        "chat_user".nickname AS nickname,
+        "chat_user".username AS username,
+        "chat_user".is_active AS isActive,
+        "chat_user".source AS source,
+        "chat_user".create_time AS createTime,
+        "ugr".id AS userGroupRelationId
+        FROM "chat_user"
+        INNER JOIN "user_group_relation" ugr ON ugr.user_id = "chat_user".id
+        <where>
+            ugr.group_id = #{groupId}
+            <if test="query.username != null and query.username != ''">
+                AND "chat_user".username LIKE CONCAT('%', #{query.username}, '%')
+            </if>
+            <if test="query.nickname != null and query.nickname != ''">
+                AND "chat_user".nickname LIKE CONCAT('%', #{query.nickname}, '%')
+            </if>
+            <if test="query.source != null and query.source != ''">
+                AND "chat_user".source = #{query.source}
+            </if>
+        </where>
+    </select>
+</mapper>

@@ -2,6 +2,66 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.maxkb4j.system.mapper.UserMapper">
 
+    <resultMap id="userVOMap" type="com.maxkb4j.system.vo.UserVO">
+        <id property="id" column="id"/>
+        <result property="email" column="email"/>
+        <result property="phone" column="phone"/>
+        <result property="nickname" column="nickname"/>
+        <result property="username" column="username"/>
+        <result property="role" column="role"/>
+        <result property="isActive" column="isActive"/>
+        <result property="source" column="source"/>
+        <result property="language" column="language"/>
+        <result property="createTime" column="createTime"/>
+        <result property="userGroupIds" column="userGroupIds"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
+        <result property="userGroupNames" column="userGroupNames"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
+    </resultMap>
+
+    <select id="pageList" resultMap="userVOMap">
+        SELECT
+        u.id AS id,
+        u.email AS email,
+        u.phone AS phone,
+        u.nickname AS nickname,
+        u.username AS username,
+        u.role AS role,
+        u.is_active AS isActive,
+        u.source AS source,
+        u.language AS language,
+        u.create_time AS createTime,
+        COALESCE(
+            (SELECT json_agg(r.group_id)
+             FROM "user_group_relation" r
+             WHERE r.user_id = u.id),
+            '[]'
+        ) AS userGroupIds,
+        COALESCE(
+            (SELECT json_agg(g.name)
+             FROM "user_group_relation" r
+             INNER JOIN "system_user_group" g ON g.id = r.group_id
+             WHERE r.user_id = u.id),
+            '[]'
+        ) AS userGroupNames
+        FROM "user" u
+        <where>
+            <if test="query != null and query.nickname != null and query.nickname != ''">
+                AND u.nickname LIKE CONCAT('%', #{query.nickname}, '%')
+            </if>
+            <if test="query != null and query.username != null and query.username != ''">
+                AND u.username LIKE CONCAT('%', #{query.username}, '%')
+            </if>
+            <if test="query != null and query.email != null and query.email != ''">
+                AND u.email LIKE CONCAT('%', #{query.email}, '%')
+            </if>
+            <if test="query != null and query.isActive != null">
+                AND u.is_active = #{query.isActive}
+            </if>
+        </where>
+        ORDER BY u.create_time DESC
+    </select>
+
     <!-- 用户名下自有资源数量：应用/知识库/模型/工具，删除用户前校验 -->
     <select id="countOwnedResource" resultType="long">
         SELECT

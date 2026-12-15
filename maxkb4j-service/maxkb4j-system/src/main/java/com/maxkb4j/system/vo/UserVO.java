@@ -22,5 +22,7 @@ public class UserVO {
     private String source;
     private String language;
     private Map<String, List<String>> roleWorkspace;
+    private List<String> userGroupIds;
+    private List<String> userGroupNames;
     private Date createTime;
 }

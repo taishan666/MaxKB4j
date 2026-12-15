@@ -77,29 +77,19 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
 
     @Override
     public IPage<UserVO> selectUserPage(int page, int size, UserQuery dto) {
-        Page<UserEntity> userPage = new Page<>(page, size);
-        LambdaQueryWrapper<UserEntity> wrapper = Wrappers.lambdaQuery();
-        if (StringUtils.isNotBlank(dto.getNickname())) {
-            wrapper.like(UserEntity::getNickname, dto.getNickname());
-        }
-        if (StringUtils.isNotBlank(dto.getUsername())) {
-            wrapper.like(UserEntity::getUsername, dto.getUsername());
-        }
-        if (StringUtils.isNotBlank(dto.getEmail())) {
-            wrapper.like(UserEntity::getEmail, dto.getEmail());
-        }
-        if (Objects.nonNull(dto.getIsActive())) {
-            wrapper.eq(UserEntity::getIsActive, dto.getIsActive());
-        }
-        wrapper.orderByDesc(UserEntity::getCreateTime);
-        return BeanUtil.copyPage(this.page(userPage, wrapper), user -> {
-            UserVO userVO = BeanUtil.copy(user, UserVO.class);
+        return pageList(new Page<>(page, size), dto);
+    }
+
+    @Override
+    public IPage<UserVO> pageList(Page<UserEntity> userPage, UserQuery query) {
+        IPage<UserVO> voPage = baseMapper.pageList(userPage, query);
+        voPage.getRecords().forEach(userVO -> {
             Map<String, List<String>> roleWorkspace = new HashMap<>();
-            roleWorkspace.put(user.getRole(), List.of("DEFAULT"));
+            roleWorkspace.put(userVO.getRole(), List.of("DEFAULT"));
             userVO.setRoleWorkspace(roleWorkspace);
             userVO.setRoleName(Set.of("USER"));
-            return userVO;
         });
+        return voPage;
     }
 
     /**

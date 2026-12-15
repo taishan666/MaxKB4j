@@ -1,6 +1,7 @@
 package com.maxkb4j.system.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.maxkb4j.system.dto.UserLoginDTO;
 import com.maxkb4j.system.entity.UserEntity;
@@ -25,6 +26,8 @@ import java.util.List;
 public interface IUserInternalService extends IUserService, IService<UserEntity> {
 
     IPage<UserVO> selectUserPage(int page, int size, UserQuery dto);
+
+    IPage<UserVO> pageList(Page<UserEntity> userPage, UserQuery query);
 
     boolean deleteUserById(String userId);
 

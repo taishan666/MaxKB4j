@@ -2,6 +2,7 @@ package com.maxkb4j.system.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.LoginType;
@@ -38,7 +39,8 @@ public class UserManageController {
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
     @GetMapping("/user_manage/{page}/{size}")
     public R<IPage<UserVO>> userManage(@PathVariable("page") int page, @PathVariable("size") int size, UserQuery dto) {
-        return R.data(userService.selectUserPage(page, size, dto));
+        Page<UserEntity> userPage = new Page<>(page, size);
+        return R.data(userService.pageList(userPage, dto));
     }
 
 

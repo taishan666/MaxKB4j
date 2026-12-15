@@ -83,18 +83,33 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
 
 
     public IPage<UserResourcePermissionVO> userResourcePermissionPage(String userId, String type, int current, int size, String name, String[] permissions) {
-        Map<String, String> permissionMap = resolvePermissionMap(
-                Wrappers.<UserResourcePermissionEntity>lambdaQuery()
-                        .eq(UserResourcePermissionEntity::getUserId, userId)
-                        .eq(UserResourcePermissionEntity::getAuthTargetType, type)
-                        .eq(UserResourcePermissionEntity::getWorkspaceId, DEFAULT_ID),
-                UserResourcePermissionEntity::getTargetId);
+        Map<String, String> permissionMap = resolveUserPermissionMap(userId, type);
         Set<String> permissionFilter = toPermissionSet(permissions);
         return resourcePermissionProviders.stream()
                 .filter(provider -> provider.supportType().equals(type))
                 .findFirst()
                 .map(provider -> provider.pageResource(current, size, name, permissionMap, permissionFilter))
                 .orElseGet(() -> new Page<>(current, size));
+    }
+
+    @Override
+    public List<UserResourcePermissionVO> userResourcePermissionList(String userId, String type, String name, String[] permissions) {
+        Map<String, String> permissionMap = resolveUserPermissionMap(userId, type);
+        Set<String> permissionFilter = toPermissionSet(permissions);
+        return resourcePermissionProviders.stream()
+                .filter(provider -> provider.supportType().equals(type))
+                .findFirst()
+                .map(provider -> provider.listResource(name, permissionMap, permissionFilter))
+                .orElseGet(List::of);
+    }
+
+    private Map<String, String> resolveUserPermissionMap(String userId, String type) {
+        return resolvePermissionMap(
+                Wrappers.<UserResourcePermissionEntity>lambdaQuery()
+                        .eq(UserResourcePermissionEntity::getUserId, userId)
+                        .eq(UserResourcePermissionEntity::getAuthTargetType, type)
+                        .eq(UserResourcePermissionEntity::getWorkspaceId, DEFAULT_ID),
+                UserResourcePermissionEntity::getTargetId);
     }
 
     public IPage<ResourceUserPermissionVO> resourceUserPermissionPage(String resourceId, String type, int current, int size, String nickname, String username, String[] permissions) {
@@ -232,11 +247,11 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
     }
 
     @Override
-    public boolean removeByUserIds(List<String> userIds) {
+    public void removeByUserIds(List<String> userIds) {
         if (CollectionUtils.isEmpty(userIds)) {
-            return false;
+            return;
         }
-        return this.lambdaUpdate().in(UserResourcePermissionEntity::getUserId, userIds).remove();
+        this.lambdaUpdate().in(UserResourcePermissionEntity::getUserId, userIds).remove();
     }
 
 }

@@ -12,6 +12,7 @@ import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -40,11 +41,25 @@ public class ToolResourcePermissionProvider implements IResourcePermissionPagePr
     public IPage<UserResourcePermissionVO> pageResource(int current, int size, String name,
                                                         Map<String, String> permissionMap,
                                                         Set<String> permissionFilter) {
-        Consumer<LambdaQueryWrapper<ToolEntity>> scopeFilter = w -> w.eq(ToolEntity::getScope, "WORKSPACE");
         return ResourcePermissionQuerySupport.pageResource(
                 new Page<>(current, size), toolMapper,
                 ToolEntity::getName, ToolEntity::getId,
                 name, ToolEntity::getIcon,
-                permissionMap, permissionFilter, supportType(), scopeFilter);
+                permissionMap, permissionFilter, supportType(), scopeFilter());
+    }
+
+    @Override
+    public List<UserResourcePermissionVO> listResource(String name,
+                                                       Map<String, String> permissionMap,
+                                                       Set<String> permissionFilter) {
+        return ResourcePermissionQuerySupport.listResource(
+                toolMapper,
+                ToolEntity::getName, ToolEntity::getId,
+                name, ToolEntity::getIcon,
+                permissionMap, permissionFilter, supportType(), scopeFilter());
+    }
+
+    private Consumer<LambdaQueryWrapper<ToolEntity>> scopeFilter() {
+        return w -> w.eq(ToolEntity::getScope, "WORKSPACE");
     }
 }

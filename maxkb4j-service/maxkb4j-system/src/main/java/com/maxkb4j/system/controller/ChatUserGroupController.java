@@ -1,9 +1,22 @@
 package com.maxkb4j.system.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
+import com.maxkb4j.common.constant.LoginType;
+import com.maxkb4j.common.constant.RoleConst;
+import com.maxkb4j.system.entity.ChatUserEntity;
+import com.maxkb4j.system.entity.ChatUserGroupEntity;
+import com.maxkb4j.system.service.IChatUserGroupService;
+import com.maxkb4j.system.service.IChatUserService;
+import com.maxkb4j.system.vo.ChatUserSimpleVO;
+import com.maxkb4j.user.dto.UserQuery;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * @author tarzan
@@ -13,5 +26,33 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(AppConst.ADMIN_API)
 @RequiredArgsConstructor
 public class ChatUserGroupController {
+
+    private final IChatUserGroupService chatUserGroupService;
+    private final IChatUserService chatUserService;
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @GetMapping("/system/group")
+    public R<List<ChatUserGroupEntity>> group() {
+        return R.data(chatUserGroupService.list());
+    }
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @PostMapping("/system/group")
+    public R<Boolean> add(@RequestBody ChatUserGroupEntity entity) {
+        return R.data(chatUserGroupService.saveOrUpdate(entity));
+    }
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @DeleteMapping("/system/group/{id}")
+    public R<Boolean> update(@PathVariable String id) {
+        return R.data(chatUserGroupService.removeById(id));
+    }
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @GetMapping("/system/group/{id}/user_list/{current}/{size}")
+    public R<IPage<ChatUserSimpleVO>> groupUserList(@PathVariable String id, @PathVariable("current") int current, @PathVariable("size") int size, UserQuery dto) {
+        Page<ChatUserEntity> userPage = new Page<>(current, size);
+        return R.data(chatUserService.groupPageList(userPage,id,dto));
+    }
 
 }

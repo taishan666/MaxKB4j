@@ -1,7 +1,11 @@
 package com.maxkb4j.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.maxkb4j.system.entity.UserEntity;
+import com.maxkb4j.system.vo.UserVO;
+import com.maxkb4j.user.dto.UserQuery;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -13,6 +17,8 @@ import java.util.List;
  */
 @Mapper
 public interface UserMapper extends BaseMapper<UserEntity> {
+
+    IPage<UserVO> pageList(Page<UserEntity> userPage, @Param("query") UserQuery query);
 
     /**
      * 统计用户名下自有资源数量（应用/知识库/模型/工具）。

@@ -14,6 +14,7 @@ import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -56,6 +57,40 @@ public final class ResourcePermissionQuerySupport {
         if (filter.emptyResult()) {
             return new Page<>(page.getCurrent(), page.getSize(), 0);
         }
+        mapper.selectPage(page, buildQueryWrapper(nameField, idField, name, iconField, filter, extraConditions));
+        return BeanUtil.copyPage(page, e -> buildResourceVO(e.getId(), nameField.apply(e), iconField == null ? "" : iconField.apply(e), type, permissionMap.getOrDefault(e.getId(), Permission.NOT_AUTH)));
+    }
+
+    /**
+     * 不分页查询某类资源，并按名称和权限过滤。查询列与分页查询一致。
+     */
+    public static <E extends BaseEntity> List<UserResourcePermissionVO> listResource(
+            BaseMapper<E> mapper,
+            SFunction<E, String> nameField,
+            SFunction<E, String> idField,
+            String name,
+            SFunction<E, String> iconField,
+            Map<String, String> permissionMap,
+            Set<String> permissionFilter,
+            String type,
+            Consumer<LambdaQueryWrapper<E>> extraConditions) {
+        PermissionIdFilter filter = buildPermissionIdFilter(permissionMap, permissionFilter);
+        if (filter.emptyResult()) {
+            return List.of();
+        }
+        return mapper.selectList(buildQueryWrapper(nameField, idField, name, iconField, filter, extraConditions)).stream()
+                .map(e -> buildResourceVO(e.getId(), nameField.apply(e), iconField == null ? "" : iconField.apply(e), type,
+                        permissionMap.getOrDefault(e.getId(), Permission.NOT_AUTH)))
+                .toList();
+    }
+
+    private static <E extends BaseEntity> LambdaQueryWrapper<E> buildQueryWrapper(
+            SFunction<E, String> nameField,
+            SFunction<E, String> idField,
+            String name,
+            SFunction<E, String> iconField,
+            PermissionIdFilter filter,
+            Consumer<LambdaQueryWrapper<E>> extraConditions) {
         LambdaQueryWrapper<E> wrapper = Wrappers.<E>lambdaQuery()
                 .like(StringUtils.isNotBlank(name), nameField, name);
         if (iconField == null) {
@@ -73,10 +108,8 @@ public final class ResourcePermissionQuerySupport {
             extraConditions.accept(wrapper);
         }
         wrapper.orderByDesc(BaseEntity::getCreateTime);
-        mapper.selectPage(page, wrapper);
-        return BeanUtil.copyPage(page, e -> buildResourceVO(e.getId(), nameField.apply(e), iconField == null ? "" : iconField.apply(e), type, permissionMap.getOrDefault(e.getId(), Permission.NOT_AUTH)));
+        return wrapper;
     }
-
     public static UserResourcePermissionVO buildResourceVO(String id, String name, String icon, String type, String permission) {
         UserResourcePermissionVO vo = new UserResourcePermissionVO();
         vo.setId(id);

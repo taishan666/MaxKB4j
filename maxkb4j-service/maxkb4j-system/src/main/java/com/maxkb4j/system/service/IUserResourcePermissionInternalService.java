@@ -22,6 +22,8 @@ public interface IUserResourcePermissionInternalService extends IUserResourcePer
 
     IPage<UserResourcePermissionVO> userResourcePermissionPage(String userId, String type, int current, int size, String name, String[] permissions);
 
+    List<UserResourcePermissionVO> userResourcePermissionList(String userId, String type, String name, String[] permissions);
+
     IPage<ResourceUserPermissionVO> resourceUserPermissionPage(String resourceId, String type, int current, int size, String nickname, String username, String[] permissions);
 
     boolean userPermissionUpdate(String userId, String resourceType, List<UserPermissionUpdateVO> list);
@@ -33,5 +35,5 @@ public interface IUserResourcePermissionInternalService extends IUserResourcePer
     /**
      * 删除指定用户的全部资源权限记录（删除用户时清理，避免残留孤儿权限数据）。
      */
-    boolean removeByUserIds(List<String> userIds);
+    void removeByUserIds(List<String> userIds);
 }
