@@ -1,5 +1,6 @@
 package com.maxkb4j.application.pipeline.step.chatstep;
 
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.application.pipeline.AbsStep;
 import com.maxkb4j.application.pipeline.PipelineManage;
 import com.maxkb4j.application.vo.ApplicationVO;
@@ -33,7 +34,7 @@ public abstract class AbsChatStep extends AbsStep {
         AnswerResult result = resolveAnswer(manage, application, paragraphList, historyMessages);
         // AI 流式回答已在 execute 内部实时推送，此处仅补发非 AI 回答的结束消息
         if (!result.fromAi()) {
-            emit(manage, chatId, chatRecordId, result.text(), "", true);
+            emit(manage, IdWorker.get32UUID(), chatId, chatRecordId, "TEXT",result.text());
         }
         recordResult(manage, result.text(), historyMessages);
     }
@@ -136,9 +137,9 @@ public abstract class AbsChatStep extends AbsStep {
 
     protected abstract String execute(String chatId, String chatRecordId, ApplicationVO application, List<ChatMessage> historyMessages, String userPrompt, PipelineManage manage) throws Exception;
 
-    protected void emit(PipelineManage manage, String chatId, String chatRecordId, String content, String reasoning, boolean nodeIsEnd) {
+    protected void emit(PipelineManage manage, String id,String chatId, String chatRecordId, String contentType, String content) {
         if (manage.callback != null) {
-            manage.callback.onEvent(toChatMessageVO(chatId, chatRecordId, content, reasoning, nodeIsEnd));
+            manage.callback.onEvent(toChatMessageVO(id,chatId, chatRecordId, contentType, content));
         }
     }
 
@@ -149,26 +150,19 @@ public abstract class AbsChatStep extends AbsStep {
      * @param chatId           聊天ID
      * @param chatRecordId     聊天记录ID
      * @param content          消息内容
-     * @param reasoningContent 推理内容
-     * @param nodeIsEnd        节点是否结束
      * @return 聊天消息VO
      */
-    public ChatMessageVO toChatMessageVO(String chatId, String chatRecordId, String content, String reasoningContent, boolean nodeIsEnd) {
+    public ChatMessageVO toChatMessageVO(String id,String chatId, String chatRecordId,  String contentType,String content) {
         return MessageConverter.toChatMessageVO(
+                id,
                 chatId,
                 chatRecordId,
                 "ai-chat-node",
-                "",
+                "AI 对话",
+                contentType,
                 content,
-                reasoningContent,
-                List.of(),
-                "",
-                "",
-                "ai-chat-node",
-                "many_view",
                 null,
-                nodeIsEnd,
-                false);
+                "RUNNING");
     }
 
 }

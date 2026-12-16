@@ -36,7 +36,7 @@ public interface IApplicationInternalService extends IApplicationService, IServi
 
     ApplicationVO getAppDetail(String appId, boolean debug);
 
-    Boolean updateAppById(ApplicationDTO appDTO);
+    void updateAppById(ApplicationDTO appDTO);
 
     ApplicationEntity publish(String id, JSONObject params);
 

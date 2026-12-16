@@ -18,6 +18,7 @@ import com.maxkb4j.application.vo.ApplicationListVO;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.context.UserContext;
+import com.maxkb4j.common.mp.entity.KnowledgeSetting;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.DateTimeUtil;
 import com.maxkb4j.core.support.permission.DataPermissionSupport;
@@ -119,7 +120,12 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
         application.setUserId(userContext.getUserId());
         application.setTtsModelParamsSetting(new JSONObject());
         application.setFileUploadSetting(new JSONObject());
+        application.setKnowledgeSetting(new KnowledgeSetting());
+        application.setModelSetting(new LlmModelSetting());
+        application.setModelParamsSetting(new JSONObject());
+        application.setTtsType("");
         application.setCleanTime(365);
+        application.setDialogueNumber(application.getDialogueNumber() == null ? 1 : application.getDialogueNumber());
         application.setWorkFlow(application.getWorkFlow() == null ? new JSONObject() : application.getWorkFlow());
         application.setToolIds(new ArrayList<>());
         application.setKnowledgeIds(new ArrayList<>());
@@ -241,17 +247,18 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Boolean updateAppById(ApplicationDTO appDTO) {
+    public void updateAppById(ApplicationDTO appDTO) {
         String downloadUrl = getTemplateDownloadUrl(appDTO.getWorkFlowTemplate());
         if (StringUtils.isNotBlank(downloadUrl)) {
-            return updateAppFromTemplate(downloadUrl, appDTO);
+            updateAppFromTemplate(downloadUrl, appDTO);
+            return;
         }
         syncFromBaseNode(appDTO);
         applicationResourceMappingService.saveResourceMappings(appDTO);
         publishedApplicationCache.invalidate(appDTO.getId());
         ApplicationEntity entity = BeanUtil.copy(appDTO, ApplicationEntity.class);
         applicationModelService.normalizeAppModels(entity);
-        return this.updateById(entity);
+        this.updateById(entity);
     }
 
     @Transactional(rollbackFor = Exception.class)

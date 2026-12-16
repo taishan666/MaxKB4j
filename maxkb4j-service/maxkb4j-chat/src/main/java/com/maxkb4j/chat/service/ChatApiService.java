@@ -170,7 +170,7 @@ public class ChatApiService {
                         resp.error = Map.of("code", -32602, "message", "Invalid params: 'arguments.message' is required");
                         break;
                     }
-                    String chatId = chatService.chatOpen(apiKey.getApplicationId(), false);
+                    String chatId = chatService.chatOpen(apiKey.getApplicationId(), false,"123456789");
                     ChatParams params = ChatParams.builder()
                             .message(InputMessage.builder().type("QUESTION").content(message).build())
                             .reChat(false)

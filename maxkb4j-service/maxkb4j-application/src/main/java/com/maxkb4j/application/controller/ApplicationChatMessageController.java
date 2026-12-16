@@ -1,6 +1,8 @@
 package com.maxkb4j.application.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.ChatDTO;
 import com.maxkb4j.application.dto.HistoricalConversation;
@@ -22,6 +24,7 @@ import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.ClientIpResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 
@@ -35,6 +38,8 @@ import reactor.core.publisher.Flux;
 @RequestMapping(AppConst.ADMIN_WORKSPACE_API)
 public class ApplicationChatMessageController {
 
+    private static final String DONE_SIGNAL = "[DONE]";
+
     private final IApplicationChatInternalService chatService;
     private final UserContext userContext;
     private final ClientIpResolver clientIpResolver;
@@ -42,7 +47,7 @@ public class ApplicationChatMessageController {
     @SaCheckPerm(PermissionEnum.APPLICATION_READ)
     @GetMapping("/application/{id}/open")
     public R<String> open(@PathVariable("id") String id) {
-        return R.data(chatService.chatOpen(id, true));
+        return R.data(chatService.chatOpen(id, true,userContext.getUserId()));
     }
 
     @SaCheckPerm(PermissionEnum.APPLICATION_READ)
@@ -55,29 +60,37 @@ public class ApplicationChatMessageController {
     @PutMapping("/application/{id}/historical_conversation/{chatId}")
     public R<Boolean> historicalConversation(@PathVariable String id, @PathVariable String chatId, @RequestBody ChatDTO dto) {
         ApplicationChatEntity chatEntity= BeanUtil.copy(dto, ApplicationChatEntity.class);
+        chatEntity.setApplicationId(id);
         chatEntity.setId(chatId);
         chatEntity.setChatUserId(userContext.getUserId());
         chatEntity.setChatUserType(ChatUserType.CHAT_USER.getKey());
+        chatEntity.setAsker(new JSONObject());
+        chatEntity.setMeta(new JSONObject());
+        chatEntity.setStarNum(0);
+        chatEntity.setTrampleNum(0);
+        chatEntity.setChatRecordCount(0);
+        chatEntity.setMarkSum(0);
         return R.data(chatService.saveOrUpdate(chatEntity));
     }
 
 
     @SaCheckLogin(type = LoginType.ADMIN)
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ChatMessageVO> chatMessage(@PathVariable String id, @PathVariable String chatId, @RequestBody ChatParams params) {
+    public Flux<ServerSentEvent<String>> chatMessage(@PathVariable String id, @PathVariable String chatId, @RequestBody ChatParams params) {
         params.setChatId(chatId);
         ChatState chatState = ChatState.builder()
+                .appId(id)
                 .chatUserId(userContext.getUserId())
                 .chatUserType(ChatUserType.PLATFORM_USER)
                 .source(ChatSource.ONLINE)
                 .ipAddress(clientIpResolver.getIp())
                 .debug(true)
                 .build();
-        return Flux.create(sink -> {
+        return Flux.<ServerSentEvent<String>>create(sink -> {
             ResultCallback<ChatMessageVO> callback= new ResultCallback<>() {
                 @Override
                 public void onEvent(ChatMessageVO message) {
-                    sink.next(message);
+                    sink.next(sse(JSON.toJSONString(message)));
                 }
 
                 @Override
@@ -92,6 +105,10 @@ public class ApplicationChatMessageController {
             };
             // 异步执行业务逻辑
             chatService.chatMessageAsync(params, chatState, callback);
-        });
+        }).concatWithValues(sse(DONE_SIGNAL));
+    }
+
+    private ServerSentEvent<String> sse(String data) {
+        return ServerSentEvent.<String>builder().data(data).build();
     }
 }

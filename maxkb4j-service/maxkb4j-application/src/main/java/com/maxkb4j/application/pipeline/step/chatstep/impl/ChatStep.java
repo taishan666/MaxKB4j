@@ -1,6 +1,7 @@
 package com.maxkb4j.application.pipeline.step.chatstep.impl;
 
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.application.dto.LlmModelSetting;
 import com.maxkb4j.application.pipeline.PipelineManage;
 import com.maxkb4j.application.pipeline.step.chatstep.AbsChatStep;
@@ -131,10 +132,13 @@ public class ChatStep extends AbsChatStep {
         StreamTextAccumulator reasoningText = new StreamTextAccumulator();
         AtomicBoolean cancelled = new AtomicBoolean(false);
         TokenStream tokenStream = assistant.chatStream(userPrompt);
+        String thinkingId= IdWorker.get32UUID();
+        String answerId= IdWorker.get32UUID();
+        String toolId= IdWorker.get32UUID();
         // 完成后释放线程；超时置 cancelled 后各回调不再向 sink 推送
         tokenStream.onPartialThinking(thinking -> {
                     if (reasoningEnable && !cancelled.get()) {
-                        emit(manage, chatId, chatRecordId, "", thinking.text(),false);
+                        emit(manage, thinkingId,chatId, chatRecordId, "REASONING", thinking.text());
                         reasoningText.append(thinking.text());
                     }
                 })
@@ -142,12 +146,12 @@ public class ChatStep extends AbsChatStep {
                     if (cancelled.get()) {
                         return;
                     }
-                    emit(manage, chatId, chatRecordId, text, "",false);
+                    emit(manage,answerId, chatId, chatRecordId, "TEXT",text);
                     answerText.append(text);
                 })
                 .beforeToolExecution(toolExecute -> {
                     if (toolOutputEnable && !cancelled.get()) {
-                        emit(manage, chatId, chatRecordId, toolFormatterService.format(toolExecute), "",false);
+                        emit(manage, toolId,chatId, chatRecordId, "TOOL",toolFormatterService.format(toolExecute));
                     }
                 })
                 .onToolExecuted(toolExecute -> {
@@ -155,7 +159,7 @@ public class ChatStep extends AbsChatStep {
                         return;
                     }
                     String toolText = toolFormatterService.format(toolExecute);
-                    emit(manage, chatId, chatRecordId, toolText, "",false);
+                    emit(manage, toolId,chatId, chatRecordId, "TOOL",toolText);
                     answerText.append(toolText);
                 })
                 .onCompleteResponse(future::complete)

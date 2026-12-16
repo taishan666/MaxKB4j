@@ -68,13 +68,17 @@ public class LoopMessageForwarder {
      * 判断是否为中断信号
      */
     private boolean isBreakSignal(ChatMessageVO message) {
-        return LOOP_BREAK.getKey().equals(message.getNodeType()) && LoopField.BREAK.equals(message.getContent());
+        return true;
     }
+
+/*    private boolean isBreakSignal(ChatMessageVO message) {
+        return LOOP_BREAK.getKey().equals(message.getNodeType()) && LoopField.BREAK.equals(message.getContent());
+    }*/
 
     /**
      * 处理循环消息
      */
-    private void handleLoopMessage(ChatMessageVO message, LoopParams loopParams, LoopExecutionContext ctx, IChatWorkflow chatWorkflow, AbsNode node) {
+/*    private void handleLoopMessage(ChatMessageVO message, LoopParams loopParams, LoopExecutionContext ctx, IChatWorkflow chatWorkflow, AbsNode node) {
         // 表单和用户选择节点需要中断
         if (NodeChatMessageUtil.isInterruptMessage(message)) {
             ctx.isInterrupted.set(true);
@@ -87,6 +91,13 @@ public class LoopMessageForwarder {
         ChatMessageVO vo = NodeChatMessageUtil.buildChatMessage(chatWorkflow.getChatParams(), message.getContent(), message.getReasoningContent(), node, childNode, message.getNodeIsEnd());
         vo.setNodeName(message.getNodeName());
         chatWorkflow.output().emit(vo);
+    }*/
+
+    private void handleLoopMessage(ChatMessageVO message, LoopParams loopParams, LoopExecutionContext ctx, IChatWorkflow chatWorkflow, AbsNode node) {
+        // 表单和用户选择节点需要中断
+        if (NodeChatMessageUtil.isInterruptMessage(message)) {
+            ctx.isInterrupted.set(true);
+        }
     }
 
 }

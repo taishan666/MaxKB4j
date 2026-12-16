@@ -65,7 +65,7 @@ public class StartNodeHandler extends AbsNodeHandler {
 
             }
             // 构建节点变量
-            nodeVariable.put(NodeField.QUESTION, chatParams.getMessage());
+            nodeVariable.put(NodeField.QUESTION, chatParams.getMessage().getContent());
             nodeVariable.put(NodeField.IMAGE, chatParams.getImageList());
             nodeVariable.put(NodeField.DOCUMENT, chatParams.getDocumentList());
             nodeVariable.put(NodeField.AUDIO, chatParams.getAudioList());

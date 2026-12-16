@@ -150,7 +150,7 @@ public class ChatOpenAiController {
         if (StringUtils.isBlank(request.getLastUserMessage())) {
             throw new ApiException("chat.message.required");
         }
-        String chatId = chatService.chatOpen(appId, false);
+        String chatId = chatService.chatOpen(appId, false,"123456789");
         seedConversationHistory(chatId, request);
         ChatParams params = convertToChatParams(request, chatId);
         ChatState chatState = ChatState.builder()
@@ -291,8 +291,8 @@ public class ChatOpenAiController {
                 completionId,
                 model,
                 0,
-                chatMessage.getContent(),
-                Boolean.TRUE.equals(chatMessage.getIsEnd()) ? "stop" : null
+                "",
+                "stop"
         );
         return sse(toJson(chunk));
     }

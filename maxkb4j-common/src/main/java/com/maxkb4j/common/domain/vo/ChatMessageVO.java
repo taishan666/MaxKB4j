@@ -10,46 +10,29 @@ import java.util.List;
 public class ChatMessageVO {
     private String chatId;
     private String chatRecordId;
-    private String content;
-    private String reasoningContent;
-    private List<String> upNodeIdList;
-    private Boolean operate = true;
-    private String nodeId;
-    private String nodeName;
-    private String realNodeId;
-    private String nodeType;
-    private String viewType;
-    private Boolean nodeIsEnd;
-    private String runtimeNodeId;
-    private Boolean isEnd;
-    private ChildNode childNode;
+    private List<MessageContent> content;
 
 
-    public ChatMessageVO(String chatId, String chatRecordId, Boolean isEnd) {
+    public ChatMessageVO(String id,String chatId, String chatRecordId, String nodeId, String nodeName, String contentType,String content, ChildNode childNode,String status) {
         this.chatId = chatId;
         this.chatRecordId = chatRecordId;
-        this.content = "";
-        this.reasoningContent = "";
-        this.upNodeIdList = List.of();
-        this.operate = true;
-        this.isEnd = isEnd;
-    }
-
-    public ChatMessageVO(String chatId, String chatRecordId, String nodeId, String nodeName, String content, String reasoningContent, List<String> upNodeIdList, String runtimeNodeId, String realNodeId, String nodeType, String viewType, ChildNode childNode, Boolean nodeIsEnd, Boolean isEnd) {
-        this.chatId = chatId;
-        this.chatRecordId = chatRecordId;
-        this.nodeId = nodeId;
-        this.nodeName = nodeName;
-        this.realNodeId = realNodeId;
-        this.content = content;
-        this.reasoningContent = reasoningContent;
-        this.upNodeIdList = upNodeIdList;
-        this.runtimeNodeId = runtimeNodeId;
-        this.nodeType = nodeType;
-        this.viewType = viewType;
-        this.childNode = childNode;
-        this.nodeIsEnd = nodeIsEnd;
-        this.isEnd = isEnd;
+        MessageContent messageContent= MessageContent.builder()
+                .id(id)
+                .status(status)
+                .type(contentType)
+                .content(content)
+                .nodeInfo(NodeInfo.builder()
+                        .id(nodeId)
+                        .name(nodeName)
+                        .status(status)
+                        .build())
+                .position(ContentPosition.builder()
+                        .id(nodeId)
+                        .build())
+                .chatId(chatId)
+                .chatRecordId(chatRecordId)
+                .build();
+        this.content = List.of(messageContent);
     }
 
 

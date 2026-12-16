@@ -133,47 +133,30 @@ public class MessageConverter {
      * @param chatRecordId     聊天记录ID
      * @param nodeId           节点ID
      * @param content          消息内容
-     * @param reasoningContent 推理内容
-     * @param upNodeIdList     上游节点ID列表
-     * @param runtimeNodeId    运行时节点ID
-     * @param type             节点类型
-     * @param viewType         视图类型
      * @param childNode        子节点
-     * @param nodeIsEnd        节点是否结束
-     * @param isEnd            是否结束
      * @return 聊天消息VO
      */
     public static ChatMessageVO toChatMessageVO(
+            String id,
             String chatId,
             String chatRecordId,
             String nodeId,
             String nodeName,
+            String contentType,
             String content,
-            String reasoningContent,
-            List<String> upNodeIdList,
-            String runtimeNodeId,
-            String realNodeId,
-            String type,
-            String viewType,
             ChildNode childNode,
-            boolean nodeIsEnd,
-            boolean isEnd) {
+            String status) {
 
         return new ChatMessageVO(
+                id,
                 chatId,
                 chatRecordId,
                 nodeId,
                 nodeName,
+                contentType,
                 content,
-                reasoningContent,
-                upNodeIdList,
-                runtimeNodeId,
-                realNodeId,
-                type,
-                viewType,
                 childNode,
-                nodeIsEnd,
-                isEnd);
+                status);
     }
 
 

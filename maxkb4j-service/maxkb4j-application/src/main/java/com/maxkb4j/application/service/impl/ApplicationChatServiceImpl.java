@@ -1,6 +1,7 @@
 package com.maxkb4j.application.service.impl;
 
 import com.alibaba.excel.EasyExcel;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
@@ -9,11 +10,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.application.builder.ChatServiceBuilder;
-import com.maxkb4j.application.dto.ApplicationChatDTO;
-import com.maxkb4j.application.dto.ChatQueryDTO;
-import com.maxkb4j.application.dto.ChatResponse;
-import com.maxkb4j.application.dto.HistoricalConversation;
-import com.maxkb4j.application.dto.ShareChatDTO;
+import com.maxkb4j.application.dto.*;
 import com.maxkb4j.application.entity.*;
 import com.maxkb4j.application.enums.ShareLinkType;
 import com.maxkb4j.application.excel.ChatRecordDetailExcel;
@@ -32,6 +29,7 @@ import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.vo.ResultCallback;
+import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.AccessNumLimitException;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.util.BeanUtil;
@@ -84,11 +82,6 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         return BeanUtil.copyPage(this.page(page, wrapper), HistoricalConversation.class);
     }
 
-
-    public String chatOpen(String appId, boolean debug) {
-        return chatOpen(appId, debug, null);
-    }
-
     public String chatOpen(String appId, boolean debug, String chatUserId) {
         if (!debug) {
             long count = applicationVersionService.lambdaQuery().eq(ApplicationVersionEntity::getApplicationId, appId).count();
@@ -96,9 +89,18 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
                 throw new ApiException("application.not.published");
             }
         }
-        ChatInfo chatInfo = new ChatInfo(IdWorker.get32UUID(), appId, chatUserId);
-        chatInfoStore.put(chatInfo.getChatId(), chatInfo);
-        return chatInfo.getChatId();
+        ApplicationChatEntity chatEntity= new ApplicationChatEntity();
+        chatEntity.setApplicationId(appId);
+        chatEntity.setChatUserId(chatUserId);
+        chatEntity.setChatUserType(ChatUserType.CHAT_USER.getKey());
+        chatEntity.setAsker(new JSONObject());
+        chatEntity.setMeta(new JSONObject());
+        chatEntity.setStarNum(0);
+        chatEntity.setTrampleNum(0);
+        chatEntity.setChatRecordCount(0);
+        chatEntity.setMarkSum(0);
+        super.save(chatEntity);
+        return chatEntity.getId();
     }
 
 
@@ -167,23 +169,23 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
             safeCallback.onError(new AccessNumLimitException());
             return new ChatResponse(List.of(), null);
         }
-        ChatInfo chatInfo = this.getChatInfo(chatParams.getChatId(), chatState.getAppId(), chatState.getChatUserId());
-        ApplicationVO application = applicationService.getAppDetail(chatInfo.getAppId(), chatState.getDebug());
+       // ChatInfo chatInfo = this.getChatInfo(chatParams.getChatId(), chatState.getAppId(), chatState.getChatUserId());
+        ApplicationVO application = applicationService.getAppDetail(chatState.getAppId(), chatState.getDebug());
         if (Objects.isNull(application)) {
             safeCallback.onError(new ApiException("application.not.found"));
             return new ChatResponse(List.of(), null);
         }
-        List<ChatRecordDTO> historyChatRecordList = chatInfo.getChatRecordList();
+       /* List<ChatRecordDTO> historyChatRecordList = chatInfo.getChatRecordList();
         chatState.setHistoryChatRecords(historyChatRecordList);
         if (StringUtils.isNotBlank(chatParams.getChatRecordId())) {
             chatState.setChatRecord(resolveChatRecord(chatInfo, chatParams.getChatRecordId()));
         } else {
             chatParams.setChatRecordId(IdWorker.get32UUID());
-        }
+        }*/
+        chatParams.setChatRecordId(IdWorker.get32UUID());
         IChatService chatService = chatServiceBuilder.getChatService(application.getType());
         ChatResponse chatResponse = chatService.chatMessage(application, chatParams, chatState, safeCallback);
         postResponseHandler.handler(chatParams, chatState, chatResponse, startTime);
-        safeCallback.onEvent(new ChatMessageVO(chatParams.getChatId(), chatParams.getChatRecordId(), true));
         safeCallback.onComplete();
         return chatResponse;
     }

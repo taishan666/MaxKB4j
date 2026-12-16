@@ -2,6 +2,8 @@ package com.maxkb4j.workflow.handler.node;
 
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.maxkb4j.common.constant.ContentType;
 import com.maxkb4j.common.domain.dto.OssFile;
 import com.maxkb4j.common.util.MimeTypeUtils;
 import com.maxkb4j.common.util.StreamTextAccumulator;
@@ -201,13 +203,15 @@ public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
         // TokenStream 不提供取消 API，无法主动断开底层连接，因此下方所有流回调先检查
         // resultFuture.isDone()（已结算：要么被取消，要么已完成）并短路——不再累积文本、
         // 不再向前端推送消息、也不再触发完成/失败回调，避免节点超时后继续产出副作用或二次回调。
+        String thinkingId= IdWorker.get32UUID();
+        String answerId= IdWorker.get32UUID();
         tokenStream.onPartialThinking(thinking -> {
                     if (resultFuture.isDone()) {
                         return;
                     }
                     reasoningText.append(thinking.text());
                     if (options.isResult() && options.reasoningContentEnable()) {
-                        emitMessage(workflow, node, "", thinking.text());
+                        emitMessage(workflow, node, thinkingId, ContentType.REASONING,thinking.text());
                     }
                 }).beforeToolExecution(toolExecute -> {
                     if (resultFuture.isDone()) {
@@ -215,7 +219,7 @@ public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
                     }
                     String toolMessage = onBeforeToolExecution(toolExecute, workflow, node);
                     if (options.isResult() && options.toolOutputEnable()) {
-                        emitMessage(workflow, node, toolMessage, toolMessage);
+                        emitMessage(workflow, node, toolExecute.request().id(),ContentType.TOOL, toolMessage);
                     }
                 })
                 .onToolExecuted(toolExecute -> {
@@ -226,7 +230,7 @@ public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
                     answerText.append(toolMessage);
                     if (options.isResult() && options.toolOutputEnable()) {
                         if (toolMessage != null && !toolMessage.isEmpty()) {
-                            emitMessage(workflow, node, toolMessage, toolMessage);
+                            emitMessage(workflow, node, toolExecute.request().id(),ContentType.TOOL, toolMessage);
                         }
                     }
                 })
@@ -236,7 +240,7 @@ public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
                     }
                     answerText.append(content);
                     if (options.isResult()) {
-                        emitMessage(workflow, node, content, "");
+                        emitMessage(workflow, node,answerId,ContentType.TEXT, content);
                     }
                 })
                 .onCompleteResponse(response -> {

@@ -16,8 +16,6 @@ import java.util.concurrent.CompletableFuture;
 
 public interface IApplicationChatService {
 
-    String chatOpen(String appId, boolean debug);
-
     String chatOpen(String appId, boolean debug, String chatUserId);
 
     /**

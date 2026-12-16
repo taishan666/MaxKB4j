@@ -121,7 +121,7 @@
             </if>
         </where>
         GROUP BY chat.chat_user_id, chat.asker, "user".nickname
-        ORDER BY tokenUsage DESC, userName;
+        ORDER BY tokenUsage DESC, userName
     </select>
     <select id="topQuestions" resultType="com.maxkb4j.application.vo.ApplicationStatisticsVO">
         SELECT
