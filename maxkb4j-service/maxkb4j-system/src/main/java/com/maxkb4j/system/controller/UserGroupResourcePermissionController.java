@@ -1,12 +1,17 @@
 package com.maxkb4j.system.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.constant.RoleConst;
+import com.maxkb4j.core.support.vo.UserGroupResourceAuthVO;
 import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
+import com.maxkb4j.system.dto.UserGroupResourceAuthDTO;
+import com.maxkb4j.system.dto.UserResourceAuthDTO;
 import com.maxkb4j.system.service.IUserGroupResourcePermissionService;
+import com.maxkb4j.system.vo.ResourceUserGroupUserAuthVO;
 import com.maxkb4j.system.vo.UserPermissionUpdateVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -35,5 +40,32 @@ public class UserGroupResourcePermissionController {
     public R<Boolean> userGroupResourcePage(@PathVariable String groupId, @PathVariable String type, @RequestBody List<UserPermissionUpdateVO> list) {
         return R.data(userGroupResourcePermissionService.userGroupPermissionUpdate(groupId, type, list));
     }
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @GetMapping("/{resourceType}/{resourceId}/user_group")
+    public R<List<UserGroupResourceAuthVO>> resourceUserGroup(@PathVariable String resourceType, @PathVariable String resourceId) {
+        return R.data(userGroupResourcePermissionService.resourceUserGroup(resourceType, resourceId));
+    }
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @PutMapping("/{resourceType}/{resourceId}/user_group")
+    public R<Boolean> resourceUserGroup(@PathVariable String resourceType, @PathVariable String resourceId,@RequestBody List<UserGroupResourceAuthDTO> list) {
+        return R.status(userGroupResourcePermissionService.resourceUserGroup(resourceType, resourceId,list));
+    }
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @GetMapping("/{resourceType}/{resourceId}/user_group_id/{groupId}/{current}/{size}")
+    public R<IPage<ResourceUserGroupUserAuthVO>> resourceUserGroupMembers(@PathVariable String resourceType, @PathVariable String resourceId, @PathVariable String groupId, @PathVariable int current, @PathVariable int size) {
+        return R.data(userGroupResourcePermissionService.resourceUserGroupMembers(resourceType, resourceId,groupId,current,size));
+    }
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @PutMapping("/{resourceType}/{resourceId}/user_group_id/{groupId}")
+    public R<Boolean> resourceUserGroupMembers(@PathVariable String resourceType, @PathVariable String resourceId, @PathVariable String groupId,@RequestBody List<UserResourceAuthDTO> list) {
+        return R.status(userGroupResourcePermissionService.resourceUserGroupMembers(resourceType, resourceId,groupId,list));
+    }
+
+
+
 
 }

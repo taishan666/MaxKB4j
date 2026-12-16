@@ -120,7 +120,8 @@
                 and  <![CDATA[chat.CREATE_TIME < CAST(#{query.endTime} AS TIMESTAMP) + INTERVAL '1 day' ]]>
             </if>
         </where>
-        GROUP BY chat.chat_user_id, chat.asker, "user".nickname;
+        GROUP BY chat.chat_user_id, chat.asker, "user".nickname
+        ORDER BY tokenUsage DESC, userName;
     </select>
     <select id="topQuestions" resultType="com.maxkb4j.application.vo.ApplicationStatisticsVO">
         SELECT
@@ -138,8 +139,40 @@
                 and  <![CDATA[chat.CREATE_TIME < CAST(#{query.endTime} AS TIMESTAMP) + INTERVAL '1 day' ]]>
             </if>
         </where>
-        GROUP BY chat.chat_user_id, chat.asker, "user".nickname;
+        GROUP BY chat.chat_user_id, chat.asker, "user".nickname
+        ORDER BY chat_record_count DESC, userName
     </select>
+
+    <select id="chatRecordCount" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM application_chat_record r
+        INNER JOIN application_chat chat ON r.chat_id = chat.id
+        <where>
+            chat.application_id = #{appId}
+            <if test="query.startTime != null and query.startTime != ''">
+                AND <![CDATA[TO_CHAR(r.create_time, 'YYYY-MM-DD') >= #{query.startTime}]]>
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                AND <![CDATA[TO_CHAR(r.create_time, 'YYYY-MM-DD') <= #{query.endTime}]]>
+            </if>
+        </where>
+    </select>
+
+    <select id="tokensCount" resultType="java.lang.Integer">
+        SELECT COALESCE(SUM(r.message_tokens), 0) + COALESCE(SUM(r.answer_tokens), 0)
+        FROM application_chat_record r
+        INNER JOIN application_chat chat ON r.chat_id = chat.id
+        <where>
+            chat.application_id = #{appId}
+            <if test="query.startTime != null and query.startTime != ''">
+                AND <![CDATA[TO_CHAR(r.create_time, 'YYYY-MM-DD') >= #{query.startTime}]]>
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                AND <![CDATA[TO_CHAR(r.create_time, 'YYYY-MM-DD') <= #{query.endTime}]]>
+            </if>
+        </where>
+    </select>
+
     <select id="chatRecordDetail" resultType="com.maxkb4j.application.vo.ChatRecordDetailVO">
         SELECT record.chat_id,chat.summary,record.vote_status,record.problem_text,record.answer_text,
         record.cost,record."index", record.run_time, record.create_time

@@ -12,6 +12,7 @@ import com.maxkb4j.application.builder.ChatServiceBuilder;
 import com.maxkb4j.application.dto.ApplicationChatDTO;
 import com.maxkb4j.application.dto.ChatQueryDTO;
 import com.maxkb4j.application.dto.ChatResponse;
+import com.maxkb4j.application.dto.HistoricalConversation;
 import com.maxkb4j.application.dto.ShareChatDTO;
 import com.maxkb4j.application.entity.*;
 import com.maxkb4j.application.enums.ShareLinkType;
@@ -71,6 +72,16 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
 
     public IPage<ApplicationChatEntity> chatLogs(String appId, int page, int size, ChatQueryDTO query) {
         return baseMapper.chatLogs(new Page<>(page, size), appId, query);
+    }
+
+    @Override
+    public IPage<HistoricalConversation> historicalConversation(String appId, String userId, int current, int size) {
+        Page<ApplicationChatEntity> page = new Page<>(current, size);
+        LambdaQueryWrapper<ApplicationChatEntity> wrapper = Wrappers.lambdaQuery();
+        wrapper.eq(ApplicationChatEntity::getApplicationId, appId)
+                .eq(ApplicationChatEntity::getChatUserId, userId)
+                .orderByDesc(ApplicationChatEntity::getCreateTime);
+        return BeanUtil.copyPage(this.page(page, wrapper), HistoricalConversation.class);
     }
 
 

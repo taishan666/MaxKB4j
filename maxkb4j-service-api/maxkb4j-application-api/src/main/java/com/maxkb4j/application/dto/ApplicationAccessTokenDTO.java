@@ -27,4 +27,5 @@ public class ApplicationAccessTokenDTO {
     private String language;
 
     private Boolean accessTokenReset;
+    private Boolean enableApiKey;
 }

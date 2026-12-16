@@ -42,7 +42,7 @@
             (
                 SELECT json_agg(g.name)
                 FROM "user_group_relation" r
-                INNER JOIN "chat_user_group" g ON g.id = r.group_id
+                INNER JOIN "user_group" g ON g.id = r.group_id
                 WHERE r.user_id = "chat_user".id
             ),
             '[]'

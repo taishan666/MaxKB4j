@@ -1,7 +1,9 @@
 package com.maxkb4j.application.service.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.application.dto.ApplicationApiKeyDTO;
 import com.maxkb4j.application.entity.ApplicationApiKeyEntity;
@@ -25,11 +27,14 @@ public class ApplicationApiKeyServiceImpl extends ServiceImpl<ApplicationApiKeyM
 
     private final UserContext userContext;
 
-    public List<ApplicationApiKeyEntity> listApikey(String appId) {
-        return this.lambdaQuery().eq(ApplicationApiKeyEntity::getApplicationId, appId).list();
+    public IPage<ApplicationApiKeyEntity> listApikey(String appId, int current, int size) {
+        return this.lambdaQuery()
+                .eq(ApplicationApiKeyEntity::getApplicationId, appId)
+                .orderByDesc(ApplicationApiKeyEntity::getCreateTime)
+                .page(new Page<>(current, size));
     }
 
-    public Boolean createApikey(String appId) {
+    public ApplicationApiKeyEntity createApikey(String appId) {
         ApplicationApiKeyEntity entity = new ApplicationApiKeyEntity();
         entity.setApplicationId(appId);
         entity.setIsActive(true);
@@ -37,7 +42,8 @@ public class ApplicationApiKeyServiceImpl extends ServiceImpl<ApplicationApiKeyM
         entity.setSecretKey(AppConst.APP_KEY_PREFIX + IdWorker.get32UUID());
         entity.setUserId(userContext.getUserId());
         entity.setCrossDomainList(List.of());
-        return this.save(entity);
+        this.save(entity);
+        return entity;
     }
 
     public Boolean updateApikey(String appId, String apiKeyId, ApplicationApiKeyEntity apiKeyEntity) {

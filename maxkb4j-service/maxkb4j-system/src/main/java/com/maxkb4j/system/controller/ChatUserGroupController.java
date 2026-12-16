@@ -9,6 +9,7 @@ import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.constant.RoleConst;
 import com.maxkb4j.system.entity.ChatUserEntity;
 import com.maxkb4j.system.entity.ChatUserGroupEntity;
+import com.maxkb4j.system.service.IChatUserGroupRelationService;
 import com.maxkb4j.system.service.IChatUserGroupService;
 import com.maxkb4j.system.service.IChatUserService;
 import com.maxkb4j.system.vo.ChatUserSimpleVO;
@@ -28,6 +29,7 @@ import java.util.List;
 public class ChatUserGroupController {
 
     private final IChatUserGroupService chatUserGroupService;
+    private final IChatUserGroupRelationService chatUserGroupRelationService;
     private final IChatUserService chatUserService;
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
@@ -43,16 +45,31 @@ public class ChatUserGroupController {
     }
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
-    @DeleteMapping("/system/group/{id}")
-    public R<Boolean> update(@PathVariable String id) {
-        return R.data(chatUserGroupService.removeById(id));
+    @DeleteMapping("/system/group/{groupId}")
+    public R<Boolean> update(@PathVariable String groupId) {
+        return R.data(chatUserGroupService.removeById(groupId));
     }
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
-    @GetMapping("/system/group/{id}/user_list/{current}/{size}")
-    public R<IPage<ChatUserSimpleVO>> groupUserList(@PathVariable String id, @PathVariable("current") int current, @PathVariable("size") int size, UserQuery dto) {
+    @GetMapping("/system/group/{groupId}/user_list/{current}/{size}")
+    public R<IPage<ChatUserSimpleVO>> groupUserList(@PathVariable String groupId, @PathVariable("current") int current, @PathVariable("size") int size, UserQuery dto) {
         Page<ChatUserEntity> userPage = new Page<>(current, size);
-        return R.data(chatUserService.groupPageList(userPage,id,dto));
+        return R.data(chatUserService.groupPageList(userPage,groupId,dto));
     }
+
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @PostMapping("/system/group/{groupId}/add_member")
+    public R<Boolean> addMember(@PathVariable String groupId, @RequestBody List<String> userIds) {
+        return R.data(chatUserGroupRelationService.addMember(groupId,userIds));
+    }
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @PostMapping("/system/group/{groupId}/remove_member")
+    public R<Boolean> removeMember(@PathVariable String groupId, @RequestBody List<String> groupRelationIds) {
+        return R.data(chatUserGroupRelationService.removeBatchByIds(groupRelationIds));
+    }
+
+
 
 }

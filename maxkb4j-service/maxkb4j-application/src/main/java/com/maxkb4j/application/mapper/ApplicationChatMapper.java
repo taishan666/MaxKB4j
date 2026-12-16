@@ -24,9 +24,19 @@ public interface ApplicationChatMapper extends BaseMapper<ApplicationChatEntity>
 
     List<ApplicationStatisticsVO> statistics(String appId, ChatQueryDTO query);
 
-    List<ApplicationStatisticsVO> userTokenUsage(String appId, ChatQueryDTO query);
+    IPage<ApplicationStatisticsVO> userTokenUsage(IPage<ApplicationStatisticsVO> page, String appId, ChatQueryDTO query);
 
-    List<ApplicationStatisticsVO> topQuestions(String appId, ChatQueryDTO query);
+    IPage<ApplicationStatisticsVO> topQuestions(IPage<ApplicationStatisticsVO> page, String appId, ChatQueryDTO query);
+
+    /**
+     * 统计时间范围内指定应用的对话记录数。
+     */
+    Integer chatRecordCount(@Param("appId") String appId, @Param("query") ChatQueryDTO query);
+
+    /**
+     * 统计时间范围内指定应用的 Token 总数（message_tokens + answer_tokens）。
+     */
+    Integer tokensCount(@Param("appId") String appId, @Param("query") ChatQueryDTO query);
 
     /**
      * 原子 upsert 会话：不存在则插入（chat_record_count = 1），已存在则 chat_record_count 原子 +1。

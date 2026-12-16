@@ -66,6 +66,8 @@ auth:
 resource:
   "no":
     permission: 无权限删除该资源
+  not:
+    found: 资源不存在
 
 user:
   username:

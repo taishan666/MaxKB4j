@@ -16,6 +16,7 @@ import com.maxkb4j.application.service.*;
 import com.maxkb4j.application.util.WorkFlowNodes;
 import com.maxkb4j.application.vo.ApplicationListVO;
 import com.maxkb4j.application.vo.ApplicationVO;
+import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.DateTimeUtil;
@@ -69,7 +70,9 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
     @Override
     public IPage<ApplicationListVO> selectAppPage(int page, int size, ApplicationQuery query) {
         dataPermissionSupport.fill(query, AuthTargetType.APPLICATION);
-        return baseMapper.pageList(new Page<>(page, size), query);
+        IPage<ApplicationListVO> result = baseMapper.pageList(new Page<>(page, size), query);
+        result.getRecords().forEach(item -> item.setWorkspaceId(AppConst.DEFAULT_ID));
+        return result;
     }
 
     @Override

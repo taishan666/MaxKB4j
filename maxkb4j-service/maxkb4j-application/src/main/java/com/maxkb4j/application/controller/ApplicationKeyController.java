@@ -1,5 +1,6 @@
 package com.maxkb4j.application.controller;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.entity.ApplicationApiKeyEntity;
 import com.maxkb4j.application.dto.ApiKeyUpdateDTO;
 import com.maxkb4j.application.vo.ApplicationApiKeyVO;
@@ -11,8 +12,6 @@ import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.enums.PermissionEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * @author tarzan
@@ -26,15 +25,17 @@ public class ApplicationKeyController {
     private final IApplicationApiKeyInternalService apiKeyService;
 
     @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_API_KEY)
-    @GetMapping("/application/{id}/application_key")
-    public R<List<ApplicationApiKeyVO>> listApikey(@PathVariable("id") String id) {
-        return R.data(BeanUtil.copyList(apiKeyService.listApikey(id), ApplicationApiKeyVO.class));
+    @GetMapping("/application/{id}/application_key/{current}/{size}")
+    public R<IPage<ApplicationApiKeyVO>> listApikey(@PathVariable("id") String id,
+                                                    @PathVariable("current") int current,
+                                                    @PathVariable("size") int size) {
+        return R.data(BeanUtil.copyPage(apiKeyService.listApikey(id, current, size), ApplicationApiKeyVO.class));
     }
 
     @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_API_KEY)
     @PostMapping("/application/{id}/application_key")
-    public R<Boolean> createApikey(@PathVariable("id") String id) {
-        return R.status(apiKeyService.createApikey(id));
+    public R<ApplicationApiKeyEntity> createApikey(@PathVariable("id") String id) {
+        return R.data(apiKeyService.createApikey(id));
     }
 
     @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_API_KEY)

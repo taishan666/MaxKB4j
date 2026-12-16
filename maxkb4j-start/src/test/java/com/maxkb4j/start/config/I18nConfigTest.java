@@ -22,6 +22,14 @@ class I18nConfigTest {
                 .isEqualTo("Model authentication failed");
     }
 
+    @Test
+    void resourceNotFound_hasTranslationsInBothLocales() {
+        assertThat(load("i18n/messages_zh_CN.yml").getProperty("resource.not.found"))
+                .isEqualTo("资源不存在");
+        assertThat(load("i18n/messages_en_US.yml").getProperty("resource.not.found"))
+                .isEqualTo("Resource not found");
+    }
+
     private Properties load(String location) {
         YamlPropertiesFactoryBean factory = new YamlPropertiesFactoryBean();
         factory.setResources(new ClassPathResource(location));

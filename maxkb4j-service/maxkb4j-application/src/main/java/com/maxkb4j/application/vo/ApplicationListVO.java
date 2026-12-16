@@ -12,6 +12,7 @@ public class ApplicationListVO {
     private String type;
     private String icon;
     private String nickname;
+    private String workspaceId;
     private Date createTime;
     private Date updateTime;
     private Boolean isPublish;

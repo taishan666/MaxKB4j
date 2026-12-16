@@ -1,8 +1,13 @@
 package com.maxkb4j.system.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.maxkb4j.core.support.vo.UserGroupResourceAuthVO;
 import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
+import com.maxkb4j.system.dto.UserGroupResourceAuthDTO;
+import com.maxkb4j.system.dto.UserResourceAuthDTO;
 import com.maxkb4j.system.entity.UserGroupResourcePermissionEntity;
+import com.maxkb4j.system.vo.ResourceUserGroupUserAuthVO;
 import com.maxkb4j.system.vo.UserPermissionUpdateVO;
 
 import java.util.List;
@@ -12,4 +17,11 @@ public interface IUserGroupResourcePermissionService extends IService<UserGroupR
     List<UserResourcePermissionVO> userGroupResourcePermissionList(String groupId, String type, String name, String[] permissions);
 
     Boolean userGroupPermissionUpdate(String groupId, String type, List<UserPermissionUpdateVO> list);
+
+    List<UserGroupResourceAuthVO> resourceUserGroup(String resourceType, String resourceId);
+    boolean resourceUserGroup(String resourceType, String resourceId,List<UserGroupResourceAuthDTO> list);
+
+    IPage<ResourceUserGroupUserAuthVO> resourceUserGroupMembers(String resourceType, String resourceId, String groupId, int current, int size);
+
+    boolean resourceUserGroupMembers(String resourceType, String resourceId, String groupId, List<UserResourceAuthDTO> list);
 }

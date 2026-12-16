@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.apache.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.maxkb4j.system.mapper.ResourceChatUserGroupAuthorizeMapper">
+
+    <insert id="insertBatch">
+        INSERT INTO "resource_chat_user_group_authorize"
+        ("id", "workspace_id", "resource_id", "resource_type", "is_auth", "user_group_id")
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.workspaceId}, #{item.resourceId},
+             #{item.resourceType}, #{item.isAuth}, #{item.userGroupId})
+        </foreach>
+    </insert>
+</mapper>

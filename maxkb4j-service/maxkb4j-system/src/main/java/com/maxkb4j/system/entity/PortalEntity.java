@@ -14,7 +14,7 @@ import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("portal")
+@TableName(value = "portal", autoResultMap = true)
 public class PortalEntity extends BaseEntity {
     private String name;
     private String description;

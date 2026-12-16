@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
-@TableName(value = "chat_user_group",autoResultMap = true)
+@TableName(value = "user_group",autoResultMap = true)
 public class ChatUserGroupEntity {
 
     @TableId(type = IdType.ASSIGN_UUID)

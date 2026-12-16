@@ -39,7 +39,7 @@
         ) AS userGroupIds,
         COALESCE(
             (SELECT json_agg(g.name)
-             FROM "user_group_relation" r
+             FROM "system_user_group_relation" r
              INNER JOIN "system_user_group" g ON g.id = r.group_id
              WHERE r.user_id = u.id),
             '[]'

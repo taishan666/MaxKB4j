@@ -10,4 +10,5 @@ public class ChatUserSimpleVO  {
     private Boolean isActive;
     private String source;
     private Boolean isAuth;
+    private String userGroupRelationId;
 }

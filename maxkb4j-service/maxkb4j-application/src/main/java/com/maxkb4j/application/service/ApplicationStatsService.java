@@ -1,5 +1,7 @@
 package com.maxkb4j.application.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.maxkb4j.application.dto.ChatQueryDTO;
 import com.maxkb4j.application.mapper.ApplicationChatMapper;
 import com.maxkb4j.application.vo.ApplicationStatisticsVO;
@@ -72,34 +74,44 @@ public class ApplicationStatsService {
         return 0;
     }
 
-    public List<ApplicationStatisticsVO> getTokenUsage(String appId, ChatQueryDTO query) {
-        List<ApplicationStatisticsVO> result = new ArrayList<>();
+    public IPage<ApplicationStatisticsVO> getTokenUsage(String appId, int current, int size, ChatQueryDTO query) {
+        IPage<ApplicationStatisticsVO> page = new Page<>(current, size);
         if (Objects.isNull(query.getStartTime()) || Objects.isNull(query.getEndTime())) {
-            return result;
+            return page;
         }
         // 按用户维度统计 token 消耗
-        List<ApplicationStatisticsVO> userTokenList = applicationChatMapper.userTokenUsage(appId, query);
-        for (ApplicationStatisticsVO asv : userTokenList) {
-            ApplicationStatisticsVO vo = new ApplicationStatisticsVO();
-            vo.setUsername(asv.getUsername());
-            vo.setTokenUsage(asv.getTokenUsage());
-            result.add(vo);
-        }
-        return result;
+        return applicationChatMapper.userTokenUsage(page, appId, query);
     }
 
-    public List<ApplicationStatisticsVO> topQuestions(String appId, ChatQueryDTO query) {
-        List<ApplicationStatisticsVO> result = new ArrayList<>();
+    public IPage<ApplicationStatisticsVO> topQuestions(String appId, int current, int size, ChatQueryDTO query) {
+        IPage<ApplicationStatisticsVO> page = new Page<>(current, size);
         if (Objects.isNull(query.getStartTime()) || Objects.isNull(query.getEndTime())) {
-            return result;
+            return page;
         }
-        List<ApplicationStatisticsVO> userTokenList = applicationChatMapper.topQuestions(appId, query);
-        for (ApplicationStatisticsVO asv : userTokenList) {
-            ApplicationStatisticsVO vo = new ApplicationStatisticsVO();
-            vo.setUsername(asv.getUsername());
-            vo.setChatRecordCount(asv.getChatRecordCount());
-            result.add(vo);
+        return applicationChatMapper.topQuestions(page, appId, query);
+    }
+
+    /**
+     * 时间范围内应用的聊天记录总数（null -> 0）。
+     */
+    public int chatRecordCount(String appId, ChatQueryDTO query) {
+        if (Objects.isNull(query) || Objects.isNull(query.getStartTime()) || Objects.isNull(query.getEndTime())
+                || query.getStartTime().isEmpty() || query.getEndTime().isEmpty()) {
+            return 0;
         }
-        return result;
+        Integer count = applicationChatMapper.chatRecordCount(appId, query);
+        return count == null ? 0 : count;
+    }
+
+    /**
+     * 时间范围内应用的 Token 总数（null -> 0）。
+     */
+    public int tokensCount(String appId, ChatQueryDTO query) {
+        if (Objects.isNull(query) || Objects.isNull(query.getStartTime()) || Objects.isNull(query.getEndTime())
+                || query.getStartTime().isEmpty() || query.getEndTime().isEmpty()) {
+            return 0;
+        }
+        Integer count = applicationChatMapper.tokensCount(appId, query);
+        return count == null ? 0 : count;
     }
 }

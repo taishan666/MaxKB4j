@@ -27,8 +27,6 @@ public class ChatUserServiceImpl extends ServiceImpl<ChatUserMapper, ChatUserEnt
 
     @Override
     public IPage<ChatUserSimpleVO> groupPageList(Page<ChatUserEntity> userPage, String groupId, UserQuery query) {
-        IPage<ChatUserSimpleVO> userVoPage= baseMapper.groupPageList(userPage,groupId,query);
-        userVoPage.getRecords().forEach(vo->vo.setIsAuth(true));
-        return userVoPage;
+        return baseMapper.groupPageList(userPage,groupId,query);
     }
 }

@@ -66,6 +66,8 @@ auth:
 resource:
   "no":
     permission: No permission to delete this resource
+  not:
+    found: Resource not found
 
 user:
   username:

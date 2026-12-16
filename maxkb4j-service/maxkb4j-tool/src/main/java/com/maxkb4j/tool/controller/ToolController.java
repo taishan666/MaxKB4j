@@ -143,8 +143,8 @@ public class ToolController {
     }
 
     @SaCheckPerm(PermissionEnum.TOOL_BATCH_DELETE)
-    @DeleteMapping("/tool/batchDelete")
-    public R<Boolean> delMulTool(@RequestParam("idList") List<String> idList) {
+    @PutMapping("/tool/batch_delete")
+    public R<Boolean> delMulTool(@RequestBody List<String> idList) {
         return R.status(toolService.delMulApplication(idList));
     }
 

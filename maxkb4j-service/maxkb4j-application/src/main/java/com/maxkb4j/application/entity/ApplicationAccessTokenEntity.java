@@ -42,6 +42,8 @@ public class ApplicationAccessTokenEntity {
 
     private Boolean authentication;
 
+    private Boolean enableApiKey;
+
     private String language;
 
 

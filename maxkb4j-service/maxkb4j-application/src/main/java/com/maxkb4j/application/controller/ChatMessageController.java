@@ -1,6 +1,8 @@
 package com.maxkb4j.application.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.maxkb4j.application.dto.HistoricalConversation;
 import com.maxkb4j.application.service.IApplicationChatInternalService;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
@@ -38,6 +40,12 @@ public class ChatMessageController {
     @GetMapping("/workspace/default/application/{id}/open")
     public R<String> open(@PathVariable("id") String id) {
         return R.data(chatService.chatOpen(id, true));
+    }
+
+    @SaCheckPerm(PermissionEnum.APPLICATION_READ)
+    @GetMapping("/workspace/default/application/{id}/historical_conversation/{current}/{size}")
+    public R<IPage<HistoricalConversation>> historicalConversation(@PathVariable("id") String id, @PathVariable("current") int current, @PathVariable("size") int size) {
+        return R.data(chatService.historicalConversation(id, userContext.getUserId(), current, size));
     }
 
     @SaCheckLogin(type = LoginType.ADMIN)

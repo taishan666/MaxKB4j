@@ -10,7 +10,7 @@ import lombok.Data;
  * @date 2024-12-25 11:27:27
  */
 @Data
-@TableName(value = "user_group_relation", autoResultMap = true)
+@TableName(value = "system_user_group_relation", autoResultMap = true)
 public class SystemUserGroupRelationEntity  {
 
     @TableId(type = IdType.ASSIGN_UUID)
