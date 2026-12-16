@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -61,10 +62,10 @@ public class ChatPostHandler implements PostResponseHandler {
             chatInfo = existing;
         }
         ChatRecordDTO chatRecord = chatState.getChatRecord();
-        ApplicationChatRecordEntity chatRecordEntity = buildChatRecordEntity(chatParams, chatResponse, runTime, chatInfo, chatRecord);
-        ChatRecordDTO chatRecordDTO = BeanUtil.copy(chatRecordEntity, ChatRecordDTO.class);
         // chatRecord == null 表示新增对话记录，chatRecord != null 表示补充/覆盖已有记录
         saveChat(chatId, chatState, chatInfo, chatParams.getMessage().getContent(), chatRecord == null);
+        ApplicationChatRecordEntity chatRecordEntity = buildChatRecordEntity(chatParams, chatResponse, runTime, chatInfo, chatRecord);
+        ChatRecordDTO chatRecordDTO = BeanUtil.copy(chatRecordEntity, ChatRecordDTO.class);
         chatRecordService.saveOrUpdate(chatRecordEntity);
         registerAfterCommit(() -> chatInfo.addChatRecord(chatRecordDTO));
     }
@@ -101,6 +102,8 @@ public class ChatPostHandler implements PostResponseHandler {
             chatRecordEntity.setRunTime(runTime);
             chatRecordEntity.setVoteStatus(VOTE_STATUS_NONE);
         }
+        Date now = new Date();
+        chatRecordEntity.setCreateTime(now);
         return chatRecordEntity;
     }
 
