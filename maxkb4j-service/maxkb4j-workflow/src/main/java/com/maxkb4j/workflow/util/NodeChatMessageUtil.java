@@ -1,5 +1,6 @@
 package com.maxkb4j.workflow.util;
 
+import com.maxkb4j.common.constant.ContentType;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.vo.ChildNode;
@@ -27,6 +28,24 @@ public class NodeChatMessageUtil {
     /**
      * 以当前节点身份统一构造聊天消息 VO（两个发送路径的公共构建逻辑）。
      */
+    public static ChatMessageVO buildToolMessage(ChatParams chatParams,String id, String name,String arguments,String content, AbsNode node, String status) {
+        return new ChatMessageVO(
+                id,
+                chatParams.getChatId(),
+                chatParams.getChatRecordId(),
+                node.getId(),
+                node.getNodeName(),
+                ContentType.TOOL,
+                content,
+                name,
+                arguments,
+                null,
+                status);
+    }
+
+    /**
+     * 以当前节点身份统一构造聊天消息 VO（两个发送路径的公共构建逻辑）。
+     */
     public static ChatMessageVO buildChatMessage(ChatParams chatParams,String id, String contentType, String content, AbsNode node, ChildNode childNode, String status) {
         return MessageConverter.toChatMessageVO(
                 id,
@@ -36,7 +55,7 @@ public class NodeChatMessageUtil {
                 node.getNodeName(),
                 contentType,
                 content,
-                null,
-                 status);
+                childNode,
+                status);
     }
 }

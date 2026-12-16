@@ -155,6 +155,8 @@ public class MessageConverter {
                 nodeName,
                 contentType,
                 content,
+                "",
+                "",
                 childNode,
                 status);
     }

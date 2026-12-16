@@ -1,17 +1,10 @@
 package com.maxkb4j.application.service;
 
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
-import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.maxkb4j.application.dto.MaxKb4J;
 import com.maxkb4j.application.entity.ApplicationEntity;
-import com.maxkb4j.application.enums.AppType;
 import com.maxkb4j.application.service.impl.ApplicationServiceImpl;
 import com.maxkb4j.application.util.ResourceUtil;
-import com.maxkb4j.application.util.WorkFlowNodes;
 import com.maxkb4j.common.context.UserContext;
-import com.maxkb4j.model.enums.ModelType;
-import com.maxkb4j.model.service.IModelService;
 import com.maxkb4j.tool.dto.ToolDTO;
 import com.maxkb4j.tool.service.IToolService;
 import lombok.RequiredArgsConstructor;
@@ -20,10 +13,10 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
-import java.util.Set;
-
-import static com.maxkb4j.workflow.enums.NodeType.*;
 
 /**
  * 应用 MK 模板导入逻辑，从 {@link ApplicationServiceImpl} 抽离。
@@ -37,13 +30,6 @@ public class ApplicationMkImportService {
 
     private static final String TEMPLATE_LOCATION_PREFIX = "templates/app/";
 
-    /**
-     * 需要校验并替换 LLM 模型 ID 的工作流节点类型
-     */
-    private static final Set<String> LLM_NODE_TYPES = Set.of(
-            QUESTION.getKey(), NL2SQL.getKey(), INTENT_CLASSIFY.getKey(),
-            IMAGE_UNDERSTAND.getKey(), AI_CHAT.getKey(), PARAMETER_EXTRACTION.getKey());
-
     private final UserContext userContext;
     private final IToolService toolService;
 
@@ -56,12 +42,12 @@ public class ApplicationMkImportService {
         }
         String normalized;
         try {
-            java.nio.file.Path path = java.nio.file.Paths.get(downloadUrl).normalize();
+            Path path = Paths.get(downloadUrl).normalize();
             if (path.isAbsolute()) {
                 throw new IllegalArgumentException("非法的模板名称: " + downloadUrl);
             }
             normalized = path.toString().replace('\\', '/');
-        } catch (java.nio.file.InvalidPathException e) {
+        } catch (InvalidPathException e) {
             throw new IllegalArgumentException("非法的模板名称: " + downloadUrl);
         }
         if (normalized.startsWith("..") || normalized.contains("/../") || normalized.endsWith("/..")) {

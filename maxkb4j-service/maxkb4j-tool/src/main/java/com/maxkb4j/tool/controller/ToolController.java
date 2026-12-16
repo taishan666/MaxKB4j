@@ -1,5 +1,7 @@
 package com.maxkb4j.tool.controller;
 
+import com.alibaba.fastjson.JSONException;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.common.annotation.RateLimit;
 import com.maxkb4j.common.annotation.SaCheckPerm;
@@ -11,6 +13,7 @@ import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.common.enums.RateLimitKeyType;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.I18nUtil;
+import com.maxkb4j.common.util.IoUtil;
 import com.maxkb4j.tool.consts.ToolConstants;
 import com.maxkb4j.tool.dto.*;
 import com.maxkb4j.tool.entity.ToolEntity;
@@ -23,16 +26,17 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import reactor.core.publisher.Flux;
 
 import java.io.IOException;
-import java.util.Collections;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 
 /**
  * @author tarzan
@@ -67,24 +71,44 @@ public class ToolController {
         return R.data(Map.of("shared_tools", List.of(), "tools", toolService.toolList(scope, toolType)));
     }
 
+    private static final String TEMPLATE_LOCATION_PREFIX = "templates/tool/";
+
     @RateLimit(limit = 5, window = 10, keyType = RateLimitKeyType.USER)
     @SaCheckPerm(PermissionEnum.TOOL_CREATE)
-    @PostMapping("/tool/{templateId}/add_internal_tool")
-    public R<ToolVO> addInternalTool(@PathVariable String templateId, @RequestBody ToolSaveDTO dto) {
-        String userId= userContext.getUserId();
+    @PostMapping("/tool/{templateId}/add_store_tool")
+    public R<ToolVO> addStoreTool(@PathVariable String templateId, @RequestBody ToolStoreDTO dto) {
         ToolEntity entity = BeanUtil.copy(dto, ToolEntity.class);
         entity.setId(null);
-        entity.setUserId(userId);
         entity.setTemplateId(templateId);
         entity.setScope(ToolConstants.Scope.WORKSPACE);
         if (StringUtils.isBlank(entity.getFolderId())) {
             entity.setFolderId(ToolConstants.Defaults.DEFAULT_FOLDER_ID);
         }
-        entity.setToolType(ToolConstants.ToolType.CUSTOM);
+        String downloadUrl = dto.getDownloadUrl();
+        if (StringUtils.isNotBlank(downloadUrl)) {
+            PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+            Resource resource = resolver.getResource(TEMPLATE_LOCATION_PREFIX + downloadUrl);
+            try (InputStream is = resource.getInputStream()) {
+                String text = IoUtil.readToString(is, StandardCharsets.UTF_8);
+                if (text.trim().isEmpty()) {
+                    throw new IllegalArgumentException("输入内容为空");
+                }
+                try {
+                    entity= JSONObject.parseObject(text, ToolEntity.class);
+                } catch (JSONException e) {
+                    throw new IllegalArgumentException("JSON 格式无效: " + e.getMessage(), e);
+                } catch (Exception e) {
+                    throw new RuntimeException("解析 JSON 时发生未知错误", e);
+                }
+            } catch (IOException e) {
+                throw new IllegalArgumentException("无法读取资源: " + resource, e);
+            }
+        }
         Date now = new Date();
         entity.setCreateTime(now);
         entity.setUpdateTime(now);
         entity.setIsActive(false);
+        entity.setUserId(userContext.getUserId());
         toolService.saveTool(entity);
         return R.data(BeanUtil.copy(entity, ToolVO.class));
     }

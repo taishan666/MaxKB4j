@@ -30,10 +30,8 @@ public class ResourceUtil {
      * 注意：此方法会关闭传入的 inputStream
      */
     public static MaxKb4J parseMk(@NonNull InputStream inputStream) {
-        String text;
-        // 显式使用 UTF-8 编码，避免平台依赖
-        text = IoUtil.readToString(inputStream, StandardCharsets.UTF_8);
-        if (text == null || text.trim().isEmpty()) {
+        String text = IoUtil.readToString(inputStream, StandardCharsets.UTF_8);
+        if (text.trim().isEmpty()) {
             throw new IllegalArgumentException("输入内容为空");
         }
         try {

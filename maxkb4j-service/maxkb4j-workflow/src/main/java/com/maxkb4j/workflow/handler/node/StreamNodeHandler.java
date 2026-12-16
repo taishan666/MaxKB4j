@@ -5,6 +5,7 @@ import com.maxkb4j.workflow.model.IChatWorkflow;
 import com.maxkb4j.workflow.model.IWorkflow;
 import com.maxkb4j.workflow.model.NodeResult;
 import com.maxkb4j.workflow.node.AbsNode;
+import com.maxkb4j.workflow.util.NodeChatMessageUtil;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -34,11 +35,16 @@ public abstract class StreamNodeHandler extends AbsNodeHandler {
      * @param workflow 工作流上下文
      * @param node     节点实例
      * @param content  消息内容
-     * @param reasoning 推理内容
      */
     protected void emitMessage(IWorkflow workflow, AbsNode node,String id,String contentType, String content) {
         if (workflow instanceof IChatWorkflow chatWorkflow) {
-        //    workflow.output().emit(NodeChatMessageUtil.buildChatMessage(chatWorkflow.getChatParams(),id, contentType,content, node,null, false));
+            workflow.output().emit(NodeChatMessageUtil.buildChatMessage(chatWorkflow.getChatParams(),id, contentType,content, node,null, "RUNNING"));
+        }
+    }
+
+    protected void emitToolMessage(IWorkflow workflow, AbsNode node,String id,String name,String arguments,String content, String status) {
+        if (workflow instanceof IChatWorkflow chatWorkflow) {
+            workflow.output().emit(NodeChatMessageUtil.buildToolMessage(chatWorkflow.getChatParams(),id,name,arguments, content, node,status));
         }
     }
 

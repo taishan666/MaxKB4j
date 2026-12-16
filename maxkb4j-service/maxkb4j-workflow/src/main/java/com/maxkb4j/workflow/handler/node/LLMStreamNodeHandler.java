@@ -217,9 +217,8 @@ public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
                     if (resultFuture.isDone()) {
                         return;
                     }
-                    String toolMessage = onBeforeToolExecution(toolExecute, workflow, node);
                     if (options.isResult() && options.toolOutputEnable()) {
-                        emitMessage(workflow, node, toolExecute.request().id(),ContentType.TOOL, toolMessage);
+                        emitToolMessage(workflow, node, toolExecute.request().id(),toolExecute.request().name(),toolExecute.request().arguments(),"","RUNNING");
                     }
                 })
                 .onToolExecuted(toolExecute -> {
@@ -230,7 +229,7 @@ public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
                     answerText.append(toolMessage);
                     if (options.isResult() && options.toolOutputEnable()) {
                         if (toolMessage != null && !toolMessage.isEmpty()) {
-                            emitMessage(workflow, node, toolExecute.request().id(),ContentType.TOOL, toolMessage);
+                            emitToolMessage(workflow, node, toolExecute.request().id(),toolExecute.request().name(),"",  toolExecute.result(),"SUCCESS");
                         }
                     }
                 })
