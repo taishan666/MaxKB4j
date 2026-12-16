@@ -12,6 +12,7 @@ import com.maxkb4j.core.langchain4j.AiChatMemory;
 import com.maxkb4j.core.langchain4j.AiServiceFactory;
 import com.maxkb4j.model.service.IModelProviderService;
 import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.tool.service.IToolFormatterService;
 import com.maxkb4j.workflow.model.IWorkflow;
 import com.maxkb4j.workflow.model.ModelConfig;
 import com.maxkb4j.workflow.model.NodeResult;
@@ -23,14 +24,13 @@ import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.output.TokenUsage;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.TokenStream;
-import dev.langchain4j.service.tool.BeforeToolExecution;
-import dev.langchain4j.service.tool.ToolExecution;
 import dev.langchain4j.service.tool.ToolProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.maxkb4j.workflow.consts.WorkflowConstants.*;
 import static org.springframework.web.util.UriUtils.extractFileExtension;
@@ -48,7 +48,6 @@ import static org.springframework.web.util.UriUtils.extractFileExtension;
  *   <li>reasoningContentEnable 解析 {@link #resolveReasoningContentEnable}</li>
  * </ul>
  *
- * <p>子类通过覆盖钩子方法 {@link #onBeforeToolExecution} 和 {@link #onToolExecuted}
  * 来扩展工具相关的流式行为（如 LLM 节点的工具消息输出）。</p>
  *
  * <p>子类仍需自行实现 {@link #doExecuteAsync}（构建 Assistant 并启动流）、
@@ -57,10 +56,13 @@ import static org.springframework.web.util.UriUtils.extractFileExtension;
 public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
 
     protected final IModelProviderService modelFactory;
+    protected final IToolFormatterService toolFormatterService;
     protected final IOssService ossService;
 
-    protected LLMStreamNodeHandler(IModelProviderService modelFactory, IOssService ossService) {
+
+    protected LLMStreamNodeHandler(IModelProviderService modelFactory,IToolFormatterService toolFormatterService, IOssService ossService) {
         this.modelFactory = modelFactory;
+        this.toolFormatterService = toolFormatterService;
         this.ossService = ossService;
     }
 
@@ -179,7 +181,6 @@ public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
      * 通用异步流式写入逻辑。
      *
      * <p>封装 onPartialThinking / onPartialResponse / onCompleteResponse / onError 的标准处理流程，
-     * 并通过 {@link #onBeforeToolExecution} 和 {@link #onToolExecuted} 钩子支持工具处理扩展。
      * 无工具的节点（如 ImageUnderstand）只需传入 {@code toolOutputEnable=false}，
      * 钩子方法将不会被触发。</p>
      *
@@ -205,41 +206,46 @@ public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
         // 不再向前端推送消息、也不再触发完成/失败回调，避免节点超时后继续产出副作用或二次回调。
         String thinkingId= IdWorker.get32UUID();
         String answerId= IdWorker.get32UUID();
+        // 首个正文片段到达即代表思考结束，此时补发一条思考结束消息
+        AtomicBoolean thinkingEnded = new AtomicBoolean(false);
         tokenStream.onPartialThinking(thinking -> {
                     if (resultFuture.isDone()) {
                         return;
                     }
                     reasoningText.append(thinking.text());
                     if (options.isResult() && options.reasoningContentEnable()) {
-                        emitMessage(workflow, node, thinkingId, ContentType.REASONING,thinking.text());
+                        emitMessage(workflow, node, thinkingId, ContentType.REASONING,thinking.text(),"RUNNING");
                     }
                 }).beforeToolExecution(toolExecute -> {
                     if (resultFuture.isDone()) {
                         return;
                     }
+                    String toolName=toolFormatterService.formatName(toolExecute.request());
                     if (options.isResult() && options.toolOutputEnable()) {
-                        emitToolMessage(workflow, node, toolExecute.request().id(),toolExecute.request().name(),toolExecute.request().arguments(),"","RUNNING");
+                        emitToolMessage(workflow, node, toolExecute.request().id(),toolName,toolExecute.request().arguments(),"","RUNNING");
                     }
                 })
                 .onToolExecuted(toolExecute -> {
                     if (resultFuture.isDone()) {
                         return;
                     }
-                    String toolMessage = onToolExecuted(toolExecute, workflow, node);
-                    answerText.append(toolMessage);
+                    String toolName=toolFormatterService.formatName(toolExecute.request());
+                   // answerText.append(toolMessage);
                     if (options.isResult() && options.toolOutputEnable()) {
-                        if (toolMessage != null && !toolMessage.isEmpty()) {
-                            emitToolMessage(workflow, node, toolExecute.request().id(),toolExecute.request().name(),"",  toolExecute.result(),"SUCCESS");
-                        }
+                        String status=toolExecute.hasFailed()?"FAILURE":"SUCCESS";
+                        emitToolMessage(workflow, node, toolExecute.request().id(),toolName,"",  toolExecute.result(),status);
                     }
                 })
                 .onPartialResponse(content -> {
                     if (resultFuture.isDone()) {
                         return;
                     }
+                    if (thinkingEnded.compareAndSet(false, true) && options.isResult() && options.reasoningContentEnable()) {
+                        emitMessage(workflow, node, thinkingId, ContentType.REASONING, "", "SUCCESS");
+                    }
                     answerText.append(content);
                     if (options.isResult()) {
-                        emitMessage(workflow, node,answerId,ContentType.TEXT, content);
+                        emitMessage(workflow, node,answerId,ContentType.TEXT, content,"RUNNING");
                     }
                 })
                 .onCompleteResponse(response -> {
@@ -247,35 +253,10 @@ public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
                         return;
                     }
                     resultFuture.complete(handleChatResponse(response.tokenUsage(), reasoningText, answerText, node));
-                }).onError(resultFuture::completeExceptionally)
+                })
+                .onError(resultFuture::completeExceptionally)
                 .start();
         return resultFuture;
-    }
-
-    /**
-     * 工具执行前的钩子，默认空实现。
-     * LLM 节点覆盖此方法以输出工具执行前的格式化消息。
-     *
-     * @param toolExecute 工具执行上下文
-     * @param workflow    工作流上下文
-     * @param node        节点实例
-     */
-    protected String onBeforeToolExecution(BeforeToolExecution toolExecute, IWorkflow workflow, AbsNode node) {
-        // 默认空实现
-        return "";
-    }
-
-    /**
-     * 工具执行后的钩子，默认返回空字符串。
-     * LLM 节点覆盖此方法以输出工具执行后的格式化消息，并返回需累加到答案的文本。
-     *
-     * @param toolExecute 工具执行结果
-     * @param workflow    工作流上下文
-     * @param node        节点实例
-     * @return 需要累加到答案的文本，默认空字符串（表示不累加）
-     */
-    protected String onToolExecuted(ToolExecution toolExecute, IWorkflow workflow, AbsNode node) {
-        return "";
     }
 
     /**

@@ -5,6 +5,7 @@ import com.maxkb4j.common.util.MessageConverter;
 import com.maxkb4j.core.assistant.Assistant;
 import com.maxkb4j.model.service.IModelProviderService;
 import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.tool.service.IToolFormatterService;
 import com.maxkb4j.workflow.annotation.NodeHandlerType;
 import com.maxkb4j.workflow.enums.NodeType;
 import com.maxkb4j.workflow.handler.node.LLMStreamNodeHandler;
@@ -31,8 +32,8 @@ import static com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 @Component
 public class ImageUnderStandNodeHandler extends LLMStreamNodeHandler {
 
-    public ImageUnderStandNodeHandler(IModelProviderService modelFactory, IOssService ossService) {
-        super(modelFactory, ossService);
+    public ImageUnderStandNodeHandler(IModelProviderService modelFactory, IToolFormatterService toolFormatterService, IOssService ossService) {
+        super(modelFactory, toolFormatterService,ossService);
     }
 
     @Override

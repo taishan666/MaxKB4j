@@ -1,6 +1,5 @@
 package com.maxkb4j.tool.mcp;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import dev.langchain4j.exception.HttpException;
 import dev.langchain4j.internal.Utils;
 import dev.langchain4j.internal.ValidationUtils;
@@ -381,37 +380,9 @@ public class SseHttpMcpTransport implements McpTransport {
     }
 
     /**
-     * @deprecated use {@link #sendInitializeRequest(McpInitializeRequest)}
-     */
-    @Deprecated(since = "1.20.0", forRemoval = true)
-    @Override
-    public CompletableFuture<JsonNode> initialize(McpInitializeRequest request) {
-        return McpJson.map(sendInitializeRequest(request), McpJson::parse);
-    }
-
-    /**
-     * @deprecated use {@link #sendRequest(McpClientMessage)}
-     */
-    @Deprecated(since = "1.20.0", forRemoval = true)
-    @Override
-    public CompletableFuture<JsonNode> executeOperationWithResponse(McpClientMessage request) {
-        return McpJson.map(sendRequest(request), McpJson::parse);
-    }
-
-    /**
-     * @deprecated use {@link #sendRequest(McpCallContext)}
-     */
-    @Deprecated(since = "1.20.0", forRemoval = true)
-    @Override
-    public CompletableFuture<JsonNode> executeOperationWithResponse(McpCallContext context) {
-        return McpJson.map(sendRequest(context), McpJson::parse);
-    }
-
-    /**
      * @deprecated use {@link #sendMessage(McpClientMessage)}
      */
     @Deprecated(since = "1.20.0", forRemoval = true)
-    @Override
     public void executeOperationWithoutResponse(McpClientMessage request) {
         sendMessage(request);
     }
@@ -420,7 +391,6 @@ public class SseHttpMcpTransport implements McpTransport {
      * @deprecated use {@link #sendMessage(McpCallContext)}
      */
     @Deprecated(since = "1.20.0", forRemoval = true)
-    @Override
     public void executeOperationWithoutResponse(McpCallContext context) {
         sendMessage(context);
     }

@@ -33,6 +33,17 @@ public class ToolFormatterServiceImpl implements IToolFormatterService {
     }
 
     @Override
+    public String formatName(ToolExecutionRequest request) {
+        ToolNaming.Ref ref = ToolNaming.parse(request.name());
+        RenderMeta meta = ref == null ? null : resolveMeta(ref.type(), ref.id());
+        if (meta == null) {
+            meta = RenderMeta.fallback(request.name());
+            //  return "";
+        }
+        return meta.name();
+    }
+
+    @Override
     public String format(BeforeToolExecution toolExecute) {
         return format(toolExecute.request(), 100, "");
     }

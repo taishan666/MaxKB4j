@@ -18,8 +18,6 @@ import com.maxkb4j.workflow.node.impl.AiChatNode;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.Content;
 import dev.langchain4j.service.TokenStream;
-import dev.langchain4j.service.tool.BeforeToolExecution;
-import dev.langchain4j.service.tool.ToolExecution;
 import dev.langchain4j.service.tool.ToolProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -44,7 +42,7 @@ public class LLMNodeHandler extends LLMStreamNodeHandler {
                           IToolProviderService toolProviderService,
                           IToolFormatterService toolFormatterService,
                           IOssService ossService) {
-        super(modelFactory, ossService);
+        super(modelFactory, toolFormatterService,ossService);
         this.toolProviderService = toolProviderService;
         this.toolFormatterService = toolFormatterService;
     }
@@ -82,21 +80,6 @@ public class LLMNodeHandler extends LLMStreamNodeHandler {
         return writeContextStreamAsync(options, tokenStream, workflow, node);
     }
 
-    /**
-     * 工具执行前钩子：输出工具执行前的格式化消息。
-     */
-    @Override
-    protected String onBeforeToolExecution(BeforeToolExecution toolExecute, IWorkflow workflow, AbsNode node) {
-        return toolFormatterService.format(toolExecute);
-    }
-
-    /**
-     * 工具执行后钩子：输出工具执行后的格式化消息，并返回需累加到答案的文本。
-     */
-    @Override
-    protected String onToolExecuted(ToolExecution toolExecute, IWorkflow workflow, AbsNode node) {
-        return toolFormatterService.format(toolExecute);
-    }
 
     private void recordNodeDetails(AbsNode node, String systemPrompt, List<ChatMessage> historyMessages,
                                    String textMassage, List<Content> contents) {

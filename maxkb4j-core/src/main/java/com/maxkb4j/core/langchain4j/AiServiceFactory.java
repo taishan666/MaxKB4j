@@ -8,6 +8,7 @@ import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.observability.api.listener.AiServiceListener;
 import dev.langchain4j.service.AiServices;
+import dev.langchain4j.service.tool.ToolArgumentsErrorHandler;
 import dev.langchain4j.service.tool.ToolErrorHandlerResult;
 import dev.langchain4j.service.tool.ToolExecutionErrorHandler;
 import org.slf4j.Logger;
@@ -49,6 +50,21 @@ public class AiServiceFactory {
                         + "。请勿重复完全相同的调用；可调整参数、更换工具，或直接向用户说明该工具当前不可用。");
     };
 
+    /**
+     * LLM 生成的工具参数非法的处理器。
+     *
+     * <p>langchain4j 默认行为：直接让整个 AI Service 调用失败。这里改为把失败原因回传给 LLM，
+     * 让模型依据工具定义重新生成参数后重试，同时仅记录一行简洁告警。</p>
+     */
+    private static final ToolArgumentsErrorHandler TOOL_ARGUMENTS_ERROR_HANDLER = (error, context) -> {
+        String toolName = context.toolExecutionRequest().name();
+        String reason = rootMessage(error);
+        log.warn("Tool [{}] arguments invalid: {}", toolName, reason);
+        return ToolErrorHandlerResult.text(
+                "工具「" + toolName + "」的参数非法：" + reason
+                        + "。请严格按照该工具的参数定义重新生成参数后再调用。");
+    };
+
     public static <T> AiServices<T> builder(Class<T> aiService) {
         Function<ToolExecutionRequest, ToolExecutionResultMessage> strategy = (request) -> ToolExecutionResultMessage.builder()
                 .id(request.id())
@@ -59,6 +75,7 @@ public class AiServiceFactory {
         return AiServices.builder(aiService)
                 .storeRetrievedContentInChatMemory(false)
                 .hallucinatedToolNameStrategy(strategy)
+                .toolArgumentsErrorHandler(TOOL_ARGUMENTS_ERROR_HANDLER)
                 .toolExecutionErrorHandler(TOOL_EXECUTION_ERROR_HANDLER)
                 .registerListeners(LISTENERS);
     }

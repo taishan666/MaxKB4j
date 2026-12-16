@@ -1,5 +1,6 @@
 package com.maxkb4j.tool.service;
 
+import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.service.tool.BeforeToolExecution;
 import dev.langchain4j.service.tool.ToolExecution;
 
@@ -11,5 +12,6 @@ public interface IToolFormatterService {
     String format(BeforeToolExecution toolExecute);
 
     String format(ToolExecution toolExecute);
+    String formatName(ToolExecutionRequest request);
 
 }

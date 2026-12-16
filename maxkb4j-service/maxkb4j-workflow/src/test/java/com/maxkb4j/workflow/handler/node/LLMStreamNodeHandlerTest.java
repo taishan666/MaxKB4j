@@ -58,7 +58,7 @@ class LLMStreamNodeHandlerTest {
         when(tokenStream.onCompleteResponse(any())).thenReturn(tokenStream);
         when(tokenStream.onError(any())).thenReturn(tokenStream);
 
-        LLMStreamNodeHandler handler = new LLMStreamNodeHandler(null, null) {
+        LLMStreamNodeHandler handler = new LLMStreamNodeHandler(null, null,null) {
         };
         future = handler.writeContextStreamAsync(
                 LLMStreamNodeHandler.StreamOptions.of(true, false, true), tokenStream, workflow, node);

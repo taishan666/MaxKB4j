@@ -36,9 +36,9 @@ public abstract class StreamNodeHandler extends AbsNodeHandler {
      * @param node     节点实例
      * @param content  消息内容
      */
-    protected void emitMessage(IWorkflow workflow, AbsNode node,String id,String contentType, String content) {
+    protected void emitMessage(IWorkflow workflow, AbsNode node,String id,String contentType, String content, String status) {
         if (workflow instanceof IChatWorkflow chatWorkflow) {
-            workflow.output().emit(NodeChatMessageUtil.buildChatMessage(chatWorkflow.getChatParams(),id, contentType,content, node,null, "RUNNING"));
+            workflow.output().emit(NodeChatMessageUtil.buildChatMessage(chatWorkflow.getChatParams(),id, contentType,content, node,null, status));
         }
     }
 
