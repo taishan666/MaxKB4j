@@ -299,13 +299,13 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean deleteByChatIds(List<String> chatIds) {
+    public void deleteByChatIds(List<String> chatIds) {
         if (CollectionUtils.isEmpty(chatIds)) {
-            return false;
+            return;
         }
         // 先删关联的 chat_record，再删会话，事务保证避免中途失败留下无记录的会话
         chatRecordService.lambdaUpdate().in(ApplicationChatRecordEntity::getChatId, chatIds).remove();
-        return this.remove(Wrappers.<ApplicationChatEntity>lambdaQuery().in(ApplicationChatEntity::getId, chatIds));
+        this.remove(Wrappers.<ApplicationChatEntity>lambdaQuery().in(ApplicationChatEntity::getId, chatIds));
     }
 
     private boolean belongsToApp(String chatId, String appId) {

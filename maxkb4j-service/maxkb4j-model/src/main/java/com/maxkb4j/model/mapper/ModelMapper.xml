@@ -2,6 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.maxkb4j.model.mapper.ModelMapper">
 
+    <resultMap id="modelListResultMap" type="com.maxkb4j.model.vo.ModelListVO">
+        <result property="modelParamsForm" column="model_params_form"
+                typeHandler="com.maxkb4j.common.typehandler.JSONBTypeHandler"/>
+    </resultMap>
+
     <select id="models" resultType="com.maxkb4j.model.vo.ModelVO">
         SELECT
         m.ID,
@@ -55,12 +60,14 @@
         </where>
         ORDER BY m.create_time DESC
     </select>
-    <select id="modelList" resultType="com.maxkb4j.model.vo.ModelListVO">
+    <select id="modelList" resultMap="modelListResultMap">
         SELECT
         m.ID,
         m.name,
+        m.model_type,
         m.provider,
-        m.status
+        m.status,
+        m.model_params_form
         FROM model m
         <where>
             <if test="query.modelType != null">

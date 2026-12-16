@@ -15,7 +15,7 @@ public abstract class AbsResetProblemStep extends AbsStep {
         ApplicationVO application = manage.application;
         String modelId = application.getModelId();
         JSONObject modelParams = application.getModelParamsSetting();
-        String question = manage.chatParams.getMessage();
+        String question = manage.chatParams.getMessage().getContent();
         List<ChatMessage> chatMemory = manage.getHistoryMessages(application.getDialogueNumber());
         String paddingProblemText = execute(modelId, modelParams, question, chatMemory, manage);
         manage.context.put("paddingProblemText", paddingProblemText);

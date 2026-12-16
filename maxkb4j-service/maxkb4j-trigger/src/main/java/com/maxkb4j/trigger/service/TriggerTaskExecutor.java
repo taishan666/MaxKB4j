@@ -10,6 +10,7 @@ import com.maxkb4j.application.service.IApplicationChatService;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
+import com.maxkb4j.common.domain.dto.InputMessage;
 import com.maxkb4j.common.domain.vo.Answer;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.vo.ResultCallback;
@@ -124,7 +125,7 @@ public class TriggerTaskExecutor {
                 // 触发器是正式执行而非调试：只能跑已发布版本，未发布应用在此直接抛 application.not.published
                 String chatId = applicationChatService.chatOpen(appId, false);
                 ChatParams chatParams = ChatParams.builder()
-                        .message(question)
+                        .message(InputMessage.builder().type("QUESTION").content(question).build())
                         .chatId(chatId)
                         .build();
                 ChatState chatState = ChatState.builder()

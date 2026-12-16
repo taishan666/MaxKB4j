@@ -15,7 +15,7 @@ public abstract class AbsGenerateHumanMessageStep extends AbsStep {
     @Override
     @SuppressWarnings("unchecked")
     protected void _run(PipelineManage manage) {
-        String problemText = manage.chatParams.getMessage();
+        String problemText = manage.chatParams.getMessage().getContent();
         List<ParagraphRagVO> paragraphList = (List<ParagraphRagVO>) manage.context.get("paragraphList");
         ApplicationVO application = manage.application;
         LlmModelSetting llmModelSetting = application.getModelSetting();

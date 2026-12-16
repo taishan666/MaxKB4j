@@ -31,7 +31,7 @@ public abstract class AbsRerankStep extends AbsStep {
                 || StringUtils.isBlank(setting.getRerankModelId())) {
             return;
         }
-        List<ParagraphRagVO> reranked = execute(manage.chatParams.getMessage(), setting, paragraphList);
+        List<ParagraphRagVO> reranked = execute(manage.chatParams.getMessage().getContent(), setting, paragraphList);
         manage.context.put("paragraphList", reranked);
         stepContext(manage).put("paragraphList", reranked);
     }

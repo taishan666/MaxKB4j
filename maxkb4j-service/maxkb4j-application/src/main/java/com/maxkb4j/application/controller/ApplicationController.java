@@ -98,9 +98,10 @@ public class ApplicationController {
 
     @SaCheckPerm(PermissionEnum.APPLICATION_EDIT)
     @PutMapping("/application/{id}")
-    public R<Boolean> updateByAppId(@PathVariable("id") String id, @RequestBody ApplicationDTO appDTO) {
+    public R<ApplicationDTO> updateByAppId(@PathVariable("id") String id, @RequestBody ApplicationDTO appDTO) {
         appDTO.setId(id);
-        return R.status(applicationService.updateAppById(appDTO));
+        applicationService.updateAppById(appDTO);
+        return R.data(appDTO);
     }
 
     @SaCheckPerm(PermissionEnum.APPLICATION_DELETE)

@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.application.dto.ApplicationApiKeyDTO;
 import com.maxkb4j.application.dto.ChatResponse;
+import com.maxkb4j.common.domain.dto.*;
 import com.maxkb4j.common.domain.vo.ResultCallback;
 import com.maxkb4j.application.service.IApplicationApiKeyService;
 import com.maxkb4j.application.service.IApplicationChatService;
@@ -12,11 +13,7 @@ import com.maxkb4j.chat.dto.OpenAIChatCompletionResponse;
 import com.maxkb4j.chat.dto.OpenAIMessage;
 import com.maxkb4j.common.cache.ChatInfoStore;
 import com.maxkb4j.common.constant.AppConst;
-import com.maxkb4j.common.domain.dto.ChatInfo;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
-import com.maxkb4j.common.domain.dto.ChatParams;
-import com.maxkb4j.common.domain.dto.ChatRecordDTO;
-import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.ApiException;
@@ -174,7 +171,7 @@ public class ChatOpenAiController {
      */
     private ChatParams convertToChatParams(OpenAIChatCompletionRequest request, String chatId) {
         return ChatParams.builder()
-                .message(request.getLastUserMessage())
+                .message(InputMessage.builder().type("QUESTION").content(request.getLastUserMessage()).build())
                 .chatId(chatId)
                 .stream(request.getStream())
                 .reChat(false)

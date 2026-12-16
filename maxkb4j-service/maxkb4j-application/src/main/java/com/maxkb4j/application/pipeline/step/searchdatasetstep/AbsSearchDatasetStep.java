@@ -13,7 +13,7 @@ public abstract class AbsSearchDatasetStep extends AbsStep {
     @Override
     protected void _run(PipelineManage manage) {
         ApplicationVO application = manage.application;
-        String problemText = manage.chatParams.getMessage();
+        String problemText = manage.chatParams.getMessage().getContent();
         String paddingProblemText = (String) manage.context.get("paddingProblemText");
         Boolean reChat = manage.chatParams.getReChat();
         List<String> knowledgeIds = application.getKnowledgeIds();

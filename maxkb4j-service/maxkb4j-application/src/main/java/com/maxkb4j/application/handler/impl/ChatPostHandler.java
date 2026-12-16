@@ -48,7 +48,6 @@ public class ChatPostHandler implements PostResponseHandler {
     @Transactional(rollbackFor = Exception.class)
     public void handler(ChatParams chatParams, ChatState chatState, ChatResponse chatResponse, long startTime) {
         String chatId = chatParams.getChatId();
-        boolean debug = chatState.getDebug();
         float runTime = (System.currentTimeMillis() - startTime) / 1000F;
 
         // 1. 构建对话记录
@@ -64,12 +63,9 @@ public class ChatPostHandler implements PostResponseHandler {
         ChatRecordDTO chatRecord = chatState.getChatRecord();
         ApplicationChatRecordEntity chatRecordEntity = buildChatRecordEntity(chatParams, chatResponse, runTime, chatInfo, chatRecord);
         ChatRecordDTO chatRecordDTO = BeanUtil.copy(chatRecordEntity, ChatRecordDTO.class);
-        // 2. 先持久化，缓存更新延后到事务提交：回滚时缓存中不留"幽灵回答"
-        if (!debug) {
-            // chatRecord == null 表示新增对话记录，chatRecord != null 表示补充/覆盖已有记录
-            saveChat(chatId, chatState, chatInfo, chatParams.getMessage(), chatRecord == null);
-            chatRecordService.saveOrUpdate(chatRecordEntity);
-        }
+        // chatRecord == null 表示新增对话记录，chatRecord != null 表示补充/覆盖已有记录
+        saveChat(chatId, chatState, chatInfo, chatParams.getMessage().getContent(), chatRecord == null);
+        chatRecordService.saveOrUpdate(chatRecordEntity);
         registerAfterCommit(() -> chatInfo.addChatRecord(chatRecordDTO));
     }
 
@@ -83,11 +79,10 @@ public class ChatPostHandler implements PostResponseHandler {
         int answerTokens = chatResponse.getAnswerTokens();
         ApplicationChatRecordEntity chatRecordEntity = new ApplicationChatRecordEntity();
         // 上游已保证 chatRecordId 非空；兜底生成，确保缓存中的记录 id 不为 null
-        // （若依赖 ASSIGN_UUID 在 insert 时才填充，缓存 DTO 及 debug 记录的 id 将为 null）
         chatRecordEntity.setId(StringUtils.isNotBlank(chatParams.getChatRecordId())
                 ? chatParams.getChatRecordId() : IdWorker.get32UUID());
         chatRecordEntity.setChatId(chatParams.getChatId());
-        chatRecordEntity.setProblemText(chatParams.getMessage());
+        chatRecordEntity.setProblemText(chatParams.getMessage().getContent());
         chatRecordEntity.setAnswerTextList(chatResponse.getAnswerTextList());
         chatRecordEntity.setAnswerText(chatResponse.getAnswer());
         chatRecordEntity.setDetails(chatResponse.getRunDetails());

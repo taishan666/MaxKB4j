@@ -28,7 +28,7 @@ public class ChatParams {
 
     @Schema(description = "用户问题")
     @NotBlank(message = "用户问题不能为空")
-    private String message;
+    private InputMessage message;
     @Schema(description = "对话id")
     private String chatId;
     @Schema(description = "对话记录id")
@@ -56,3 +56,5 @@ public class ChatParams {
     @Builder.Default
     private Boolean reChat = false;
 }
+
+

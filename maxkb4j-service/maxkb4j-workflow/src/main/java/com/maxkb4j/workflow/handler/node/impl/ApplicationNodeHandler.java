@@ -5,6 +5,7 @@ import com.maxkb4j.application.dto.ChatResponse;
 import com.maxkb4j.application.service.IApplicationChatService;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
+import com.maxkb4j.common.domain.dto.InputMessage;
 import com.maxkb4j.common.domain.dto.OssFile;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.vo.ResultCallback;
@@ -71,7 +72,7 @@ public class ApplicationNodeHandler extends StreamNodeHandler {
         Map<String, Object> formData = buildFormData(workflow, params.getUserInputFieldList());
         formData.putAll(buildFormData(workflow, params.getApiInputFieldList()));
         ChatParams nodeChatParams = ChatParams.builder()
-                .message(question)
+                .message(InputMessage.builder().type("QUESTION").content(question).build())
                 .chatId(chatId)
                 .chatRecordId(nodeChatRecordId)
                 .runtimeNodeId(nodeRuntimeNodeId)
