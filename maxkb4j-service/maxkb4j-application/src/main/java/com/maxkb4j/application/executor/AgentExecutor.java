@@ -4,6 +4,7 @@ import com.maxkb4j.application.dto.ChatResponse;
 import com.maxkb4j.application.service.IApplicationChatService;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
+import com.maxkb4j.common.domain.dto.InputMessage;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.tool.executor.AbsToolExecutor;
@@ -39,7 +40,7 @@ public class AgentExecutor extends AbsToolExecutor {
         chatService.getOrCreateChatInfo(chatId, appId, chatUserId);
         ChatParams params = ChatParams.builder()
                 .chatId(chatId)
-                .message(message)
+                .message(InputMessage.builder().type("QUESTION").content(message).build())
                 .reChat(false)
                 .stream(false)
                 .build();

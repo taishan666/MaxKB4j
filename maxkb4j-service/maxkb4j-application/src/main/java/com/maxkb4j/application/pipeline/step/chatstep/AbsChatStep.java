@@ -45,7 +45,7 @@ public abstract class AbsChatStep extends AbsStep {
      */
     private AnswerResult resolveAnswer(PipelineManage manage, ApplicationVO application,
                                        List<ParagraphRagVO> paragraphList, List<ChatMessage> historyMessages) throws Exception {
-        String invalidMessage = validate(application, manage.chatParams.getMessage());
+        String invalidMessage = validate(application, manage.chatParams.getMessage().getContent());
         if (invalidMessage != null) {
             return AnswerResult.ofText(invalidMessage);
         }
@@ -109,7 +109,7 @@ public abstract class AbsChatStep extends AbsStep {
      * 追加本轮问答到历史消息，并写入 messageList / answer / reasoningContent 上下文。
      */
     private void recordResult(PipelineManage manage, String answerText, List<ChatMessage> historyMessages) {
-        historyMessages.add(new UserMessage(manage.chatParams.getMessage()));
+        historyMessages.add(new UserMessage(manage.chatParams.getMessage().getContent()));
         historyMessages.add(new AiMessage(answerText));
         stepContext(manage).put("messageList", manage.formatHistoryMessages(historyMessages));
         manage.context.put("answer", answerText);
