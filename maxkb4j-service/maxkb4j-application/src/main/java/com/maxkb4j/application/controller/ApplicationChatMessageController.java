@@ -84,6 +84,12 @@ public class ApplicationChatMessageController {
         return R.data(chatRecordService.removeById(chatRecordId));
     }
 
+    @SaCheckPerm(PermissionEnum.APPLICATION_CHAT_LOG_READ)
+    @PostMapping("/application/{id}/chat/{chatId}/cancel_chat_message")
+    public R<JSONObject> cancelChatMessage(@PathVariable String id, @PathVariable String chatId) {
+        return R.data(chatService.cancelChatMessage(id,chatId));
+    }
+
 
     @SaCheckLogin(type = LoginType.ADMIN)
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

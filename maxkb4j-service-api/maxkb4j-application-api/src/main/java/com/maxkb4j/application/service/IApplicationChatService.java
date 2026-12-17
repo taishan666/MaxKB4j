@@ -1,5 +1,6 @@
 package com.maxkb4j.application.service;
 
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.ApplicationChatDTO;
 import com.maxkb4j.application.dto.ChatResponse;
@@ -41,4 +42,6 @@ public interface IApplicationChatService {
     Map<String, String> shareChat(String id, String chatId, ShareChatDTO dto);
 
     ShareChatVO shareChat(String id);
+
+    JSONObject cancelChatMessage(String id, String chatId);
 }

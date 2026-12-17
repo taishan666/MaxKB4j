@@ -335,4 +335,9 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         return shareChatVO;
     }
 
+    @Override
+    public JSONObject cancelChatMessage(String id, String chatId) {
+        return new JSONObject(Map.of("chatId",chatId,"status","cancelled"));
+    }
+
 }
