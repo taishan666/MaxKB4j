@@ -29,7 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @RequestMapping(AppConst.ADMIN_WORKSPACE_API)
 @Slf4j
-public class ApplicationChatController {
+public class ApplicationChatLogsController {
 
     private final IApplicationChatInternalService chatService;
 

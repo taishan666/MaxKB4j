@@ -8,6 +8,7 @@ import com.maxkb4j.application.dto.ChatDTO;
 import com.maxkb4j.application.dto.HistoricalConversation;
 import com.maxkb4j.application.entity.ApplicationChatEntity;
 import com.maxkb4j.application.service.IApplicationChatInternalService;
+import com.maxkb4j.application.service.IApplicationChatRecordInternalService;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
@@ -40,6 +41,7 @@ public class ApplicationChatMessageController {
 
     private static final String DONE_SIGNAL = "[DONE]";
 
+    private final IApplicationChatRecordInternalService chatRecordService;
     private final IApplicationChatInternalService chatService;
     private final UserContext userContext;
     private final ClientIpResolver clientIpResolver;
@@ -71,6 +73,12 @@ public class ApplicationChatMessageController {
         chatEntity.setChatRecordCount(0);
         chatEntity.setMarkSum(0);
         return R.data(chatService.saveOrUpdate(chatEntity));
+    }
+
+    @SaCheckPerm(PermissionEnum.APPLICATION_CHAT_LOG_READ)
+    @PostMapping("/application/{id}/historical_conversation_record/{chatId}/{chatRecordId}/truncate")
+    public R<Boolean> historicalConversation(@PathVariable String id, @PathVariable String chatId,  @PathVariable String chatRecordId) {
+        return R.data(chatRecordService.removeById(chatRecordId));
     }
 
 
