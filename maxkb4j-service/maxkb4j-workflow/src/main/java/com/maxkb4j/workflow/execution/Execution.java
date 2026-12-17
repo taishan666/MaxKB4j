@@ -1,0 +1,350 @@
+package com.maxkb4j.workflow.execution;
+
+import com.maxkb4j.workflow.context.NodeScope;
+import com.maxkb4j.workflow.context.WorkflowContext;
+import com.maxkb4j.workflow.enums.NodeStatus;
+import com.maxkb4j.workflow.graph.WorkflowGraph;
+import com.maxkb4j.workflow.logic.LfNode;
+import com.maxkb4j.workflow.message.Content;
+import com.maxkb4j.workflow.nodes.WorkflowNode;
+import com.maxkb4j.workflow.registry.NodeRegistry;
+import com.maxkb4j.workflow.signal.Signal;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+/**
+ * 工作流执行引擎，对应 Python 版 {@code workflow_manage.WorkflowManage}。
+ *
+ * <p>引擎是<b>被动</b>的：它不跑调度循环，而是由节点在收口时主动调用
+ * {@link #nextNodes(List)} 与 {@link #assertionEnd(Throwable)}。引擎只负责四件事：</p>
+ * <ul>
+ *   <li>并发派发——每个节点一个任务，多分支天然并行；</li>
+ *   <li>AND 汇聚——上游全部结束才放行，且本轮只派发一次；</li>
+ *   <li>信号与取消——信号只作用于本执行层，子执行（循环体）各自独立；</li>
+ *   <li>收敛判定——没有在途节点时结束，并回调首个未被捕获的异常。</li>
+ * </ul>
+ *
+ * <p>校验与登记必须在同一把锁内完成，否则多个上游同时结束时 AND 节点会被重复派发；
+ * 而回调放到锁外，避免回调里再触碰本执行造成重入。</p>
+ */
+@Slf4j
+public final class Execution {
+
+    private final WorkflowGraph graph;
+    private final WorkflowContext context;
+    private final NodeRegistry registry;
+    private final ExecutionCallback callback;
+    private final Map<String, Object> parameters;
+    private final Executor executor;
+    private final boolean ownsExecutor;
+
+    private final Object lock = new Object();
+    private final Map<String, WorkflowNode> nodes = new LinkedHashMap<>();
+    private final CompletableFuture<Void> completion = new CompletableFuture<>();
+
+    private volatile Signal signal = Signal.NONE;
+    private Throwable error;
+    private boolean done;
+
+    public Execution(WorkflowGraph graph, WorkflowContext context, NodeRegistry registry,
+                     ExecutionCallback callback, Map<String, Object> parameters, Executor executor) {
+        this.graph = graph;
+        this.context = context;
+        this.registry = registry;
+        this.callback = callback == null ? ExecutionCallback.noop() : callback;
+        this.parameters = copyParameters(parameters);
+        this.executor = executor;
+        this.ownsExecutor = false;
+    }
+
+    private Execution(WorkflowGraph graph, WorkflowContext context, NodeRegistry registry,
+                      ExecutionCallback callback, Map<String, Object> parameters) {
+        this.graph = graph;
+        this.context = context;
+        this.registry = registry;
+        this.callback = callback == null ? ExecutionCallback.noop() : callback;
+        this.parameters = copyParameters(parameters);
+        this.executor = Executors.newVirtualThreadPerTaskExecutor();
+        this.ownsExecutor = true;
+    }
+
+    /**
+     * 参数值允许为 null，因此不能用 {@code Map.copyOf}。
+     */
+    private static Map<String, Object> copyParameters(Map<String, Object> parameters) {
+        return parameters == null
+                ? Map.of()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(parameters));
+    }
+
+    /**
+     * 创建执行，节点任务跑在虚拟线程上。
+     */
+    public static Execution create(WorkflowGraph graph, WorkflowContext context, NodeRegistry registry,
+                                   ExecutionCallback callback, Map<String, Object> parameters) {
+        return new Execution(graph, context, registry, callback, parameters);
+    }
+
+    /**
+     * 创建执行，节点任务跑在指定执行器上。
+     */
+    public static Execution create(WorkflowGraph graph, WorkflowContext context, NodeRegistry registry,
+                                   ExecutionCallback callback, Map<String, Object> parameters,
+                                   Executor executor) {
+        return new Execution(graph, context, registry, callback, parameters, executor);
+    }
+
+    // ==================== 访问器 ====================
+
+    public WorkflowGraph graph() {
+        return graph;
+    }
+
+    public WorkflowContext context() {
+        return context;
+    }
+
+    public Map<String, Object> parameters() {
+        return parameters;
+    }
+
+    public Signal signal() {
+        return signal;
+    }
+
+    /**
+     * 首个未被捕获的节点异常；无异常时为 null。
+     */
+    public Throwable error() {
+        synchronized (lock) {
+            return error;
+        }
+    }
+
+    /**
+     * 已实例化的节点，按派发顺序。
+     */
+    public List<WorkflowNode> executedNodes() {
+        synchronized (lock) {
+            return List.copyOf(nodes.values());
+        }
+    }
+
+    // ==================== 启动与派发 ====================
+
+    /**
+     * 从指定节点启动执行。
+     */
+    public void run(String startNodeId) {
+        LfNode start = graph.node(startNodeId);
+        if (start == null) {
+            throw new IllegalArgumentException("开始节点不存在: " + startNodeId);
+        }
+        List<WorkflowNode> instances;
+        synchronized (lock) {
+            instances = instantiate(List.of(start));
+        }
+        instances.forEach(this::runAsync);
+    }
+
+    /**
+     * 派发后继节点。取消信号下不再派发。
+     *
+     * <p>实例化失败（如节点类型未注册）不能吞掉：调用方此刻已处于节点收口流程中，
+     * 异常若向上抛会被已完成的节点吞没，执行将永不收敛。这里转为记录错误并尝试收敛。</p>
+     */
+    public void nextNodes(List<LfNode> candidates) {
+        if (signal == Signal.CANCELLED || candidates == null || candidates.isEmpty()) {
+            return;
+        }
+        List<WorkflowNode> instances;
+        try {
+            synchronized (lock) {
+                instances = instantiate(candidates);
+            }
+        } catch (RuntimeException e) {
+            assertionEnd(e);
+            return;
+        }
+        instances.forEach(this::runAsync);
+    }
+
+    /**
+     * 过滤可执行节点并实例化。调用方必须已持有锁。
+     */
+    private List<WorkflowNode> instantiate(List<LfNode> candidates) {
+        List<WorkflowNode> instances = new ArrayList<>(candidates.size());
+        for (LfNode candidate : candidates) {
+            if (WorkflowGraph.isDisabled(candidate) || !isExecutable(candidate)) {
+                continue;
+            }
+            WorkflowNode node = registry.create(candidate, new NodeScope(this, candidate.getId()));
+            nodes.put(node.id(), node);
+            context.markStarted(node.id());
+            instances.add(node);
+        }
+        return instances;
+    }
+
+    /**
+     * AND 汇聚节点需等所有直接上游都结束（含上一轮已结束的），且本轮只派发一次。
+     */
+    private boolean isExecutable(LfNode candidate) {
+        if (!WorkflowGraph.isAndJoin(candidate)) {
+            return true;
+        }
+        if (nodes.containsKey(candidate.getId())) {
+            return false;
+        }
+        return graph.upstreamNodeIds(candidate.getId()).stream().allMatch(context::isFinished);
+    }
+
+    private void runAsync(WorkflowNode node) {
+        executor.execute(node::run);
+    }
+
+    // ==================== 结束登记与收敛 ====================
+
+    /**
+     * 节点执行结束（表单等待提交不算结束）。
+     */
+    public void markNodeFinished(String nodeId, NodeStatus status) {
+        context.markFinished(nodeId, status.name());
+    }
+
+    /**
+     * 尝试收敛：无在途节点时结束执行。
+     */
+    public void assertionEnd(Throwable error) {
+        synchronized (lock) {
+            if (error != null && this.error == null) {
+                this.error = error;
+            }
+            if (done || hasActiveNode()) {
+                return;
+            }
+            done = true;
+        }
+        end(this.error);
+    }
+
+    private boolean hasActiveNode() {
+        for (WorkflowNode node : nodes.values()) {
+            if (node.isActive()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void end(Throwable error) {
+        if (ownsExecutor && executor instanceof ExecutorService service) {
+            // 只能 shutdown 不能 close：close 会等待所有任务结束，而本方法就跑在节点任务里，会自锁
+            service.shutdown();
+        }
+        try {
+            callback.onComplete(this, error);
+        } finally {
+            // 回调先于 future 完成：await() 返回即意味着调用方已收到结束事件
+            completion.complete(null);
+        }
+    }
+
+    /**
+     * 等待执行收敛。超时后取消全部在途节点，避免调用方永久阻塞。
+     */
+    public void await(long timeout, TimeUnit unit) {
+        try {
+            completion.get(timeout, unit);
+        } catch (TimeoutException e) {
+            log.warn("工作流执行超时（{} {}），取消全部在途节点", timeout, unit);
+            cancel();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            cancel();
+        } catch (ExecutionException e) {
+            log.error("工作流执行异常结束", e.getCause());
+            cancel();
+        }
+    }
+
+    // ==================== 信号与取消 ====================
+
+    /**
+     * 写入控制流信号，只作用于本执行层。
+     */
+    public void signal(Signal newSignal) {
+        this.signal = newSignal;
+        if (newSignal == Signal.CANCELLED) {
+            cancelNodes();
+        }
+    }
+
+    /**
+     * 取消整个执行，向下传播到所有在途节点。
+     */
+    public void cancel() {
+        synchronized (lock) {
+            if (signal == Signal.CANCELLED) {
+                return;
+            }
+            signal = Signal.CANCELLED;
+        }
+        cancelNodes();
+    }
+
+    private void cancelNodes() {
+        List<WorkflowNode> snapshot;
+        synchronized (lock) {
+            snapshot = List.copyOf(nodes.values());
+        }
+        snapshot.forEach(WorkflowNode::cancel);
+    }
+
+    // ==================== 输出 ====================
+
+    /**
+     * 输出一个内容块。
+     */
+    public void write(Content content) {
+        callback.onNext(this, content);
+    }
+
+    /**
+     * 所有已执行节点的运行详情，按派发顺序编号。
+     */
+    public List<Map<String, Object>> details() {
+        List<WorkflowNode> snapshot = executedNodes();
+        List<Map<String, Object>> result = new ArrayList<>(snapshot.size());
+        for (int index = 0; index < snapshot.size(); index++) {
+            result.add(snapshot.get(index).getDetail(index));
+        }
+        return result;
+    }
+
+    /**
+     * 汇总本执行已运行节点的 token 用量：{@code [promptTokens, completionTokens]}。
+     */
+    public int[] usage() {
+        int prompt = 0;
+        int completion = 0;
+        for (WorkflowNode node : executedNodes()) {
+            int[] usage = node.usage();
+            prompt += usage[0];
+            completion += usage[1];
+        }
+        return new int[]{prompt, completion};
+    }
+}

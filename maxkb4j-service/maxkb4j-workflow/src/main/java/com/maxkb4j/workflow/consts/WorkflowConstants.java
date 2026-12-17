@@ -59,6 +59,9 @@ public interface WorkflowConstants {
         String IS_INTERRUPT_EXEC = "is_interrupt_exec";
         String ENABLE_EXCEPTION = "enableException";
         String EXCEPTION = "exception";
+        /** 节点/连线上的 AND 汇聚标记与禁用标记。 */
+        String CONDITION = "condition";
+        String DISABLED = "disabled";
     }
 
     /**

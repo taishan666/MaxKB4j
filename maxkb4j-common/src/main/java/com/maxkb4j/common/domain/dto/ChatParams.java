@@ -2,7 +2,8 @@ package com.maxkb4j.common.domain.dto;
 
 import com.maxkb4j.common.domain.vo.ChildNode;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,7 +28,8 @@ import java.util.Map;
 public class ChatParams {
 
     @Schema(description = "用户问题")
-    @NotBlank(message = "用户问题不能为空")
+    @NotNull(message = "用户问题不能为空")
+    @Valid
     private InputMessage message;
     @Schema(description = "对话id")
     private String chatId;

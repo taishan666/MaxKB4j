@@ -11,9 +11,6 @@ import com.maxkb4j.application.entity.ApplicationChatRecordEntity;
 import com.maxkb4j.application.mapper.ApplicationChatMapper;
 import com.maxkb4j.application.mapper.ApplicationChatRecordMapper;
 import com.maxkb4j.application.vo.ApplicationChatRecordVO;
-import com.maxkb4j.common.cache.CaffeineChatInfoStore;
-import com.maxkb4j.common.cache.ChatInfoStore;
-import com.maxkb4j.common.domain.dto.ChatInfo;
 import com.maxkb4j.knowledge.dto.ParagraphDTO;
 import com.maxkb4j.knowledge.service.IDocumentService;
 import com.maxkb4j.knowledge.service.IParagraphService;
@@ -55,7 +52,6 @@ class ApplicationChatRecordServiceImplSecurityTest {
     @Mock
     private IResourceMappingService resourceMappingService;
 
-    private ChatInfoStore chatInfoStore;
     private ApplicationChatRecordServiceImpl recordService;
 
     @BeforeAll
@@ -72,11 +68,11 @@ class ApplicationChatRecordServiceImplSecurityTest {
 
     @BeforeEach
     void setUp() {
-        chatInfoStore = new CaffeineChatInfoStore();
         recordService = new ApplicationChatRecordServiceImpl(
-                paragraphService, chatMapper, documentService, resourceMappingService, chatInfoStore);
+                paragraphService, chatMapper, documentService, resourceMappingService);
         ReflectionTestUtils.setField(recordService, "baseMapper", recordMapper);
     }
+
 
     // ============ getChatRecordInfo DB fallback 包含 chatId ============
 
@@ -103,17 +99,6 @@ class ApplicationChatRecordServiceImplSecurityTest {
         assertNull(recordService.getChatRecordInfo("app-other", CHAT_ID, RECORD_ID));
 
         verify(recordMapper, never()).selectOne(any(LambdaQueryWrapper.class));
-    }
-
-    @Test
-    void getChatRecordInfo_cachedForeignChat_rejectsWithoutQueryingRecords() {
-        ChatInfo foreignChat = new ChatInfo(CHAT_ID, "app-other", "user-1");
-        chatInfoStore.put(CHAT_ID, foreignChat);
-
-        assertNull(recordService.getChatRecordInfo(APP_ID, CHAT_ID, RECORD_ID));
-
-        verify(recordMapper, never()).selectOne(any(LambdaQueryWrapper.class));
-        verify(chatMapper, never()).selectCount(any(LambdaQueryWrapper.class));
     }
 
     // ============ listVOByIds 包含 chatId ============

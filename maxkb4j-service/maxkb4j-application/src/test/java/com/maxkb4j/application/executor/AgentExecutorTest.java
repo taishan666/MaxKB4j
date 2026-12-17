@@ -4,6 +4,7 @@ import com.maxkb4j.application.dto.ChatResponse;
 import com.maxkb4j.application.service.IApplicationChatService;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
+import com.maxkb4j.common.domain.dto.InputMessage;
 import com.maxkb4j.common.domain.vo.Answer;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
@@ -71,7 +72,6 @@ class AgentExecutorTest {
         assertEquals("ok", answer);
         // 会话初始化必须先于对话调用
         InOrder inOrder = inOrder(chatService);
-        inOrder.verify(chatService).getOrCreateChatInfo(AGENT_CHAT_ID, APP_ID, AGENT_USER_ID);
         inOrder.verify(chatService).chatMessage(any(ChatParams.class), any(ChatState.class), isNull());
     }
 
@@ -88,7 +88,9 @@ class AgentExecutorTest {
         ChatParams params = paramsCaptor.getValue();
         // chatId 编入子应用 appId：同一父会话调用多个子应用时互不冲突
         assertEquals(AGENT_CHAT_ID, params.getChatId());
-        assertEquals("hi", params.getMessage());
+        InputMessage message = params.getMessage();
+        assertEquals("hi", message.getContent());
+        assertEquals("QUESTION", message.getType());
         assertFalse(params.getStream());
         assertFalse(params.getReChat());
         ChatState state = stateCaptor.getValue();
@@ -97,6 +99,5 @@ class AgentExecutorTest {
         assertEquals(AGENT_USER_ID, state.getChatUserId());
         assertEquals(ChatUserType.ANONYMOUS_USER, state.getChatUserType());
         assertEquals(ChatSource.ONLINE, state.getSource());
-        assertFalse(state.getDebug());
     }
 }

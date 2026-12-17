@@ -2,29 +2,24 @@ package com.maxkb4j.workflow.model;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.domain.vo.Answer;
-import com.maxkb4j.common.domain.vo.ChatMessageVO;
 
 import java.util.List;
 
 /**
- * 工作流输出管理器接口（契约层）。
- * <p>
- * 定义响应式输出、答案列表、运行时详情等输出行为，供 {@link IWorkflow} 门面返回。
- * 具体实现位于 workflow 实现模块。
+ * 工作流输出（契约层）。
+ *
+ * <p>内容块的实时推送由引擎内部回调完成，不经由本接口；
+ * 本接口只提供执行结束后的结果汇总。</p>
  */
 public interface IWorkflowOutputManager {
-    /**
-     * 发送消息到响应式 Sink（知识库工作流不输出）。
-     */
-    void emit(ChatMessageVO message);
 
     /**
-     * 获取工作流运行后所有节点回答。
+     * 工作流运行后所有节点的回答。
      */
     List<Answer> getAnswers(String chatRecordId);
 
     /**
-     * 获取工作流运行后节点运行时详情 JSON。
+     * 工作流运行后各节点的运行时详情，以运行时节点 id 为键。
      */
     JSONObject runtimeDetails();
 }

@@ -1,0 +1,230 @@
+package com.maxkb4j.workflow.nodes.impl;
+
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.maxkb4j.workflow.context.NodeScope;
+import com.maxkb4j.workflow.context.WorkflowContext;
+import com.maxkb4j.workflow.enums.NodeStatus;
+import com.maxkb4j.workflow.execution.Execution;
+import com.maxkb4j.workflow.execution.ExecutionCallback;
+import com.maxkb4j.workflow.graph.WorkflowGraph;
+import com.maxkb4j.workflow.logic.LogicFlow;
+import com.maxkb4j.workflow.logic.LfNode;
+import com.maxkb4j.workflow.message.Content;
+import com.maxkb4j.workflow.message.Position;
+import com.maxkb4j.workflow.nodes.WorkflowNode;
+import com.maxkb4j.workflow.registry.NodeRegistry;
+import com.maxkb4j.workflow.signal.Signal;
+import lombok.Data;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * 循环节点：把循环体当作<b>独立的子执行</b>逐轮运行。
+ *
+ * <p>每轮新建一个 {@link Execution}，其上下文以父上下文为父层、只拥有循环体内的节点。
+ * 由此得到三个性质：</p>
+ * <ul>
+ *   <li>循环体内的 BREAK/CONTINUE/FORM 只写进子执行的信号域，不会污染父工作流；</li>
+ *   <li>循环变量写入 {@code loop} 作用域时自动落到父层，各轮共享；</li>
+ *   <li>循环体节点变量不会泄漏到父工作流。</li>
+ * </ul>
+ *
+ * <p>完成时机由各轮子执行驱动，因此覆写 {@link #doRun()} 而不是在 {@code execute()} 里收口。</p>
+ */
+public class LoopNode extends WorkflowNode {
+
+    /** 无限循环的轮数上限，防止配置错误导致无限执行。 */
+    private static final int MAX_LOOP_COUNT = 1000;
+    /** 数组遍历模式。 */
+    private static final String LOOP_TYPE_ARRAY = "ARRAY";
+    /** 无限循环模式。 */
+    private static final String LOOP_TYPE_INFINITE = "LOOP";
+    /** 循环体起始节点 id。 */
+    private static final String LOOP_START_NODE_ID = "loop-start-node";
+    /** 单轮子执行的超时时间。 */
+    private static final long ITERATION_TIMEOUT_MINUTES = 30;
+
+    private final NodeRegistry registry;
+
+    public LoopNode(LfNode definition, NodeScope scope, NodeRegistry registry) {
+        super(definition, scope);
+        this.registry = registry;
+    }
+
+    @Override
+    protected void doRun() {
+        emitProgress();
+        Params params = scope().params(Params.class);
+        List<Object> items = resolveItems(params);
+
+        List<List<Map<String, Object>>> iterationDetails = new ArrayList<>();
+        int index = 0;
+        Object item = null;
+
+        for (; index < items.size(); index++) {
+            item = items.get(index);
+            if (isCancelled()) {
+                complete(NodeStatus.CANCELLED, null, null, null);
+                return;
+            }
+
+            Iteration outcome = runIteration(params.getLoopBody(), index, item);
+            iterationDetails.add(outcome.details());
+
+            if (outcome.signal() == Signal.CANCELLED || isCancelled()) {
+                complete(NodeStatus.CANCELLED, null, null, null);
+                return;
+            }
+            if (outcome.signal() == Signal.BREAK) {
+                break;
+            }
+            if (outcome.signal() == Signal.FORM) {
+                // 循环体命中表单：向上传播暂停，等用户提交后按 position 恢复到本轮
+                writeLoopState(index, item, outcome.contextSnapshot(), iterationDetails);
+                complete(NodeStatus.SUCCESS, null, null, Signal.FORM);
+                return;
+            }
+            if (outcome.error() != null) {
+                scope().write("error_message", String.valueOf(outcome.error().getMessage()));
+                complete(NodeStatus.ERROR, null, outcome.error(), null);
+                return;
+            }
+            // CONTINUE 与正常结束都进入下一轮
+        }
+
+        writeLoopState(Math.min(index, Math.max(items.size() - 1, 0)), item, null, iterationDetails);
+        complete(NodeStatus.SUCCESS, null, null, null);
+    }
+
+    /**
+     * 循环节点覆写了 {@link #doRun()}，完成时机由各轮子执行驱动，不会走到这里。
+     */
+    @Override
+    protected void execute() {
+        // 由 doRun() 接管
+    }
+
+    /**
+     * 运行一轮循环体。
+     */
+    private Iteration runIteration(JSONObject loopBody, int index, Object item) {
+        WorkflowGraph bodyGraph = WorkflowGraph.of(LogicFlow.newInstance(loopBody));
+        WorkflowContext bodyContext = new WorkflowContext(bodyGraph.nodeIds(), scope().context());
+
+        Map<String, Object> parameters = new LinkedHashMap<>(scope().parameters());
+        parameters.put("index", index);
+        parameters.put("item", item);
+
+        List<Map<String, Object>> details = new ArrayList<>();
+        Throwable[] error = new Throwable[1];
+        Execution body = Execution.create(bodyGraph, bodyContext, registry, new ExecutionCallback() {
+            @Override
+            public void onNext(Execution execution, Content content) {
+                // 把子块的位置包一层，前端据此定位到「循环节点 → 第几轮 → 哪个节点」
+                content.position(new Position(id(), index, content.position()));
+                emit(content);
+            }
+
+            @Override
+            public void onComplete(Execution execution, Throwable cause) {
+                error[0] = cause;
+            }
+        }, parameters);
+
+        body.run(startNodeId(bodyGraph));
+        body.await(ITERATION_TIMEOUT_MINUTES, TimeUnit.MINUTES);
+
+        details.addAll(body.details());
+        return new Iteration(body.signal(), error[0], details, bodyContext.snapshot());
+    }
+
+    private String startNodeId(WorkflowGraph bodyGraph) {
+        return bodyGraph.contains(LOOP_START_NODE_ID) ? LOOP_START_NODE_ID : "start-node";
+    }
+
+    /**
+     * 按循环类型解析本轮要遍历的元素。
+     */
+    private List<Object> resolveItems(Params params) {
+        if (LOOP_TYPE_ARRAY.equals(params.getLoopType())) {
+            Object value = scope().resolve(params.getArray());
+            return toList(value);
+        }
+        int count = LOOP_TYPE_INFINITE.equals(params.getLoopType())
+                ? MAX_LOOP_COUNT
+                : clamp(params.getNumber());
+        List<Object> indices = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            indices.add(i);
+        }
+        return indices;
+    }
+
+    private int clamp(Integer number) {
+        if (number == null) {
+            return 0;
+        }
+        return Math.min(Math.max(number, 0), MAX_LOOP_COUNT);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Object> toList(Object value) {
+        if (value == null || "".equals(value)) {
+            return List.of();
+        }
+        if (value instanceof List<?> list) {
+            return (List<Object>) list;
+        }
+        if (value instanceof String text) {
+            String trimmed = text.trim();
+            if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+                return JSON.parseArray(trimmed, Object.class);
+            }
+            return List.of(text);
+        }
+        return List.of(value);
+    }
+
+    /**
+     * 把循环状态写进上下文与详情：下游用 {@code [循环节点id, 字段]} 引用。
+     */
+    private void writeLoopState(int index, Object item, Map<String, Object> lastContext,
+                                List<List<Map<String, Object>>> iterationDetails) {
+        scope().write("index", index);
+        scope().write("item", item);
+        // 循环变量在循环体内写入父层的 loop 作用域，这里再镜像到本节点作用域，
+        // 使循环结束后的下游也能用 [循环节点id, 变量名] 引用
+        scope().writeAll(scope().context().scope(WorkflowContext.LOOP));
+        if (lastContext != null) {
+            scope().write("last_context", lastContext);
+        }
+
+        detail().put("children", iterationDetails);
+        detail().put("current_index", index);
+        detail().put("current_item", item);
+    }
+
+    /**
+     * 一轮循环体的结果。
+     */
+    private record Iteration(Signal signal, Throwable error,
+                             List<Map<String, Object>> details,
+                             Map<String, Object> contextSnapshot) {
+    }
+
+    /**
+     * 循环节点参数。
+     */
+    @Data
+    public static class Params {
+        private String loopType;
+        private List<String> array;
+        private Integer number;
+        private JSONObject loopBody;
+    }
+}

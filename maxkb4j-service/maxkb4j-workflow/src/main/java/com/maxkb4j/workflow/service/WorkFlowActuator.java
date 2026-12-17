@@ -1,33 +1,68 @@
 package com.maxkb4j.workflow.service;
 
+import com.maxkb4j.workflow.enums.ActionStatus;
+import com.maxkb4j.workflow.enums.WorkflowMode;
+import com.maxkb4j.workflow.execution.Execution;
 import com.maxkb4j.workflow.model.IWorkflow;
-import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 /**
- * Workflow actuator that delegates execution to appropriate handlers.
- * Uses strategy pattern to select the correct handler based on workflow type.
+ * 工作流执行入口：启动执行并等待收敛。
+ *
+ * <p>知识库工作流额外把状态变更回调给知识库动作服务，由其持久化动作状态。</p>
  */
-@RequiredArgsConstructor
+@Slf4j
 @Component
 public class WorkFlowActuator implements IWorkFlowActuator {
 
-    private final List<IWorkflowHandler> handlers;
+    /** 整条工作流的收敛超时。 */
+    private static final long TIMEOUT_MINUTES = 30;
+
+    private final Optional<KnowledgeWorkflowStateListener> stateListener;
+
+    public WorkFlowActuator(Optional<KnowledgeWorkflowStateListener> stateListener) {
+        this.stateListener = stateListener;
+    }
 
     @Override
     public void execute(IWorkflow workflow) {
-        handlers.stream()
-                .filter(handler -> handler.canHandle(workflow))
-                .findFirst()
-                .ifPresentOrElse(
-                        handler -> handler.execute(workflow),
-                        () -> {
-                            throw new IllegalStateException(
-                                    "No handler found for workflow type: " + workflow.getClass().getSimpleName());
-                        }
-                );
+        if (!(workflow instanceof KernelWorkflow kernel)) {
+            throw new IllegalArgumentException("不支持的工作流实现: " + workflow.getClass().getName());
+        }
+        boolean isKnowledge = kernel.getWorkflowMode() == WorkflowMode.KNOWLEDGE;
+        if (isKnowledge) {
+            notifyState(kernel, ActionStatus.STARTED);
+        }
+
+        Execution execution = kernel.execution();
+        if (kernel.startNodeIds().isEmpty()) {
+            // 没有可执行节点时直接收敛，避免调用方无限等待
+            execution.assertionEnd(null);
+        } else {
+            for (String startNodeId : kernel.startNodeIds()) {
+                execution.run(startNodeId);
+            }
+        }
+        execution.await(TIMEOUT_MINUTES, TimeUnit.MINUTES);
+
+        if (isKnowledge) {
+            notifyState(kernel, execution.error() == null ? ActionStatus.SUCCESS : ActionStatus.FAILURE);
+        }
+        if (execution.error() != null) {
+            log.error("工作流执行失败: mode={}", kernel.getWorkflowMode(), execution.error());
+        }
     }
 
+    private void notifyState(KernelWorkflow workflow, ActionStatus status) {
+        Object actionId = workflow.execution().parameters().get("action_id");
+        if (actionId == null) {
+            return;
+        }
+        stateListener.ifPresent(listener ->
+                listener.onStateChange(actionId.toString(), workflow.output().runtimeDetails(), status.name()));
+    }
 }

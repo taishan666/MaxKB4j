@@ -24,6 +24,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -58,7 +59,7 @@ class TriggerTaskExecutorTest {
     void applicationTaskCarriesStableTriggerUserId() {
         EventTriggerTaskEntity task = applicationTask();
         when(taskService.list(any(Wrapper.class))).thenReturn(List.of(task));
-        when(applicationChatService.chatOpen("app-1", false)).thenReturn("chat-1");
+        when(applicationChatService.chatOpen(eq("app-1"), eq(false), anyString())).thenReturn("chat-1");
         when(applicationChatService.chatMessage(any(ChatParams.class), any(ChatState.class), any()))
                 .thenReturn(new ChatResponse(
                         List.of(Answer.builder().content("done").build()), new JSONObject()));
@@ -66,11 +67,11 @@ class TriggerTaskExecutorTest {
         executor.execute("trigger-1", new JSONObject());
 
         ArgumentCaptor<ChatState> captor = ArgumentCaptor.forClass(ChatState.class);
-        verify(applicationChatService).chatOpen(eq("app-1"), eq(false));
+        verify(applicationChatService).chatOpen(eq("app-1"), eq(false), anyString());
         verify(applicationChatService).chatMessage(any(ChatParams.class), captor.capture(), any());
         assertEquals("app-1", captor.getValue().getAppId());
         assertEquals("trigger-1", captor.getValue().getChatUserId());
-        assertEquals(ChatUserType.TRIGGER_USER, captor.getValue().getChatUserType());
+        assertEquals(ChatUserType.SYSTEM_USER, captor.getValue().getChatUserType());
         assertEquals(ChatSource.TRIGGER, captor.getValue().getSource());
     }
 
@@ -82,7 +83,7 @@ class TriggerTaskExecutorTest {
     void applicationTaskWithEmptyAnswersIsRecordedAsFailure() {
         EventTriggerTaskEntity task = applicationTask();
         when(taskService.list(any(Wrapper.class))).thenReturn(List.of(task));
-        when(applicationChatService.chatOpen("app-1", false)).thenReturn("chat-1");
+        when(applicationChatService.chatOpen(eq("app-1"), eq(false), anyString())).thenReturn("chat-1");
         when(applicationChatService.chatMessage(any(ChatParams.class), any(ChatState.class), any()))
                 .thenAnswer(invocation -> {
                     ResultCallback<ChatMessageVO> callback = invocation.getArgument(2);

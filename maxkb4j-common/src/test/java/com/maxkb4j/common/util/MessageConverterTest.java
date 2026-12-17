@@ -5,6 +5,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.domain.vo.ChildNode;
+import com.maxkb4j.common.domain.vo.MessageContent;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.ImageContent;
@@ -144,25 +145,28 @@ class MessageConverterTest {
     }
 
     @Test
-    void toChatMessageVO_populatesFieldsWithChildNode() {
+    void toChatMessageVO_populatesSegmentedContentWithChildNode() {
         ChildNode child = new ChildNode("rec-child", "rt-child");
         ChatMessageVO vo = MessageConverter.toChatMessageVO(
-                "chat-1", "rec-1", "node-1", "nodeName-1", "content", "reasoning",
-                List.of("up-1"), "rt-1", "rt-real", "ai-chat", "many_view", child, true, false);
+                "msg-1", "chat-1", "rec-1", "node-1", "nodeName-1",
+                "TEXT", "content", child, "SUCCESS");
+
         assertThat(vo.getChatId()).isEqualTo("chat-1");
         assertThat(vo.getChatRecordId()).isEqualTo("rec-1");
-        assertThat(vo.getNodeId()).isEqualTo("node-1");
-        assertThat(vo.getNodeName()).isEqualTo("nodeName-1");
-        assertThat(vo.getContent()).isEqualTo("content");
-        assertThat(vo.getReasoningContent()).isEqualTo("reasoning");
-        assertThat(vo.getUpNodeIdList()).containsExactly("up-1");
-        assertThat(vo.getRuntimeNodeId()).isEqualTo("rt-1");
-        assertThat(vo.getRealNodeId()).isEqualTo("rt-real");
-        assertThat(vo.getNodeType()).isEqualTo("ai-chat");
-        assertThat(vo.getViewType()).isEqualTo("many_view");
-        assertThat(vo.getChildNode()).isSameAs(child);
-        assertThat(vo.getNodeIsEnd()).isTrue();
-        assertThat(vo.getIsEnd()).isFalse();
+        assertThat(vo.getContent()).hasSize(1);
+
+        MessageContent segment = vo.getContent().getFirst();
+        assertThat(segment.getId()).isEqualTo("msg-1");
+        assertThat(segment.getType()).isEqualTo("TEXT");
+        assertThat(segment.getStatus()).isEqualTo("SUCCESS");
+        assertThat(segment.getContent()).isEqualTo("content");
+        assertThat(segment.getChatId()).isEqualTo("chat-1");
+        assertThat(segment.getChatRecordId()).isEqualTo("rec-1");
+        assertThat(segment.getNodeInfo().getId()).isEqualTo("node-1");
+        assertThat(segment.getNodeInfo().getName()).isEqualTo("nodeName-1");
+        assertThat(segment.getNodeInfo().getStatus()).isEqualTo("SUCCESS");
+        assertThat(segment.getPosition().getId()).isEqualTo("node-1");
+        assertThat(segment.getPosition().getChildren()).isSameAs(child);
     }
 
     private ChatRecordDTO record(String problem, String answer) {

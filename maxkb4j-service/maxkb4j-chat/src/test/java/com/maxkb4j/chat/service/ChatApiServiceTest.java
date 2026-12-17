@@ -151,7 +151,7 @@ class ChatApiServiceTest {
      */
     @Test
     void mcpToolsCallUsesStableApiKeyUserId() {
-        when(chatService.chatOpen("app-1", false)).thenReturn("chat-1");
+        when(chatService.chatOpen("app-1", false, "123456789")).thenReturn("chat-1");
         when(chatService.chatMessage(any(ChatParams.class), any(ChatState.class), any()))
                 .thenReturn(new ChatResponse(
                         List.of(Answer.builder().content("ok").build()), new JSONObject()));
