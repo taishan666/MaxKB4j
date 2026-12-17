@@ -146,6 +146,9 @@ public final class Execution {
 
     /**
      * 从指定节点启动执行。
+     *
+     * <p>起始节点是显式指定的（首次执行或断点续跑），因此不套用 AND 汇聚门禁——
+     * 续跑时上游并未在本轮执行过，按汇聚规则会被拦住，导致没有任何节点运行。</p>
      */
     public void run(String startNodeId) {
         LfNode start = graph.node(startNodeId);
@@ -154,7 +157,12 @@ public final class Execution {
         }
         List<WorkflowNode> instances;
         synchronized (lock) {
-            instances = instantiate(List.of(start));
+            instances = instantiate(List.of(start), true);
+        }
+        if (instances.isEmpty()) {
+            // 没有节点被派发时不会有人调用 assertionEnd，必须在此主动收敛，避免 await 等到超时
+            assertionEnd(null);
+            return;
         }
         instances.forEach(this::runAsync);
     }
@@ -172,7 +180,7 @@ public final class Execution {
         List<WorkflowNode> instances;
         try {
             synchronized (lock) {
-                instances = instantiate(candidates);
+                instances = instantiate(candidates, false);
             }
         } catch (RuntimeException e) {
             assertionEnd(e);
@@ -183,11 +191,13 @@ public final class Execution {
 
     /**
      * 过滤可执行节点并实例化。调用方必须已持有锁。
+     *
+     * @param explicit 是否为显式指定的起始节点；显式节点跳过 AND 汇聚门禁
      */
-    private List<WorkflowNode> instantiate(List<LfNode> candidates) {
+    private List<WorkflowNode> instantiate(List<LfNode> candidates, boolean explicit) {
         List<WorkflowNode> instances = new ArrayList<>(candidates.size());
         for (LfNode candidate : candidates) {
-            if (WorkflowGraph.isDisabled(candidate) || !isExecutable(candidate)) {
+            if (WorkflowGraph.isDisabled(candidate) || (!explicit && !isExecutable(candidate))) {
                 continue;
             }
             WorkflowNode node = registry.create(candidate, new NodeScope(this, candidate.getId()));

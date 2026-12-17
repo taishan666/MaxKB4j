@@ -42,4 +42,9 @@ public final class KernelOutputManager implements IWorkflowOutputManager {
         }
         return details;
     }
+
+    @Override
+    public Map<String, Object> contextSnapshot() {
+        return execution.context().snapshot();
+    }
 }

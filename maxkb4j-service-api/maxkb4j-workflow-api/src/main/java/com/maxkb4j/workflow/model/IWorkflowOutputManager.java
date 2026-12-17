@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.domain.vo.Answer;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 工作流输出（契约层）。
@@ -22,4 +23,12 @@ public interface IWorkflowOutputManager {
      * 工作流运行后各节点的运行时详情，以运行时节点 id 为键。
      */
     JSONObject runtimeDetails();
+
+    /**
+     * 变量上下文快照，含已结束节点表。
+     *
+     * <p>表单暂停时调用方据此持久化，续跑时再传回引擎恢复，
+     * 使上游节点的输出变量与汇聚状态得以延续。</p>
+     */
+    Map<String, Object> contextSnapshot();
 }

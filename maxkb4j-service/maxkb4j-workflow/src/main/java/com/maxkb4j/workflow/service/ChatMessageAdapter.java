@@ -1,7 +1,6 @@
 package com.maxkb4j.workflow.service;
 
 import com.maxkb4j.common.domain.vo.*;
-import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.message.Content;
 import com.maxkb4j.workflow.message.Position;
 
@@ -28,12 +27,10 @@ public final class ChatMessageAdapter {
         com.maxkb4j.workflow.message.NodeInfo info = content.nodeInfo();
         Position position = content.position();
         String nodeId = position != null ? position.id() : (info == null ? null : info.id());
-        String status = status(content.status());
-
         MessageContent segment = MessageContent.builder()
                 .id(content.id())
                 .type(content.type().name())
-                .status(status)
+                .status(content.status().name())
                 .content(string(fields, "content"))
                 .name(string(fields, "name"))
                 .arguments(string(fields, "arguments"))
@@ -42,7 +39,7 @@ public final class ChatMessageAdapter {
                 .nodeInfo(info == null ? null : NodeInfo.builder()
                         .id(info.id())
                         .name(info.name())
-                        .status(status)
+                        .status(content.status().name())
                         .build())
                 .position(ContentPosition.builder()
                         .id(nodeId)
@@ -88,7 +85,6 @@ public final class ChatMessageAdapter {
         return value instanceof Map<?, ?> source ? new LinkedHashMap<>((Map<String, Object>) source) : null;
     }
 
-    @SuppressWarnings("unchecked")
     private static List<Map<String, Object>> mapList(Object value) {
         if (!(value instanceof List<?> source)) {
             return null;
@@ -103,15 +99,4 @@ public final class ChatMessageAdapter {
         return result;
     }
 
-    private static String status(NodeStatus status) {
-        if (status == null) {
-            return "RUNNING";
-        }
-        return switch (status) {
-            case SUCCESS -> "SUCCESS";
-            case ERROR -> "FAILURE";
-            case CANCELLED -> "CANCELLED";
-            default -> "RUNNING";
-        };
-    }
 }

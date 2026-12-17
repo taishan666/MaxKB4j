@@ -110,6 +110,20 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
         return getChatRecordFromDb(chatId, chatRecordId);
     }
 
+    @Override
+    public JSONObject getWorkflowContext(String chatId, String chatRecordId) {
+        if (chatId == null || chatId.isBlank() || chatRecordId == null || chatRecordId.isBlank()) {
+            return null;
+        }
+        // 只取快照列，避免把整行大文本字段读进内存
+        ApplicationChatRecordEntity entity = baseMapper.selectOne(
+                Wrappers.<ApplicationChatRecordEntity>lambdaQuery()
+                        .select(ApplicationChatRecordEntity::getWorkflowContext)
+                        .eq(ApplicationChatRecordEntity::getId, chatRecordId)
+                        .eq(ApplicationChatRecordEntity::getChatId, chatId));
+        return entity == null ? null : entity.getWorkflowContext();
+    }
+
     private ChatRecordDTO getChatRecordFromDb(String chatId, String chatRecordId) {
         ApplicationChatRecordEntity chatRecordEntity = baseMapper.selectOne(
                 Wrappers.<ApplicationChatRecordEntity>lambdaQuery()

@@ -39,5 +39,10 @@ public class ApplicationChatRecordEntity extends BaseEntity {
     private JSONArray answerTextList;
     @TableField(typeHandler = JSONBTypeHandler.class)
     private JSONArray messages;
+    /**
+     * 工作流变量上下文快照：表单暂停时写入，续跑时读回交给引擎恢复。
+     */
+    @TableField(typeHandler = JSONBTypeHandler.class)
+    private JSONObject workflowContext;
 
 }

@@ -56,7 +56,7 @@ public abstract class WorkflowNode {
     private final Map<String, Object> data = new LinkedHashMap<>();
     private final AtomicBoolean completed = new AtomicBoolean(false);
 
-    private volatile NodeStatus status = NodeStatus.READY;
+    private volatile NodeStatus status = NodeStatus.BEFORE_RUNNING;
     private volatile boolean cancelled;
     private volatile String errMessage = "";
     private long startTime;
@@ -90,14 +90,6 @@ public abstract class WorkflowNode {
 
     // ==================== 运行状态 ====================
 
-    public NodeStatus status() {
-        return status;
-    }
-
-    protected void status(NodeStatus status) {
-        this.status = status;
-    }
-
     /**
      * 节点是否仍在执行中（尚未收口）。执行引擎据此判定是否还有在途节点。
      */
@@ -126,13 +118,13 @@ public abstract class WorkflowNode {
      */
     public final void run() {
         startTime = System.currentTimeMillis();
-        status = NodeStatus.STARTED;
+        status = NodeStatus.BEFORE_RUNNING;
         try {
             doRun();
         } catch (CancelledException e) {
             complete(NodeStatus.CANCELLED, null, null, null);
         } catch (Exception e) {
-            complete(NodeStatus.ERROR, null, e, null);
+            complete(NodeStatus.FAIL, null, e, null);
         }
     }
 
@@ -166,7 +158,7 @@ public abstract class WorkflowNode {
         this.status = status;
         Throwable reportable = error;
 
-        if (status == NodeStatus.ERROR) {
+        if (status == NodeStatus.FAIL) {
             errMessage = error == null ? "" : errorMessage(error);
             scope.write(EXCEPTION_MESSAGE_KEY, errMessage);
             if (WorkflowGraph.isExceptionEnabled(definition)) {
@@ -266,7 +258,7 @@ public abstract class WorkflowNode {
      */
     public void cancel() {
         cancelled = true;
-        if (status == NodeStatus.READY || status == NodeStatus.STARTED) {
+        if (status == NodeStatus.BEFORE_RUNNING || status == NodeStatus.RUNNING) {
             status = NodeStatus.CANCELLED;
         }
     }
@@ -295,7 +287,7 @@ public abstract class WorkflowNode {
     }
 
     protected final void emitProgress() {
-        scope.emit(new ProgressContent(id(), NodeStatus.READY, nodeInfo(), Position.of(id())));
+        scope.emit(new ProgressContent(id(), NodeStatus.BEFORE_RUNNING, nodeInfo(), Position.of(id())));
     }
 
     protected final void emit(Content content) {
@@ -319,7 +311,7 @@ public abstract class WorkflowNode {
         result.put(RuntimeDetailField.NODE_ID, id());
         result.put(RuntimeDetailField.NAME, nodeName() == null ? type() : nodeName());
         result.put(RuntimeDetailField.TYPE, type());
-        result.put(RuntimeDetailField.STATUS, status.getStatus());
+        result.put(RuntimeDetailField.STATUS, status.name());
         result.put(RuntimeDetailField.ERR_MESSAGE, errMessage);
         result.put(RuntimeDetailField.UP_NODE_ID_LIST, scope.graph().upstreamNodeIds(id()));
         result.put(RuntimeDetailField.RUNTIME_NODE_ID, runtimeNodeId());

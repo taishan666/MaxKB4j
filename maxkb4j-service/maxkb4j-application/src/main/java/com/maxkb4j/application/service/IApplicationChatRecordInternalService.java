@@ -1,5 +1,6 @@
 package com.maxkb4j.application.service;
 
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.maxkb4j.application.dto.AddChatImproveDTO;
@@ -17,6 +18,11 @@ import java.util.List;
 public interface IApplicationChatRecordInternalService extends IApplicationChatRecordService, IService<ApplicationChatRecordEntity> {
 
     List<ChatRecordDTO> getChatRecords(String chatId);
+
+    /**
+     * 读取上一轮持久化的工作流上下文快照，用于断点续跑；记录不存在或未持久化时返回 null。
+     */
+    JSONObject getWorkflowContext(String chatId, String chatRecordId);
 
     ChatRecordDTO getChatRecord(String appId, String chatId, String chatRecordId);
 

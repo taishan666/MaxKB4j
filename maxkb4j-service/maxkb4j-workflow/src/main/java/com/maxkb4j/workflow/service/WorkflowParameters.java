@@ -3,6 +3,9 @@ package com.maxkb4j.workflow.service;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.domain.dto.ChatState;
+import com.maxkb4j.common.domain.vo.ChildNode;
+import com.maxkb4j.common.domain.vo.ContentPosition;
+import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.model.KnowledgeParams;
 
 import java.util.ArrayList;
@@ -41,7 +44,29 @@ public final class WorkflowParameters {
         parameters.put("chat_user", chatState == null ? null : chatState.getChatUser());
         parameters.put("chat_user_group", chatState == null ? null : chatState.getChatUserGroup());
         parameters.put("history_chat_record", history(chatState));
+        parameters.put("position", toPosition(chatParams.getPosition()));
+        parameters.put("chunk_id", chatParams.getChunkId());
         return parameters;
+    }
+
+    /**
+     * 前端回传的暂停位置转成引擎位置链。
+     *
+     * <p>{@code ContentPosition.children} 是 {@code ChildNode}，其 {@code runtimeNodeId}
+     * 承载下一层的节点 id，与 {@code ChatMessageAdapter} 的反向映射对应。</p>
+     */
+    private static Position toPosition(ContentPosition position) {
+        if (position == null) {
+            return null;
+        }
+        return new Position(position.getId(), position.getIndex(), toPosition(position.getChildren()));
+    }
+
+    private static Position toPosition(ChildNode child) {
+        if (child == null) {
+            return null;
+        }
+        return new Position(child.getRuntimeNodeId(), null, toPosition(child.getChildNode()));
     }
 
     /**

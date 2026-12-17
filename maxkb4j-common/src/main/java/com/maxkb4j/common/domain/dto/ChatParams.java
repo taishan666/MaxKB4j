@@ -1,6 +1,7 @@
 package com.maxkb4j.common.domain.dto;
 
 import com.maxkb4j.common.domain.vo.ChildNode;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -35,8 +36,10 @@ public class ChatParams {
     private String chatId;
     @Schema(description = "对话记录id")
     private String chatRecordId;
-    @Schema(description = "运行节点id")
-    private String runtimeNodeId;
+    @Schema(description = "节点位置")
+    private ContentPosition position;
+    @Schema(description = "内容块id，表单提交时回传原块id以便前端更新原表单")
+    private String chunkId;
     @Schema(description = "表单数据", example = "{ \"name\": \"张三\", \"age\": 25 }")
     private Map<String, Object> formData;
     @Schema(description = "节点数据", example = "{ \"name\": \"张三\", \"age\": 25 }")

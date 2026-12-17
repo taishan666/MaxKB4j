@@ -75,6 +75,9 @@ public class ChatPostHandler implements PostResponseHandler {
         chatRecordEntity.setAnswerTextList(chatResponse.getAnswerTextList());
         chatRecordEntity.setAnswerText(chatResponse.getAnswer());
         chatRecordEntity.setDetails(chatResponse.getRunDetails());
+        // 表单暂停时保存上下文快照，续跑时由 ChatFlowServiceImpl 读回交给引擎恢复
+        Map<String, Object> workflowContext = chatResponse.getWorkflowContext();
+        chatRecordEntity.setWorkflowContext(workflowContext == null ? null : new JSONObject(workflowContext));
         chatRecordEntity.setImproveParagraphIdList(List.of());
         chatRecordEntity.setMessageTokens(messageTokens);
         chatRecordEntity.setAnswerTokens(answerTokens);

@@ -7,6 +7,7 @@ import lombok.Data;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 @Data
@@ -14,6 +15,10 @@ public class ChatResponse {
 
     private List<Answer> answers;
     private JSONObject runDetails;
+    /**
+     * 工作流变量上下文快照：表单暂停时由调用方持久化到对话记录，续跑时读回交给引擎恢复。
+     */
+    private Map<String, Object> workflowContext;
 
     public ChatResponse(List<Answer> answers, JSONObject runDetails) {
         this.answers = answers;

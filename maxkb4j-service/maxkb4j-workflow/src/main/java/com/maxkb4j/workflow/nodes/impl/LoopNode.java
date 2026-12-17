@@ -48,6 +48,10 @@ public class LoopNode extends WorkflowNode {
     private static final String LOOP_START_NODE_ID = "loop-start-node";
     /** 单轮子执行的超时时间。 */
     private static final long ITERATION_TIMEOUT_MINUTES = 30;
+    /** 执行参数中暂停位置的键。 */
+    private static final String POSITION_PARAM = "position";
+    /** 执行参数中内容块 id 的键。 */
+    private static final String CHUNK_ID_PARAM = "chunk_id";
 
     private final NodeRegistry registry;
 
@@ -62,8 +66,14 @@ public class LoopNode extends WorkflowNode {
         Params params = scope().params(Params.class);
         List<Object> items = resolveItems(params);
 
+        // 断点续跑：位置指向本节点时，从暂停的那一轮继续，并把子位置下传给循环体
+        Position position = positionParam();
+        boolean resuming = position != null && id().equals(position.id());
+        int startIndex = resuming && position.index() != null ? position.index() : 0;
+        Position childPosition = resuming ? position.children() : null;
+
         List<List<Map<String, Object>>> iterationDetails = new ArrayList<>();
-        int index = 0;
+        int index = startIndex;
         Object item = null;
 
         for (; index < items.size(); index++) {
@@ -73,7 +83,8 @@ public class LoopNode extends WorkflowNode {
                 return;
             }
 
-            Iteration outcome = runIteration(params.getLoopBody(), index, item);
+            Iteration outcome = runIteration(params.getLoopBody(), index, item,
+                    index == startIndex ? childPosition : null);
             iterationDetails.add(outcome.details());
 
             if (outcome.signal() == Signal.CANCELLED || isCancelled()) {
@@ -91,7 +102,7 @@ public class LoopNode extends WorkflowNode {
             }
             if (outcome.error() != null) {
                 scope().write("error_message", String.valueOf(outcome.error().getMessage()));
-                complete(NodeStatus.ERROR, null, outcome.error(), null);
+                complete(NodeStatus.FAIL, null, outcome.error(), null);
                 return;
             }
             // CONTINUE 与正常结束都进入下一轮
@@ -111,16 +122,22 @@ public class LoopNode extends WorkflowNode {
 
     /**
      * 运行一轮循环体。
+     *
+     * @param childPosition 续跑时本轮的暂停位置；非续跑轮次为 null
      */
-    private Iteration runIteration(JSONObject loopBody, int index, Object item) {
+    private Iteration runIteration(JSONObject loopBody, int index, Object item, Position childPosition) {
         WorkflowGraph bodyGraph = WorkflowGraph.of(LogicFlow.newInstance(loopBody));
         WorkflowContext bodyContext = new WorkflowContext(bodyGraph.nodeIds(), scope().context());
 
         Map<String, Object> parameters = new LinkedHashMap<>(scope().parameters());
         parameters.put("index", index);
         parameters.put("item", item);
+        parameters.put("position", childPosition);
+        if (childPosition == null) {
+            // 非续跑轮次不能沿用上一轮的块 id，否则多轮表单的块会互相覆盖
+            parameters.remove("chunk_id");
+        }
 
-        List<Map<String, Object>> details = new ArrayList<>();
         Throwable[] error = new Throwable[1];
         Execution body = Execution.create(bodyGraph, bodyContext, registry, new ExecutionCallback() {
             @Override
@@ -136,15 +153,26 @@ public class LoopNode extends WorkflowNode {
             }
         }, parameters);
 
-        body.run(startNodeId(bodyGraph));
+        body.run(startNodeId(bodyGraph, childPosition));
         body.await(ITERATION_TIMEOUT_MINUTES, TimeUnit.MINUTES);
 
-        details.addAll(body.details());
+        List<Map<String, Object>> details = new ArrayList<>(body.details());
         return new Iteration(body.signal(), error[0], details, bodyContext.snapshot());
     }
 
-    private String startNodeId(WorkflowGraph bodyGraph) {
+    /**
+     * 循环体起始节点：续跑时从暂停的节点继续，否则从循环开始节点起步。
+     */
+    private String startNodeId(WorkflowGraph bodyGraph, Position childPosition) {
+        if (childPosition != null && childPosition.id() != null && bodyGraph.contains(childPosition.id())) {
+            return childPosition.id();
+        }
         return bodyGraph.contains(LOOP_START_NODE_ID) ? LOOP_START_NODE_ID : "start-node";
+    }
+
+    private Position positionParam() {
+        Object value = scope().parameter(POSITION_PARAM);
+        return value instanceof Position position ? position : null;
     }
 
     /**

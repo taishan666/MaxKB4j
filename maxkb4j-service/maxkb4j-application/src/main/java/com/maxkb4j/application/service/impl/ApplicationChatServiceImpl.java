@@ -117,10 +117,10 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         }
         List<ChatRecordDTO> historyChatRecordList = chatHistory.load(chatParams.getChatId());
         chatState.setHistoryChatRecords(historyChatRecordList);
+        // 首次对话生成记录 id；续跑时前端回传原记录 id，必须保留——否则读不回上一轮的上下文快照
         if (StringUtils.isBlank(chatParams.getChatRecordId())) {
             chatParams.setChatRecordId(IdWorker.get32UUID());
         }
-        chatParams.setChatRecordId(IdWorker.get32UUID());
         IChatService chatService = chatServiceBuilder.getChatService(application.getType());
         ChatResponse chatResponse = chatService.chatMessage(application, chatParams, chatState, safeCallback);
         postResponseHandler.handler(chatParams, chatState, chatResponse, startTime);

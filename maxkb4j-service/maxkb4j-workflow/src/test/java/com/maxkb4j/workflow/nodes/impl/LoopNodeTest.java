@@ -12,6 +12,7 @@ import com.maxkb4j.workflow.logic.LfEdge;
 import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.logic.LogicFlow;
 import com.maxkb4j.workflow.message.Content;
+import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.nodes.WorkflowNode;
 import com.maxkb4j.workflow.registry.NodeFactory;
 import com.maxkb4j.workflow.registry.NodeRegistry;
@@ -47,6 +48,7 @@ class LoopNodeTest {
                 NodeFactory.of(NodeType.LOOP_START, LoopStartNode::new),
                 NodeFactory.of(NodeType.LOOP_BREAK, LoopBreakNode::new),
                 NodeFactory.of(NodeType.LOOP_CONTINUE, LoopContinueNode::new),
+                NodeFactory.of(NodeType.FORM, FormNode::new),
                 NodeFactory.of(NodeType.USER_SELECT, (def, scope) -> new EchoNode(def, scope))
         ));
     }
@@ -213,6 +215,60 @@ class LoopNodeTest {
 
         assertThat(executed).filteredOn("body"::equals).isEmpty();
         assertThat(executed).contains("after");
+    }
+
+    @Test
+    void 续跑时从暂停轮次继续且循环体从暂停节点起步() {
+        JSONObject formData = new JSONObject();
+        formData.put("formFieldList", new JSONArray());
+        formData.put("formContentFormat", "请填写");
+
+        JSONObject body = new JSONObject();
+        body.put("nodes", new JSONArray(List.of(
+                node("loop-start-node", NodeType.LOOP_START.getKey(), "循环开始"),
+                nodeWithData("form", NodeType.FORM.getKey(), "表单", formData))));
+        body.put("edges", new JSONArray(List.of(
+                edge("loop-start-node", "form", "loop-start-node_right"))));
+
+        JSONObject loopData = new JSONObject();
+        loopData.put("loopType", "NUMBER");
+        // 共 2 轮、从第 1 轮续跑：只覆盖暂停的那一轮，避免后续全新轮次再次命中未提交表单
+        loopData.put("number", 2);
+        loopData.put("loopBody", body);
+
+        LogicFlow flow = new LogicFlow(
+                List.of(node("start-node", NodeType.START.getKey(), "开始"),
+                        nodeWithData("loop", NodeType.LOOP.getKey(), "循环", loopData)),
+                List.of(edge("start-node", "loop", "start-node_right")));
+
+        Map<String, Object> parameters = new java.util.LinkedHashMap<>();
+        parameters.put("position", new Position("loop", 1, Position.of("form")));
+        parameters.put("form_data", Map.of("name", "张三"));
+        parameters.put("chunk_id", "chunk-1");
+
+        Execution execution = Execution.create(
+                WorkflowGraph.of(flow), WorkflowContext.root(), registry,
+                ExecutionCallback.noop(), parameters);
+        execution.run("loop");
+        execution.await(10, TimeUnit.SECONDS);
+
+        assertThat(execution.signal())
+                .as("表单已提交，循环不应再次挂起")
+                .isEqualTo(com.maxkb4j.workflow.signal.Signal.NONE);
+
+        Map<String, Object> loopDetail = execution.details().stream()
+                .filter(detail -> "loop".equals(detail.get("nodeId")))
+                .findFirst()
+                .orElseThrow();
+        @SuppressWarnings("unchecked")
+        List<List<Map<String, Object>>> children =
+                (List<List<Map<String, Object>>>) loopDetail.get("children");
+        assertThat(children)
+                .as("应只跑暂停的那一轮，而不是从第 0 轮重跑")
+                .hasSize(1);
+        assertThat(children.getFirst())
+                .as("循环体应从暂停的表单节点起步")
+                .anyMatch(detail -> "form".equals(detail.get("nodeId")));
     }
 
     @Test

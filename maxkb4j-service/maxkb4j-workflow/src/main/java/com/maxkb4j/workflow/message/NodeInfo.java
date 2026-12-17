@@ -14,7 +14,7 @@ public record NodeInfo(String id, String name, NodeStatus status) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", id);
         map.put("name", name);
-        map.put("status", status == null ? null : status.getStatus());
+        map.put("status", status == null ? null : status.name());
         return map;
     }
 }

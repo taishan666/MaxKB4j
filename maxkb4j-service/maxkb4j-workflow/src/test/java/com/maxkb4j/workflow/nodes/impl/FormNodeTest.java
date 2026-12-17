@@ -13,6 +13,7 @@ import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.logic.LogicFlow;
 import com.maxkb4j.workflow.message.Content;
 import com.maxkb4j.workflow.message.ContentType;
+import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.nodes.WorkflowNode;
 import com.maxkb4j.workflow.registry.NodeFactory;
 import com.maxkb4j.workflow.registry.NodeRegistry;
@@ -172,7 +173,7 @@ class FormNodeTest {
         nodeData.put("formContentFormat", "请填写");
 
         Map<String, Object> parameters = new LinkedHashMap<>();
-        parameters.put("position", Map.of("id", "form"));
+        parameters.put("position", Position.of("form"));
         parameters.put("form_data", Map.of("name", "张三"));
         parameters.put("chunkId", "chunk-from-frontend");
 

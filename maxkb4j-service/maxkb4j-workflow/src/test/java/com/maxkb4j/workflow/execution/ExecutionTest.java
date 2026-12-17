@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -222,6 +223,68 @@ class ExecutionTest {
     }
 
     @Test
+    void 显式指定的起始节点不受AND汇聚门禁限制() {
+        LfNode join = node("join", NodeType.USER_SELECT.getKey(), "汇聚");
+        join.getProperties().put("condition", "AND");
+
+        LogicFlow flow = new LogicFlow(
+                List.of(node("start-node", NodeType.START.getKey(), "开始"),
+                        node("a", NodeType.USER_SELECT.getKey(), "A"),
+                        join),
+                List.of(edge("start-node", "a", "start-node_right"),
+                        edge("a", "join", "a_right")));
+
+        Execution execution = Execution.create(
+                WorkflowGraph.of(flow), WorkflowContext.root(), registry,
+                ExecutionCallback.noop(), Map.of());
+        // 断点续跑：直接从汇聚节点起步，上游本轮并未执行过
+        execution.run("join");
+        execution.await(10, TimeUnit.SECONDS);
+
+        assertThat(executed).containsExactly("join");
+    }
+
+    @Test
+    void 恢复上下文快照后上游变量与汇聚状态可延续() {
+        LfNode join = node("join", NodeType.USER_SELECT.getKey(), "汇聚");
+        join.getProperties().put("condition", "AND");
+
+        LogicFlow flow = new LogicFlow(
+                List.of(node("start-node", NodeType.START.getKey(), "开始"),
+                        node("a", NodeType.USER_SELECT.getKey(), "A"),
+                        node("b", NodeType.USER_SELECT.getKey(), "B"),
+                        join),
+                List.of(edge("start-node", "a", "start-node_right"),
+                        edge("start-node", "b", "start-node_right"),
+                        edge("a", "join", "a_right"),
+                        edge("b", "join", "b_right")));
+        WorkflowGraph graph = WorkflowGraph.of(flow);
+
+        // 第一轮：完整跑一遍并取快照
+        Execution first = Execution.create(graph, WorkflowContext.root(), registry,
+                ExecutionCallback.noop(), Map.of());
+        first.run("start-node");
+        first.await(10, TimeUnit.SECONDS);
+        Map<String, Object> snapshot = first.context().snapshot();
+
+        executed.clear();
+        // 第二轮：恢复快照后只从 b 续跑，a 本轮不会执行
+        WorkflowContext restored = WorkflowContext.root();
+        restored.restore(snapshot);
+        Execution second = Execution.create(graph, restored, registry,
+                ExecutionCallback.noop(), Map.of());
+        second.run("b");
+        second.await(10, TimeUnit.SECONDS);
+
+        assertThat(restored.read("a", "value"))
+                .as("上游节点输出变量应从快照恢复")
+                .isEqualTo("a");
+        assertThat(executed)
+                .as("汇聚节点靠快照里的已结束记录放行，a 本轮并未执行")
+                .contains("join");
+    }
+
+    @Test
     void 信号中断后不再派发后继() {
         LogicFlow flow = new LogicFlow(
                 List.of(node("start-node", NodeType.START.getKey(), "开始"),
@@ -282,6 +345,34 @@ class ExecutionTest {
         run(flow, Map.of());
 
         assertThat(executed).isEmpty();
+    }
+
+    @Test
+    void 起始节点被禁用时执行立即收敛而非等待超时() {
+        LfNode disabledStart = node("start-node", NodeType.START.getKey(), "禁用开始");
+        disabledStart.getProperties().put("disabled", true);
+        LogicFlow flow = new LogicFlow(List.of(disabledStart), List.of());
+
+        AtomicBoolean completed = new AtomicBoolean();
+        Execution execution = Execution.create(
+                WorkflowGraph.of(flow), WorkflowContext.root(), registry,
+                new ExecutionCallback() {
+                    @Override
+                    public void onNext(Execution e, Content content) {
+                    }
+
+                    @Override
+                    public void onComplete(Execution e, Throwable error) {
+                        completed.set(true);
+                    }
+                },
+                Map.of());
+        execution.run("start-node");
+        execution.await(2, TimeUnit.SECONDS);
+
+        assertThat(completed).isTrue();
+        assertThat(executed).isEmpty();
+        assertThat(execution.error()).isNull();
     }
 
     @Test

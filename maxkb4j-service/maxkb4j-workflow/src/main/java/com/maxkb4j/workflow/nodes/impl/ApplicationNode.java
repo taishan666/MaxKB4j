@@ -75,7 +75,6 @@ public class ApplicationNode extends WorkflowNode {
                 .message(InputMessage.builder().type("QUESTION").content(question).build())
                 .chatId(parentParams.getChatId() + "_" + params.getApplicationId())
                 .chatRecordId(childChatRecordId(parentParams))
-                .runtimeNodeId(childRuntimeNodeId(parentParams))
                 .reChat(parentParams.getReChat())
                 .imageList(ossFiles(scope().resolve(params.getImageList())))
                 .audioList(ossFiles(scope().resolve(params.getAudioList())))
@@ -136,9 +135,6 @@ public class ApplicationNode extends WorkflowNode {
         }
         for (MessageContent item : message.getContent()) {
             Content content = toContent(item);
-            if (content == null) {
-                continue;
-            }
             content.position(new Position(id(), null, content.position()));
             emit(content);
         }
@@ -147,15 +143,15 @@ public class ApplicationNode extends WorkflowNode {
     private Content toContent(MessageContent item) {
         NodeInfo info = item.getNodeInfo() == null
                 ? nodeInfo()
-                : new NodeInfo(item.getNodeInfo().getId(), item.getNodeInfo().getName(), NodeStatus.STARTED);
+                : new NodeInfo(item.getNodeInfo().getId(), item.getNodeInfo().getName(), NodeStatus.BEFORE_RUNNING);
         Position position = Position.of(info.id());
         String type = item.getType() == null ? "TEXT" : item.getType();
         return switch (type) {
             case "REASONING" -> new ReasoningContent(item.getId(), item.getContent(),
-                    NodeStatus.STARTED, info, position);
+                    NodeStatus.RUNNING, info, position);
             case "TOOL" -> new ToolContent(item.getId(), item.getName(), item.getArguments(),
-                    item.getContent(), NodeStatus.STARTED, info, position);
-            default -> new TextContent(item.getId(), item.getContent(), NodeStatus.STARTED, info, position);
+                    item.getContent(), NodeStatus.RUNNING, info, position);
+            default -> new TextContent(item.getId(), item.getContent(), NodeStatus.RUNNING, info, position);
         };
     }
 

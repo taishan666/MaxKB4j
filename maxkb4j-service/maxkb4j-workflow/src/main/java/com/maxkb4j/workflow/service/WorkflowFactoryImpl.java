@@ -3,6 +3,7 @@ package com.maxkb4j.workflow.service;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.common.domain.vo.ResultCallback;
 import com.maxkb4j.workflow.context.WorkflowContext;
 import com.maxkb4j.workflow.enums.NodeType;
@@ -53,9 +54,26 @@ public class WorkflowFactoryImpl implements WorkflowFactory {
         ChatState chatState = spec.getChatState();
         Map<String, Object> parameters = WorkflowParameters.forChat(chatParams, chatState);
 
-        Execution execution = Execution.create(graph, WorkflowContext.root(), registry,
+        WorkflowContext context = WorkflowContext.root();
+        if (spec.getContextSnapshot() != null) {
+            // 断点续跑：恢复上一轮的变量与已结束节点表，上游输出与汇聚状态得以延续
+            context.restore(spec.getContextSnapshot());
+        }
+
+        Execution execution = Execution.create(graph, context, registry,
                 chatCallback(spec.getCallback(), chatParams), parameters);
-        return new KernelWorkflow(WorkflowMode.APPLICATION, execution, List.of(START_NODE_ID));
+        return new KernelWorkflow(WorkflowMode.APPLICATION, execution, List.of(startNodeId(chatParams)));
+    }
+
+    /**
+     * 起始节点：前端回传了暂停位置就从该位置续跑，否则从开始节点起步。
+     *
+     * <p>位置 id 缺失时回退到开始节点——{@code List.of} 不接受 null 元素，
+     * 直接透传会让整次执行在启动前就抛 NPE。</p>
+     */
+    private String startNodeId(ChatParams chatParams) {
+        ContentPosition position = chatParams.getPosition();
+        return position == null || position.getId() == null ? START_NODE_ID : position.getId();
     }
 
     private KernelWorkflow knowledge(WorkflowGraph graph, WorkflowSpec spec) {

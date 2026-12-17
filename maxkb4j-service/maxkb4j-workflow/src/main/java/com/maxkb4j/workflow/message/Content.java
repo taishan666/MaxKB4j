@@ -63,7 +63,7 @@ public abstract class Content {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", id);
         map.put("type", type == null ? null : type.name());
-        map.put("status", status == null ? null : status.getStatus());
+        map.put("status", status == null ? null : status.name());
         map.put("nodeInfo", nodeInfo == null ? null : nodeInfo.toMap());
         map.put("position", position == null ? null : position.toMap());
         writeOwnFields(map);

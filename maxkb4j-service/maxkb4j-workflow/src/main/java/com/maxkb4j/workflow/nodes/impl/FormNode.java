@@ -68,8 +68,8 @@ public class FormNode extends WorkflowNode {
         Params params = scope().params(Params.class);
 
         // 前端回传的暂停位置指向本节点即为提交
-        Map<String, Object> position = mapParam(POSITION_PARAM);
-        boolean isFormSubmit = position != null && id().equals(position.get("id"));
+        Position position = positionParam();
+        boolean isFormSubmit = position != null && id().equals(position.id());
 
         List<Map<String, Object>> formFieldList = resolveFieldList(params);
         String formContentFormat = renderOrRaw(params.getFormContentFormat());
@@ -314,6 +314,11 @@ public class FormNode extends WorkflowNode {
     private Map<String, Object> mapParam(String key) {
         Object value = scope().parameter(key);
         return value instanceof Map<?, ?> ? asMutableMap(value) : null;
+    }
+
+    private Position positionParam() {
+        Object value = scope().parameter(POSITION_PARAM);
+        return value instanceof Position position ? position : null;
     }
 
     private String stringParam(String key) {

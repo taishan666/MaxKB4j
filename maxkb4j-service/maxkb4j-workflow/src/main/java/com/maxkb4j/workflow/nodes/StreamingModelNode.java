@@ -172,7 +172,7 @@ public abstract class StreamingModelNode extends WorkflowNode {
                     reasoningText.append(thinking.text());
                     if (options.isResult() && options.reasoningContentEnable()) {
                         emit(new ReasoningContent(thinkingId, thinking.text(),
-                                NodeStatus.STARTED, nodeInfo(), Position.of(id())));
+                                NodeStatus.RUNNING, nodeInfo(), Position.of(id())));
                     }
                 })
                 .beforeToolExecution(toolExecute -> {
@@ -183,7 +183,7 @@ public abstract class StreamingModelNode extends WorkflowNode {
                     if (options.isResult() && options.toolOutputEnable()) {
                         emit(new ToolContent(toolExecute.request().id(), toolName.get(),
                                 toolExecute.request().arguments(), "",
-                                NodeStatus.STARTED, nodeInfo(), Position.of(id())));
+                                NodeStatus.RUNNING, nodeInfo(), Position.of(id())));
                     }
                 })
                 .onToolExecuted(toolExecute -> {
@@ -193,7 +193,7 @@ public abstract class StreamingModelNode extends WorkflowNode {
                     if (options.isResult() && options.toolOutputEnable()) {
                         emit(new ToolContent(toolExecute.request().id(), toolName.get(), "",
                                 toolExecute.result(),
-                                toolExecute.hasFailed() ? NodeStatus.ERROR : NodeStatus.SUCCESS,
+                                toolExecute.hasFailed() ? NodeStatus.FAIL : NodeStatus.SUCCESS,
                                 nodeInfo(), Position.of(id())));
                     }
                 })
@@ -209,7 +209,7 @@ public abstract class StreamingModelNode extends WorkflowNode {
                     answerText.append(content);
                     if (options.isResult()) {
                         emit(new TextContent(answerId, content,
-                                NodeStatus.STARTED, nodeInfo(), Position.of(id())));
+                                NodeStatus.RUNNING, nodeInfo(), Position.of(id())));
                     }
                 })
                 .onCompleteResponse(response -> completion.complete(response.tokenUsage()))

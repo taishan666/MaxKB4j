@@ -8,6 +8,7 @@ import com.maxkb4j.workflow.logic.LogicFlow;
 import com.maxkb4j.workflow.service.WorkflowFactory;
 import lombok.Getter;
 
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -25,6 +26,7 @@ public final class WorkflowSpec {
     private final ChatParams chatParams;
     private final ChatState chatState;
     private final ResultCallback<ChatMessageVO> callback;
+    private final Map<String, Object> contextSnapshot;
     private final KnowledgeParams knowledgeParams;
 
     private WorkflowSpec(Builder builder) {
@@ -33,6 +35,7 @@ public final class WorkflowSpec {
         this.chatParams = builder.chatParams;
         this.chatState = builder.chatState;
         this.callback = builder.callback;
+        this.contextSnapshot = builder.contextSnapshot;
         this.knowledgeParams = builder.knowledgeParams;
     }
 
@@ -67,6 +70,7 @@ public final class WorkflowSpec {
         private ChatParams chatParams;
         private ChatState chatState;
         private ResultCallback<ChatMessageVO> callback;
+        private Map<String, Object> contextSnapshot;
         private KnowledgeParams knowledgeParams;
 
         private Builder(Kind kind, LogicFlow logicFlow) {
@@ -86,6 +90,14 @@ public final class WorkflowSpec {
 
         public Builder callback(ResultCallback<ChatMessageVO> callback) {
             this.callback = callback;
+            return this;
+        }
+
+        /**
+         * 断点续跑时传入上一轮持久化的上下文快照，引擎据此恢复变量与汇聚状态。
+         */
+        public Builder contextSnapshot(Map<String, Object> contextSnapshot) {
+            this.contextSnapshot = contextSnapshot;
             return this;
         }
 
