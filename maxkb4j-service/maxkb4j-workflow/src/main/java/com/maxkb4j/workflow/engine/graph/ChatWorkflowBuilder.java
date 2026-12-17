@@ -147,11 +147,8 @@ public class ChatWorkflowBuilder {
         // 2. 构建 Context
         this.context = new WorkflowContext();
         // 3. 恢复执行状态：chatRecord 来自上下文，runtimeNodeId/nodeData 来自请求入参
-        if (chatParams != null
-                && chatState != null
-                && chatState.getChatRecord() != null
-                && chatState.getChatRecord().getDetails() != null) {
-            restoreState(chatState.getChatRecord().getDetails(),
+        if (chatParams != null && chatState != null) {
+            restoreState(null,
                     chatParams.getRuntimeNodeId(), chatParams.getNodeData());
         }
         // 4. 构建 HistoryManager（历史记录来自上下文）

@@ -14,7 +14,7 @@ import com.maxkb4j.system.dto.ChatUserDTO;
 import com.maxkb4j.system.dto.UserAddGroupDTO;
 import com.maxkb4j.system.entity.ChatUserEntity;
 import com.maxkb4j.system.entity.UserGroupRelationEntity;
-import com.maxkb4j.system.service.IChatUserService;
+import com.maxkb4j.system.service.IChatUserInternalService;
 import com.maxkb4j.system.service.IUserGroupRelationService;
 import com.maxkb4j.system.vo.ChatUserVO;
 import com.maxkb4j.user.constant.UserSource;
@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
 public class ChatUserController {
 
 
-    private final IChatUserService chatUserService;
+    private final IChatUserInternalService chatUserService;
     private final IUserGroupRelationService userGroupRelationService;
 
 

@@ -8,7 +8,7 @@ import com.maxkb4j.system.vo.ChatUserSimpleVO;
 import com.maxkb4j.system.vo.ChatUserVO;
 import com.maxkb4j.user.dto.UserQuery;
 
-public interface IChatUserService extends IService<ChatUserEntity> {
+public interface IChatUserInternalService extends IChatUserService,IService<ChatUserEntity> {
 
     IPage<ChatUserVO> pageList(Page<ChatUserEntity> userPage, UserQuery query);
     IPage<ChatUserSimpleVO> groupPageList(Page<ChatUserEntity> userPage, String groupId, UserQuery query);

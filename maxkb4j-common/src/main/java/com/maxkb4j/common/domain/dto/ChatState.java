@@ -53,8 +53,6 @@ public class ChatState {
     private String ipAddress;
     @Schema(description = "历史聊天记录（按 chatId 加载）")
     private List<ChatRecordDTO> historyChatRecords;
-    @Schema(description = "当前对话记录（重新回答时定位）")
-    private ChatRecordDTO chatRecord;
 
     public String getChatUserId() {
         if (StringUtils.isBlank(chatUserId)) {

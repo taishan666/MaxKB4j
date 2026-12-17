@@ -22,13 +22,12 @@ import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.common.util.ClientIpResolver;
+import com.maxkb4j.system.service.IChatUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
-
-import java.util.Map;
 
 
 /**
@@ -44,6 +43,7 @@ public class ApplicationChatMessageController {
 
     private final IApplicationChatRecordInternalService chatRecordService;
     private final IApplicationChatInternalService chatService;
+    private final IChatUserService chatUserService;
     private final UserContext userContext;
     private final ClientIpResolver clientIpResolver;
 
@@ -87,14 +87,14 @@ public class ApplicationChatMessageController {
 
     @SaCheckLogin(type = LoginType.ADMIN)
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<String>> chatMessage(@PathVariable String id, @PathVariable String chatId, @RequestBody ChatParams params) {
-        params.setChatId(chatId);
+    public Flux<ServerSentEvent<String>> chatMessage(@PathVariable String id, @PathVariable String chatId, @RequestBody ChatParams chatParams) {
+        chatParams.setChatId(chatId);
         String chatUserId=userContext.getUserId();
         ChatState chatState = ChatState.builder()
                 .appId(id)
                 .chatUserId(chatUserId)
                 .chatUserType(ChatUserType.SYSTEM_USER)
-                .chatUser(resolveChatUser(ChatUserType.SYSTEM_USER,chatUserId,params.getFormData()))
+                .chatUser(chatUserService.resolveChatUser(ChatUserType.SYSTEM_USER,chatUserId,chatParams.getFormData()))
                 .chatUserGroup(new JSONObject())
                 .source(ChatSource.ONLINE)
                 .ipAddress(clientIpResolver.getIp())
@@ -117,7 +117,7 @@ public class ApplicationChatMessageController {
                 }
             };
             // 异步执行业务逻辑
-            chatService.chatMessageAsync(params, chatState, callback);
+            chatService.chatMessageAsync(chatParams, chatState, callback);
         }).concatWithValues(sse(DONE_SIGNAL));
     }
 
@@ -125,18 +125,4 @@ public class ApplicationChatMessageController {
         return ServerSentEvent.<String>builder().data(data).build();
     }
 
-    private JSONObject resolveChatUser(ChatUserType chatUserType,String chatUserId,Map<String, Object> formData){
-        if (ChatUserType.CHAT_USER.equals(chatUserType)){
-            return new JSONObject();
-        }
-        if (formData!=null&&formData.containsKey("asker")){
-            Object asker = formData.get("asker");
-            if (asker instanceof String){
-                return new JSONObject(Map.of("id", chatUserId,"username", asker));
-            }else if (asker instanceof JSONObject){
-                return (JSONObject)asker;
-            }
-        }
-        return new JSONObject(Map.of("id", chatUserId,"username", "游客"));
-    }
 }

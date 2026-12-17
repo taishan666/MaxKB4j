@@ -36,7 +36,7 @@ public class UserGroupResourcePermissionServiceImpl extends ServiceImpl<UserGrou
     private final List<IResourcePermissionPageProvider> resourcePermissionProviders;
     private final IChatUserGroupService userGroupService;
     private final IChatUserGroupRelationService userGroupRelationService;
-    private final IChatUserService userService;
+    private final IChatUserInternalService userService;
     private final ResourceChatUserAuthorizeMapper resourceChatUserAuthorizeMapper;
     private final ResourceChatUserGroupAuthorizeMapper resourceChatUserGroupAuthorizeMapper;
 

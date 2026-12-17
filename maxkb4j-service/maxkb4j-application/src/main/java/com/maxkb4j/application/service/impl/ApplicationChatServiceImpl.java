@@ -117,9 +117,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         }
         List<ChatRecordDTO> historyChatRecordList = chatHistory.load(chatParams.getChatId());
         chatState.setHistoryChatRecords(historyChatRecordList);
-        if (StringUtils.isNotBlank(chatParams.getChatRecordId())) {
-            chatState.setChatRecord(resolveChatRecord(historyChatRecordList, chatParams.getChatRecordId()));
-        } else {
+        if (StringUtils.isBlank(chatParams.getChatRecordId())) {
             chatParams.setChatRecordId(IdWorker.get32UUID());
         }
         chatParams.setChatRecordId(IdWorker.get32UUID());

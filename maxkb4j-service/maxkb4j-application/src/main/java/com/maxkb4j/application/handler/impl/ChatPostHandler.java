@@ -50,10 +50,9 @@ public class ChatPostHandler implements PostResponseHandler {
     public void handler(ChatParams chatParams, ChatState chatState, ChatResponse chatResponse, long startTime) {
         String chatId = chatParams.getChatId();
         float runTime = (System.currentTimeMillis() - startTime) / 1000F;
-        ChatRecordDTO chatRecord = chatState.getChatRecord();
         // chatRecord == null 表示新增对话记录，chatRecord != null 表示补充/覆盖已有记录
-        saveChat(chatId, chatState, chatParams.getMessage().getContent(), chatRecord == null);
-        ApplicationChatRecordEntity chatRecordEntity = buildChatRecordEntity(chatParams, chatResponse, runTime, chatHistory.load(chatId), chatRecord);
+        saveChat(chatId, chatState, chatParams, true);
+        ApplicationChatRecordEntity chatRecordEntity = buildChatRecordEntity(chatParams, chatResponse, runTime, chatHistory.load(chatId), null);
         ChatRecordDTO chatRecordDTO = BeanUtil.copy(chatRecordEntity, ChatRecordDTO.class);
         chatRecordService.saveOrUpdate(chatRecordEntity);
         registerAfterCommit(() -> chatHistory.append(chatId, chatRecordDTO));
@@ -104,7 +103,7 @@ public class ChatPostHandler implements PostResponseHandler {
      * 同一事务内 catch 后回退 UPDATE 无法执行（"current transaction is aborted"），故不能用"先查/先插、冲突再更新"的写法。
      * </p>
      */
-    private void saveChat(String chatId, ChatState chatState, String problemText, boolean isNewRecord) {
+    private void saveChat(String chatId, ChatState chatState, ChatParams chatParams, boolean isNewRecord) {
         // 补充/覆盖已存在的对话记录时，会话必然已创建，直接返回，避免重复累加 chat_record_count
         if (!isNewRecord) {
             return;
@@ -116,7 +115,7 @@ public class ChatPostHandler implements PostResponseHandler {
         chatEntity.setApplicationId(chatState.getAppId());
         // problemText 理论上已被上游校验非空（@NotBlank）；此处兜底判空，防御手工构建 ChatParams
         // 的内部调用链（如 AgentExecutor、OpenAI 兼容接口）绕过校验传入 null
-        String overview = problemText == null ? "" : problemText;
+        String overview = chatParams.getMessage().getContent() == null ? "" : chatParams.getMessage().getContent();
         String problemOverview = overview.length() > SUMMARY_MAX_LENGTH ? overview.substring(0, SUMMARY_MAX_LENGTH) : overview;
         chatEntity.setSummary(problemOverview);
         chatEntity.setChatUserId(chatState.getChatUserId());
