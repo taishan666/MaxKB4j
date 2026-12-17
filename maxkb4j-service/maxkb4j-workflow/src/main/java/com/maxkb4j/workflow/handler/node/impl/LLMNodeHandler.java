@@ -36,7 +36,6 @@ import static com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 public class LLMNodeHandler extends LLMStreamNodeHandler {
 
     private final IToolProviderService toolProviderService;
-    private final IToolFormatterService toolFormatterService;
 
     public LLMNodeHandler(IModelProviderService modelFactory,
                           IToolProviderService toolProviderService,
@@ -44,7 +43,6 @@ public class LLMNodeHandler extends LLMStreamNodeHandler {
                           IOssService ossService) {
         super(modelFactory, toolFormatterService,ossService);
         this.toolProviderService = toolProviderService;
-        this.toolFormatterService = toolFormatterService;
     }
 
     @Override

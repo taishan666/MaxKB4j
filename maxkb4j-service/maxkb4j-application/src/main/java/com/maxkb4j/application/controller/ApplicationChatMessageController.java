@@ -2,6 +2,7 @@ package com.maxkb4j.application.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.ChatDTO;
 import com.maxkb4j.application.dto.HistoricalConversation;
@@ -26,6 +27,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
+
+import java.util.Map;
 
 
 /**
@@ -86,10 +89,13 @@ public class ApplicationChatMessageController {
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> chatMessage(@PathVariable String id, @PathVariable String chatId, @RequestBody ChatParams params) {
         params.setChatId(chatId);
+        String chatUserId=userContext.getUserId();
         ChatState chatState = ChatState.builder()
                 .appId(id)
-                .chatUserId(userContext.getUserId())
+                .chatUserId(chatUserId)
                 .chatUserType(ChatUserType.SYSTEM_USER)
+                .chatUser(resolveChatUser(ChatUserType.SYSTEM_USER,chatUserId,params.getFormData()))
+                .chatUserGroup(new JSONObject())
                 .source(ChatSource.ONLINE)
                 .ipAddress(clientIpResolver.getIp())
                 .build();
@@ -117,5 +123,20 @@ public class ApplicationChatMessageController {
 
     private ServerSentEvent<String> sse(String data) {
         return ServerSentEvent.<String>builder().data(data).build();
+    }
+
+    private JSONObject resolveChatUser(ChatUserType chatUserType,String chatUserId,Map<String, Object> formData){
+        if (ChatUserType.CHAT_USER.equals(chatUserType)){
+            return new JSONObject();
+        }
+        if (formData!=null&&formData.containsKey("asker")){
+            Object asker = formData.get("asker");
+            if (asker instanceof String){
+                return new JSONObject(Map.of("id", chatUserId,"username", asker));
+            }else if (asker instanceof JSONObject){
+                return (JSONObject)asker;
+            }
+        }
+        return new JSONObject(Map.of("id", chatUserId,"username", "游客"));
     }
 }

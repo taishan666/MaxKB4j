@@ -238,6 +238,7 @@ public interface WorkflowConstants {
         String CHAT_USER_ID = "chatUserId";
         String CHAT_USER_TYPE = "chatUserType";
         String CHAT_USER = "chatUser";
+        String CHAT_USER_GROUP = "chatUserGroup";
     }
 
     /**

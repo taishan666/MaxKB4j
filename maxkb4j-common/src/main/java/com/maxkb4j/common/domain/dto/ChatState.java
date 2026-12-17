@@ -10,7 +10,6 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -46,8 +45,10 @@ public class ChatState {
     private ChatUserType chatUserType;
     @Schema(description = "对话来源")
     private ChatSource source;
-    @Schema(description = "聊天用户信息")
+    @Schema(description = "对话用户信息")
     private JSONObject chatUser;
+    @Schema(description = "对话用户组信息")
+    private JSONObject chatUserGroup;
     @Schema(description = "客户端ip地址")
     private String ipAddress;
     @Schema(description = "历史聊天记录（按 chatId 加载）")
@@ -67,10 +68,6 @@ public class ChatState {
 
     public ChatUserType getChatUserType() {
         return Objects.isNull(chatUserType) ? ChatUserType.ANONYMOUS_USER : chatUserType;
-    }
-
-    public JSONObject getChatUser() {
-        return Objects.isNull(chatUser) ? new JSONObject(Map.of("id", chatUserId,"username", "游客")) : chatUser;
     }
 
     public ChatSource getSource() {

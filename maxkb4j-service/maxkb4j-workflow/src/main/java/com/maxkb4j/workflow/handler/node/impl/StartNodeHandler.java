@@ -82,6 +82,7 @@ public class StartNodeHandler extends AbsNodeHandler {
         resultMap.put(ChatField.CHAT_USER_ID, chatWorkflow.getChatState().getChatUserId());
         resultMap.put(ChatField.CHAT_USER_TYPE, chatWorkflow.getChatState().getChatUserType());
         resultMap.put(ChatField.CHAT_USER, chatWorkflow.getChatState().getChatUser());
+        resultMap.put(ChatField.CHAT_USER_GROUP, chatWorkflow.getChatState().getChatUserGroup());
         if (chatParams.getFormData() != null) {
             resultMap.putAll(chatParams.getFormData());
         }
