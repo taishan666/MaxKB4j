@@ -7,5 +7,5 @@ import java.util.List;
 @Data
 public class ShareChatVO {
     private String summary;
-    private List<ApplicationChatRecordVO> chatRecordList;
+    private List<ChatRecordVO> chatRecordList;
 }

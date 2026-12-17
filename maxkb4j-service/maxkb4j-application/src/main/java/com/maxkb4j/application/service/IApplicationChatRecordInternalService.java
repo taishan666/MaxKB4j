@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.maxkb4j.application.dto.AddChatImproveDTO;
 import com.maxkb4j.application.dto.ChatImproveDTO;
 import com.maxkb4j.application.entity.ApplicationChatRecordEntity;
-import com.maxkb4j.application.vo.ApplicationChatRecordVO;
+import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.knowledge.dto.ParagraphDTO;
 
@@ -24,11 +24,16 @@ public interface IApplicationChatRecordInternalService extends IApplicationChatR
      */
     JSONObject getWorkflowContext(String chatId, String chatRecordId);
 
+    /**
+     * 读取上一轮持久化的节点运行时详情，用于断点续跑时保留已执行节点的详情；不存在时返回 null。
+     */
+    JSONObject getRunDetails(String chatId, String chatRecordId);
+
     ChatRecordDTO getChatRecord(String appId, String chatId, String chatRecordId);
 
-    ApplicationChatRecordVO getChatRecordInfo(String appId, String chatId, String chatRecordId);
+    ChatRecordVO getChatRecordInfo(String appId, String chatId, String chatRecordId);
 
-    IPage<ApplicationChatRecordVO> chatRecordPage(String appId, String chatId, int current, int size);
+    IPage<ChatRecordVO> chatRecordPage(String appId, String chatId, int current, int size);
 
     boolean addChatLogs(String appId, AddChatImproveDTO dto);
 
@@ -42,5 +47,5 @@ public interface IApplicationChatRecordInternalService extends IApplicationChatR
 
     long countByAppIdAndChatUserId(String applicationId, String chatUserId);
 
-    List<ApplicationChatRecordVO> listVOByIds(String chatId, List<String> ids);
+    List<ChatRecordVO> listVOByIds(String chatId, List<String> ids);
 }

@@ -5,7 +5,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.*;
 import com.maxkb4j.application.service.*;
-import com.maxkb4j.application.vo.ApplicationChatRecordVO;
+import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.application.vo.ShareChatVO;
 import com.maxkb4j.chat.dto.McpRequest;
@@ -166,7 +166,7 @@ public class ChatApiController {
 
     @Hidden
     @GetMapping("/historical_conversation/{chatId}/record/{chatRecordId}")
-    public R<ApplicationChatRecordVO> historicalConversation(@PathVariable String chatId, @PathVariable String chatRecordId) {
+    public R<ChatRecordVO> historicalConversation(@PathVariable String chatId, @PathVariable String chatRecordId) {
         chatApiService.checkChatOwner(chatId);
         String appId = (String) StpKit.USER.getExtra("applicationId");
         return R.data(chatRecordService.getChatRecordInfo(appId,chatId, chatRecordId));
@@ -195,7 +195,7 @@ public class ChatApiController {
 
     @Hidden
     @GetMapping("/historical_conversation_record/{chatId}/{current}/{size}")
-    public R<IPage<ApplicationChatRecordVO>> historicalConversationRecord(@PathVariable String chatId, @PathVariable int current, @PathVariable int size) {
+    public R<IPage<ChatRecordVO>> historicalConversationRecord(@PathVariable String chatId, @PathVariable int current, @PathVariable int size) {
         // 分页 size 上限，防止单请求拉全表
         int maxSize = 100;
         size = Math.min(size, maxSize);

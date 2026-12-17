@@ -97,7 +97,7 @@ class LoopAndFormEndToEndTest {
         assertThat(details.keySet())
                 .as("挂起后不应执行后继节点")
                 .doesNotContain("after");
-        assertThat(details.getJSONObject("form").getBoolean("is_submit")).isFalse();
+        assertThat(details.getJSONObject("form").getBoolean("isSubmit")).isFalse();
     }
 
     private IWorkflow execute(JSONObject flow) {

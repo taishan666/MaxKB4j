@@ -8,6 +8,7 @@ import com.maxkb4j.workflow.logic.LogicFlow;
 import com.maxkb4j.workflow.service.WorkflowFactory;
 import lombok.Getter;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -27,6 +28,7 @@ public final class WorkflowSpec {
     private final ChatState chatState;
     private final ResultCallback<ChatMessageVO> callback;
     private final Map<String, Object> contextSnapshot;
+    private final List<Map<String, Object>> priorDetails;
     private final KnowledgeParams knowledgeParams;
 
     private WorkflowSpec(Builder builder) {
@@ -36,6 +38,7 @@ public final class WorkflowSpec {
         this.chatState = builder.chatState;
         this.callback = builder.callback;
         this.contextSnapshot = builder.contextSnapshot;
+        this.priorDetails = builder.priorDetails;
         this.knowledgeParams = builder.knowledgeParams;
     }
 
@@ -71,6 +74,7 @@ public final class WorkflowSpec {
         private ChatState chatState;
         private ResultCallback<ChatMessageVO> callback;
         private Map<String, Object> contextSnapshot;
+        private List<Map<String, Object>> priorDetails;
         private KnowledgeParams knowledgeParams;
 
         private Builder(Kind kind, LogicFlow logicFlow) {
@@ -98,6 +102,14 @@ public final class WorkflowSpec {
          */
         public Builder contextSnapshot(Map<String, Object> contextSnapshot) {
             this.contextSnapshot = contextSnapshot;
+            return this;
+        }
+
+        /**
+         * 断点续跑时传入上一轮的节点详情，引擎据此保留暂停前已执行节点的详情。
+         */
+        public Builder priorDetails(List<Map<String, Object>> priorDetails) {
+            this.priorDetails = priorDetails;
             return this;
         }
 

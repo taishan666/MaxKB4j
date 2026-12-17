@@ -52,7 +52,7 @@ public class FormNode extends WorkflowNode {
     /** 执行参数中暂停位置的键。 */
     private static final String POSITION_PARAM = "position";
     /** 执行参数中表单数据的键。 */
-    private static final String FORM_DATA_PARAM = "form_data";
+    private static final String FORM_DATA_PARAM = "formData";
     /** 执行参数中内容块 id 的键。 */
     private static final String CHUNK_ID_PARAM = "chunkId";
 
@@ -93,7 +93,7 @@ public class FormNode extends WorkflowNode {
         }
 
         if (submitted) {
-            scope().write("form_data", formData);
+            scope().write("formData", formData);
             scope().writeAll(formData);
         }
 
@@ -102,10 +102,10 @@ public class FormNode extends WorkflowNode {
             resetFields.add(resetField(field));
         }
 
-        detail().put("is_submit", submitted);
-        detail().put("form_content_format", formContentFormat);
-        detail().put("form_field_list", resetFields);
-        detail().put("form_data", scope().read("form_data"));
+        detail().put("isSubmit", submitted);
+        detail().put("formContentFormat", formContentFormat);
+        detail().put("formFieldList", resetFields);
+        detail().put("formData", scope().read("formData"));
 
         emit(new FormContent(chunkId, resetFields, formContentFormat, submitted,
                 NodeStatus.SUCCESS, nodeInfo(), Position.of(id()), formData));

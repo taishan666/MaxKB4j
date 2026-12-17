@@ -285,6 +285,41 @@ class ExecutionTest {
     }
 
     @Test
+    void 续跑时保留上一轮已执行节点的详情() {
+        LogicFlow flow = new LogicFlow(
+                List.of(node("start-node", NodeType.START.getKey(), "开始"),
+                        node("a", NodeType.USER_SELECT.getKey(), "A"),
+                        node("b", NodeType.USER_SELECT.getKey(), "B")),
+                List.of(edge("start-node", "a", "start-node_right"),
+                        edge("a", "b", "a_right")));
+        WorkflowGraph graph = WorkflowGraph.of(flow);
+
+        Execution first = Execution.create(graph, WorkflowContext.root(), registry,
+                ExecutionCallback.noop(), Map.of());
+        first.run("start-node");
+        first.await(10, TimeUnit.SECONDS);
+        List<Map<String, Object>> prior = first.details();
+        assertThat(prior).hasSize(3);
+
+        executed.clear();
+        // 第二轮只从 b 续跑，a 与 start-node 本轮不会执行
+        Execution second = Execution.create(graph, WorkflowContext.root(), registry,
+                ExecutionCallback.noop(), Map.of(), prior);
+        second.run("b");
+        second.await(10, TimeUnit.SECONDS);
+
+        List<Map<String, Object>> merged = second.details();
+        assertThat(merged)
+                .as("上一轮已执行节点的详情不应丢失")
+                .hasSize(3);
+        assertThat(merged.stream().map(detail -> detail.get("nodeId")).toList())
+                .containsExactly("start-node", "a", "b");
+        assertThat(merged.stream().map(detail -> detail.get("index")).toList())
+                .as("序号从起点节点位置接续，不回退也不重复")
+                .containsExactly(0, 1, 2);
+    }
+
+    @Test
     void 信号中断后不再派发后继() {
         LogicFlow flow = new LogicFlow(
                 List.of(node("start-node", NodeType.START.getKey(), "开始"),

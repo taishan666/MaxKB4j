@@ -243,7 +243,7 @@ class LoopNodeTest {
 
         Map<String, Object> parameters = new java.util.LinkedHashMap<>();
         parameters.put("position", new Position("loop", 1, Position.of("form")));
-        parameters.put("form_data", Map.of("name", "张三"));
+        parameters.put("formData", Map.of("name", "张三"));
         parameters.put("chunk_id", "chunk-1");
 
         Execution execution = Execution.create(
@@ -269,6 +269,55 @@ class LoopNodeTest {
         assertThat(children.getFirst())
                 .as("循环体应从暂停的表单节点起步")
                 .anyMatch(detail -> "form".equals(detail.get("nodeId")));
+    }
+
+    @Test
+    void 续跑时保留暂停前已完成的迭代详情() {
+        JSONObject body = new JSONObject();
+        body.put("nodes", new JSONArray(List.of(
+                node("loop-start-node", NodeType.LOOP_START.getKey(), "循环开始"),
+                node("body", NodeType.USER_SELECT.getKey(), "循环体"))));
+        body.put("edges", new JSONArray(List.of(
+                edge("loop-start-node", "body", "loop-start-node_right"))));
+
+        JSONObject loopData = new JSONObject();
+        loopData.put("loopType", "NUMBER");
+        loopData.put("number", 3);
+        loopData.put("loopBody", body);
+
+        LogicFlow flow = new LogicFlow(
+                List.of(node("start-node", NodeType.START.getKey(), "开始"),
+                        nodeWithData("loop", NodeType.LOOP.getKey(), "循环", loopData)),
+                List.of(edge("start-node", "loop", "start-node_right")));
+        WorkflowGraph graph = WorkflowGraph.of(flow);
+
+        // 第一轮：完整跑 3 轮
+        Execution first = Execution.create(graph, WorkflowContext.root(), registry,
+                ExecutionCallback.noop(), Map.of());
+        first.run("start-node");
+        first.await(10, TimeUnit.SECONDS);
+        List<Map<String, Object>> prior = first.details();
+
+        // 第二轮：从第 2 轮续跑，只跑 1 轮
+        Map<String, Object> parameters = new java.util.LinkedHashMap<>();
+        parameters.put("position", new Position("loop", 2, null));
+        Execution second = Execution.create(graph, WorkflowContext.root(), registry,
+                ExecutionCallback.noop(), parameters, prior);
+        second.run("loop");
+        second.await(10, TimeUnit.SECONDS);
+
+        Map<String, Object> loopDetail = second.details().stream()
+                .filter(detail -> "loop".equals(detail.get("nodeId")))
+                .findFirst()
+                .orElseThrow();
+        @SuppressWarnings("unchecked")
+        List<List<Map<String, Object>>> children =
+                (List<List<Map<String, Object>>>) loopDetail.get("children");
+
+        assertThat(children)
+                .as("暂停前已完成的 2 轮 + 本轮重跑的 1 轮")
+                .hasSize(3);
+        assertThat(loopDetail.get("current_index")).isEqualTo(2);
     }
 
     @Test

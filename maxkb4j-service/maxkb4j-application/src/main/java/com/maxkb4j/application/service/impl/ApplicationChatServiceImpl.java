@@ -18,7 +18,7 @@ import com.maxkb4j.application.handler.PostResponseHandler;
 import com.maxkb4j.application.mapper.ApplicationChatMapper;
 import com.maxkb4j.application.mapper.ApplicationChatShareLinkMapper;
 import com.maxkb4j.application.service.*;
-import com.maxkb4j.application.vo.ApplicationChatRecordVO;
+import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.application.vo.ChatRecordDetailVO;
 import com.maxkb4j.application.vo.ShareChatVO;
@@ -147,9 +147,9 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
      * 约定：下层（pipeline/workflow）不得先向 sink emit 错误再抛异常，否则会重复收尾。
      * </p>
      */
-    public CompletableFuture<Void> chatMessageAsync(ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
+    public void chatMessageAsync(ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
-        return CompletableFuture
+        CompletableFuture
                 .runAsync(() -> chatMessage(chatParams, chatState, safeCallback), chatTaskExecutor)
                 .whenComplete((ignored, throwable) -> {
                     if (throwable == null) {
@@ -330,7 +330,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         }
         ApplicationChatEntity chatEntity = this.lambdaQuery().select(ApplicationChatEntity::getSummary).eq(ApplicationChatEntity::getId, chatShareLink.getChatId()).one();
         shareChatVO.setSummary(chatEntity != null ? chatEntity.getSummary() : null);
-        List<ApplicationChatRecordVO> chatRecordList = chatRecordService.listVOByIds(chatShareLink.getChatId(), chatShareLink.getChatRecordIds());
+        List<ChatRecordVO> chatRecordList = chatRecordService.listVOByIds(chatShareLink.getChatId(), chatShareLink.getChatRecordIds());
         shareChatVO.setChatRecordList(chatRecordList);
         return shareChatVO;
     }

@@ -10,7 +10,7 @@ import com.maxkb4j.application.entity.ApplicationChatEntity;
 import com.maxkb4j.application.entity.ApplicationChatRecordEntity;
 import com.maxkb4j.application.mapper.ApplicationChatMapper;
 import com.maxkb4j.application.mapper.ApplicationChatRecordMapper;
-import com.maxkb4j.application.vo.ApplicationChatRecordVO;
+import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.knowledge.dto.ParagraphDTO;
 import com.maxkb4j.knowledge.service.IDocumentService;
 import com.maxkb4j.knowledge.service.IParagraphService;
@@ -107,7 +107,7 @@ class ApplicationChatRecordServiceImplSecurityTest {
     void listVOByIds_includesChatId() {
         when(recordMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(List.of());
 
-        List<ApplicationChatRecordVO> result = recordService.listVOByIds(CHAT_ID, List.of(RECORD_ID));
+        List<ChatRecordVO> result = recordService.listVOByIds(CHAT_ID, List.of(RECORD_ID));
 
         assertTrue(result.isEmpty());
         ArgumentCaptor<LambdaQueryWrapper<ApplicationChatRecordEntity>> captor = ArgumentCaptor.captor();
@@ -121,7 +121,7 @@ class ApplicationChatRecordServiceImplSecurityTest {
     void chatRecordPage_foreignChat_returnsEmptyWithoutQueryingRecords() {
         when(chatMapper.selectCount(any(LambdaQueryWrapper.class))).thenReturn(0L);
 
-        IPage<ApplicationChatRecordVO> result = recordService.chatRecordPage(APP_ID, CHAT_ID, 1, 10);
+        IPage<ChatRecordVO> result = recordService.chatRecordPage(APP_ID, CHAT_ID, 1, 10);
 
         assertTrue(result.getRecords().isEmpty());
         verify(recordMapper, never()).selectPage(any(), any());

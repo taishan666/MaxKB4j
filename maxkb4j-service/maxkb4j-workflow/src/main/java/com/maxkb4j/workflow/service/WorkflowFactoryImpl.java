@@ -61,7 +61,7 @@ public class WorkflowFactoryImpl implements WorkflowFactory {
         }
 
         Execution execution = Execution.create(graph, context, registry,
-                chatCallback(spec.getCallback(), chatParams), parameters);
+                chatCallback(spec.getCallback(), chatParams), parameters, spec.getPriorDetails());
         return new KernelWorkflow(WorkflowMode.APPLICATION, execution, List.of(startNodeId(chatParams)));
     }
 

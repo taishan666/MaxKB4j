@@ -46,9 +46,9 @@ public final class FormContent extends Content {
 
     @Override
     protected void writeOwnFields(Map<String, Object> target) {
-        target.put("form_field_list", formFieldList);
-        target.put("form_content_format", formContentFormat);
-        target.put("is_submit", submitted);
-        target.put("form_data", formData);
+        target.put("formFieldList", formFieldList);
+        target.put("formContentFormat", formContentFormat);
+        target.put("isSubmit", submitted);
+        target.put("formData", formData);
     }
 }

@@ -59,6 +59,7 @@ public abstract class WorkflowNode {
     private volatile NodeStatus status = NodeStatus.BEFORE_RUNNING;
     private volatile boolean cancelled;
     private volatile String errMessage = "";
+    private Map<String, Object> priorDetail;
     private long startTime;
 
     protected WorkflowNode(LfNode definition, NodeScope scope) {
@@ -109,6 +110,21 @@ public abstract class WorkflowNode {
      */
     protected Map<String, Object> data() {
         return data;
+    }
+
+    /**
+     * 上一轮暂停时本节点留下的详情。节点可据此合并自己跨轮次累积的内容
+     * （如循环节点已完成的迭代），避免续跑时被整条替换而丢失。
+     */
+    public void priorDetail(Map<String, Object> priorDetail) {
+        this.priorDetail = priorDetail;
+    }
+
+    /**
+     * 上一轮暂停时本节点留下的详情；首次执行时为 null。
+     */
+    protected Map<String, Object> priorDetail() {
+        return priorDetail;
     }
 
     // ==================== 生命周期 ====================

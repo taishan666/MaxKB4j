@@ -67,7 +67,7 @@ public class StartNode extends WorkflowNode {
         scope().writeTo(WorkflowContext.GLOBAL, "chatUser", parameters.get("chat_user"));
         scope().writeTo(WorkflowContext.GLOBAL, "chatUserGroup", parameters.get("chat_user_group"));
 
-        Object formData = parameters.get("form_data");
+        Object formData = parameters.get("formData");
         if (formData instanceof Map<?, ?> formDataMap) {
             formDataMap.forEach((key, value) ->
                     scope().writeTo(WorkflowContext.GLOBAL, String.valueOf(key), value));

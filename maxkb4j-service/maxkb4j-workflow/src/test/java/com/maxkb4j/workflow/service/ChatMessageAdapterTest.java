@@ -66,10 +66,10 @@ class ChatMessageAdapterTest {
     void 表单字段按蛇形命名序列化() {
         String json = JSON.toJSONString(ChatMessageAdapter.toMessage(formContent(), "chat-1", "rec-1"));
 
-        assertThat(json).contains("\"form_field_list\"");
-        assertThat(json).contains("\"form_content_format\"");
-        assertThat(json).contains("\"is_submit\"");
-        assertThat(json).contains("\"form_data\"");
+        assertThat(json).contains("\"formFieldList\"");
+        assertThat(json).contains("\"formContentFormat\"");
+        assertThat(json).contains("\"isSubmit\"");
+        assertThat(json).contains("\"formData\"");
     }
 
     @Test

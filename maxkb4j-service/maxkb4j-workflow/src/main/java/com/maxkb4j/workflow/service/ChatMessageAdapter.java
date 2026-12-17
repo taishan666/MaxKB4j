@@ -46,10 +46,10 @@ public final class ChatMessageAdapter {
                         .index(position == null ? null : position.index())
                         .children(toChildNode(position == null ? null : position.children()))
                         .build())
-                .formFieldList(mapList(fields.get("form_field_list")))
-                .formContentFormat(string(fields, "form_content_format"))
-                .isSubmit(bool(fields.get("is_submit")))
-                .formData(map(fields.get("form_data")))
+                .formFieldList(mapList(fields.get("formFieldList")))
+                .formContentFormat(string(fields, "formContentFormat"))
+                .isSubmit(bool(fields.get("isSubmit")))
+                .formData(map(fields.get("formData")))
                 .build();
 
         ChatMessageVO message = new ChatMessageVO();

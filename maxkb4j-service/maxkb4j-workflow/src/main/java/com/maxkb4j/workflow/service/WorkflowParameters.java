@@ -34,11 +34,10 @@ public final class WorkflowParameters {
         parameters.put("document_list", chatParams.getDocumentList());
         parameters.put("audio_list", chatParams.getAudioList());
         parameters.put("other_list", chatParams.getOtherList());
-        parameters.put("form_data", chatParams.getFormData());
+        parameters.put("formData", chatParams.getFormData());
         parameters.put("chat_id", chatParams.getChatId());
         parameters.put("chat_record_id", chatParams.getChatRecordId());
-        parameters.put("chat_params", chatParams);
-        parameters.put("chat_state", chatState);
+        parameters.put("chunkId", chatParams.getChunkId());
         parameters.put("chat_user_id", chatState == null ? null : chatState.getChatUserId());
         parameters.put("chat_user_type", chatState == null ? null : chatState.getChatUserType());
         parameters.put("chat_user", chatState == null ? null : chatState.getChatUser());
@@ -46,6 +45,8 @@ public final class WorkflowParameters {
         parameters.put("history_chat_record", history(chatState));
         parameters.put("position", toPosition(chatParams.getPosition()));
         parameters.put("chunk_id", chatParams.getChunkId());
+        parameters.put("chat_params", chatParams);
+        parameters.put("chat_state", chatState);
         return parameters;
     }
 

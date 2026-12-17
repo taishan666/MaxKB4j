@@ -31,7 +31,7 @@ public class UserSelectNode extends WorkflowNode {
     /** 执行参数中暂停位置的键。 */
     private static final String POSITION_PARAM = "position";
     /** 执行参数中表单数据的键。 */
-    private static final String FORM_DATA_PARAM = "form_data";
+    private static final String FORM_DATA_PARAM = "formData";
 
     public UserSelectNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
@@ -56,14 +56,14 @@ public class UserSelectNode extends WorkflowNode {
                     .findFirst()
                     .orElse("");
 
-            scope().write("is_submit", true);
-            scope().write("form_data", formData);
+            scope().write("isSubmit", true);
+            scope().write("formData", formData);
             scope().write("branch_id", branchId);
             scope().write("branch_name", branchName);
-            detail().put("form_data", formData);
+            detail().put("formData", formData);
             detail().put("branch_id", branchId);
             detail().put("branch_name", branchName);
-            detail().put("is_submit", true);
+            detail().put("isSubmit", true);
             detail().put("chatRecordId", scope().parameter("chat_record_id"));
 
             complete(NodeStatus.SUCCESS, List.of(branchAnchor(branchId)), null, Signal.NONE);
@@ -78,13 +78,13 @@ public class UserSelectNode extends WorkflowNode {
         List<RadioCardField> formFieldList = List.of(new RadioCardField(labelName, SELECT_CARD, options));
 
         JSONObject formSetting = new JSONObject();
-        formSetting.put("form_field_list", formFieldList);
+        formSetting.put("formFieldList", formFieldList);
         String answer = "<" + CARD_SELECTION_RENDER_TAG + ">" + formSetting + "</" + CARD_SELECTION_RENDER_TAG + ">";
 
-        scope().write("form_field_list", formFieldList);
-        scope().write("is_submit", false);
+        scope().write("formFieldList", formFieldList);
+        scope().write("isSubmit", false);
         detail().put("answer", answer);
-        detail().put("is_submit", false);
+        detail().put("isSubmit", false);
         detail().put("chatRecordId", scope().parameter("chat_record_id"));
         emit(new TextContent(id(), answer, NodeStatus.SUCCESS, nodeInfo(), Position.of(id())));
 

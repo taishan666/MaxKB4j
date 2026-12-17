@@ -18,7 +18,7 @@ import com.maxkb4j.application.entity.ApplicationChatRecordEntity;
 import com.maxkb4j.application.mapper.ApplicationChatMapper;
 import com.maxkb4j.application.mapper.ApplicationChatRecordMapper;
 import com.maxkb4j.application.service.IApplicationChatRecordInternalService;
-import com.maxkb4j.application.vo.ApplicationChatRecordVO;
+import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ParagraphRecordVO;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
@@ -124,6 +124,19 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
         return entity == null ? null : entity.getWorkflowContext();
     }
 
+    @Override
+    public JSONObject getRunDetails(String chatId, String chatRecordId) {
+        if (chatId == null || chatId.isBlank() || chatRecordId == null || chatRecordId.isBlank()) {
+            return null;
+        }
+        ApplicationChatRecordEntity entity = baseMapper.selectOne(
+                Wrappers.<ApplicationChatRecordEntity>lambdaQuery()
+                        .select(ApplicationChatRecordEntity::getDetails)
+                        .eq(ApplicationChatRecordEntity::getId, chatRecordId)
+                        .eq(ApplicationChatRecordEntity::getChatId, chatId));
+        return entity == null ? null : entity.getDetails();
+    }
+
     private ChatRecordDTO getChatRecordFromDb(String chatId, String chatRecordId) {
         ApplicationChatRecordEntity chatRecordEntity = baseMapper.selectOne(
                 Wrappers.<ApplicationChatRecordEntity>lambdaQuery()
@@ -133,20 +146,20 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
     }
 
     @Override
-    public ApplicationChatRecordVO getChatRecordInfo(String appId, String chatId, String chatRecordId) {
+    public ChatRecordVO getChatRecordInfo(String appId, String chatId, String chatRecordId) {
         return convert(getChatRecord(appId,chatId, chatRecordId));
     }
 
-    private ApplicationChatRecordVO convert(ApplicationChatRecordEntity chatRecordEntity) {
+    private ChatRecordVO convert(ApplicationChatRecordEntity chatRecordEntity) {
         ChatRecordDTO chatRecord = BeanUtil.copy(chatRecordEntity, ChatRecordDTO.class);
         return convert(chatRecord);
     }
 
-    private ApplicationChatRecordVO convert(ChatRecordDTO chatRecord) {
+    private ChatRecordVO convert(ChatRecordDTO chatRecord) {
         if (Objects.isNull(chatRecord)) {
             return null;
         }
-        ApplicationChatRecordVO chatRecordVO = BeanUtil.copy(chatRecord, ApplicationChatRecordVO.class);
+        ChatRecordVO chatRecordVO = BeanUtil.copy(chatRecord, ChatRecordVO.class);
         chatRecordVO.setParagraphList(new ArrayList<>());
         JSONObject details = chatRecord.getDetails();
         if (details != null && !details.isEmpty()) {
@@ -189,14 +202,14 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
 
 
     @Override
-    public IPage<ApplicationChatRecordVO> chatRecordPage(String appId, String chatId, int current, int size) {
+    public IPage<ChatRecordVO> chatRecordPage(String appId, String chatId, int current, int size) {
         if (chatBelongsToApp(appId, chatId)) {
             return chatRecordPage(chatId, current, size);
         }
         return new Page<>(current, size);
     }
 
-    public IPage<ApplicationChatRecordVO> chatRecordPage(String chatId, int current, int size) {
+    public IPage<ChatRecordVO> chatRecordPage(String chatId, int current, int size) {
         Page<ApplicationChatRecordEntity> chatRecordpage = new Page<>(current, size);
         LambdaQueryWrapper<ApplicationChatRecordEntity> wrapper = Wrappers.lambdaQuery();
         wrapper.eq(ApplicationChatRecordEntity::getChatId, chatId);
@@ -206,7 +219,7 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
     }
 
     @Override
-    public List<ApplicationChatRecordVO> listVOByIds(String chatId, List<String> ids) {
+    public List<ChatRecordVO> listVOByIds(String chatId, List<String> ids) {
         if (CollectionUtils.isEmpty(ids)) {
             return List.of();
         }

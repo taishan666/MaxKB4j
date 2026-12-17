@@ -200,10 +200,6 @@ public class ApplicationNode extends WorkflowNode {
         return parentParams.getChildNode() == null ? null : parentParams.getChildNode().getChatRecordId();
     }
 
-    private String childRuntimeNodeId(ChatParams parentParams) {
-        return parentParams.getChildNode() == null ? null : parentParams.getChildNode().getRuntimeNodeId();
-    }
-
     /**
      * 应用节点参数。
      */

@@ -22,13 +22,9 @@ public class MessageContent {
     private ContentPosition position;
 
     /** 表单内容块专用字段，线格式沿用前端表单渲染器已解析的蛇形命名。 */
-    @JSONField(name = "form_field_list")
     private List<Map<String, Object>> formFieldList;
-    @JSONField(name = "form_content_format")
     private String formContentFormat;
-    @JSONField(name = "is_submit")
     private Boolean isSubmit;
-    @JSONField(name = "form_data")
     private Map<String, Object> formData;
 
 }

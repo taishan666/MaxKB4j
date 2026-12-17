@@ -8,7 +8,7 @@ import java.util.Date;
 import java.util.List;
 
 @Data
-public class ApplicationChatRecordVO {
+public class ChatRecordVO {
     private String id;
     private String voteStatus;
     private String voteReason;
@@ -18,19 +18,14 @@ public class ApplicationChatRecordVO {
     private Integer messageTokens;
     private Integer answerTokens;
     private Integer cost;
-    private JSONObject details;
     private List<String> improveParagraphIdList;
     private Float runTime;
     private Integer index;
     private String chatId;
     private JSONArray answerTextList;
+    private JSONArray messages;
     private List<ParagraphRecordVO> paragraphList;
     private String paddingProblemText;
     private List<JSONObject> executionDetails;
     private Date createTime;
-
-    public void setExecutionDetails(List<JSONObject> executionDetails) {
-        this.executionDetails = executionDetails;
-        this.setDetails(null);
-    }
 }

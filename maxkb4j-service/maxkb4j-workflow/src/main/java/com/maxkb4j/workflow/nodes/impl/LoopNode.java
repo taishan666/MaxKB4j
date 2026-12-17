@@ -96,7 +96,7 @@ public class LoopNode extends WorkflowNode {
             }
             if (outcome.signal() == Signal.FORM) {
                 // 循环体命中表单：向上传播暂停，等用户提交后按 position 恢复到本轮
-                writeLoopState(index, item, outcome.contextSnapshot(), iterationDetails);
+                writeLoopState(index, item, outcome.contextSnapshot(), iterationDetails, startIndex);
                 complete(NodeStatus.SUCCESS, null, null, Signal.FORM);
                 return;
             }
@@ -108,7 +108,7 @@ public class LoopNode extends WorkflowNode {
             // CONTINUE 与正常结束都进入下一轮
         }
 
-        writeLoopState(Math.min(index, Math.max(items.size() - 1, 0)), item, null, iterationDetails);
+        writeLoopState(Math.min(index, Math.max(items.size() - 1, 0)), item, null, iterationDetails, startIndex);
         complete(NodeStatus.SUCCESS, null, null, null);
     }
 
@@ -222,7 +222,7 @@ public class LoopNode extends WorkflowNode {
      * 把循环状态写进上下文与详情：下游用 {@code [循环节点id, 字段]} 引用。
      */
     private void writeLoopState(int index, Object item, Map<String, Object> lastContext,
-                                List<List<Map<String, Object>>> iterationDetails) {
+                                List<List<Map<String, Object>>> iterationDetails, int startIndex) {
         scope().write("index", index);
         scope().write("item", item);
         // 循环变量在循环体内写入父层的 loop 作用域，这里再镜像到本节点作用域，
@@ -232,9 +232,41 @@ public class LoopNode extends WorkflowNode {
             scope().write("last_context", lastContext);
         }
 
-        detail().put("children", iterationDetails);
+        detail().put("children", mergeChildren(iterationDetails, startIndex));
         detail().put("current_index", index);
         detail().put("current_item", item);
+    }
+
+    /**
+     * 续跑时保留暂停前已完成的迭代详情，本轮新跑的迭代接在后面。
+     * 没有上一轮详情（首次执行）时直接返回本轮结果。
+     */
+    private List<List<Map<String, Object>>> mergeChildren(List<List<Map<String, Object>>> current, int startIndex) {
+        List<List<Map<String, Object>>> merged = new ArrayList<>();
+        Map<String, Object> prior = priorDetail();
+        Object priorChildren = prior == null ? null : prior.get("children");
+        if (priorChildren instanceof List<?> children) {
+            // 只保留续跑起点之前的迭代：起点那一轮会被本轮重跑并覆盖
+            for (int i = 0; i < Math.min(startIndex, children.size()); i++) {
+                if (children.get(i) instanceof List<?> iteration) {
+                    merged.add(toDetailList(iteration));
+                }
+            }
+        }
+        merged.addAll(current);
+        return merged;
+    }
+
+    private static List<Map<String, Object>> toDetailList(List<?> iteration) {
+        List<Map<String, Object>> details = new ArrayList<>(iteration.size());
+        for (Object item : iteration) {
+            if (item instanceof Map<?, ?> detail) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> typed = (Map<String, Object>) detail;
+                details.add(typed);
+            }
+        }
+        return details;
     }
 
     /**

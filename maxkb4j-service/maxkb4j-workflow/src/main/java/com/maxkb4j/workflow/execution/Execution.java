@@ -42,6 +42,9 @@ import java.util.concurrent.TimeoutException;
 @Slf4j
 public final class Execution {
 
+    /** 节点详情中承载节点 id 的键，用于在上一轮详情里定位起点节点。 */
+    private static final String NODE_ID_KEY = "nodeId";
+
     private final WorkflowGraph graph;
     private final WorkflowContext context;
     private final NodeRegistry registry;
@@ -49,33 +52,40 @@ public final class Execution {
     private final Map<String, Object> parameters;
     private final Executor executor;
     private final boolean ownsExecutor;
+    /** 上一轮已执行节点的详情，续跑时据此保留暂停前的内容。 */
+    private final List<Map<String, Object>> priorDetails;
 
     private final Object lock = new Object();
     private final Map<String, WorkflowNode> nodes = new LinkedHashMap<>();
     private final CompletableFuture<Void> completion = new CompletableFuture<>();
 
     private volatile Signal signal = Signal.NONE;
+    private String startNodeId;
     private Throwable error;
     private boolean done;
 
     public Execution(WorkflowGraph graph, WorkflowContext context, NodeRegistry registry,
-                     ExecutionCallback callback, Map<String, Object> parameters, Executor executor) {
+                     ExecutionCallback callback, Map<String, Object> parameters,
+                     List<Map<String, Object>> priorDetails, Executor executor) {
         this.graph = graph;
         this.context = context;
         this.registry = registry;
         this.callback = callback == null ? ExecutionCallback.noop() : callback;
         this.parameters = copyParameters(parameters);
+        this.priorDetails = priorDetails == null ? List.of() : List.copyOf(priorDetails);
         this.executor = executor;
         this.ownsExecutor = false;
     }
 
     private Execution(WorkflowGraph graph, WorkflowContext context, NodeRegistry registry,
-                      ExecutionCallback callback, Map<String, Object> parameters) {
+                      ExecutionCallback callback, Map<String, Object> parameters,
+                      List<Map<String, Object>> priorDetails) {
         this.graph = graph;
         this.context = context;
         this.registry = registry;
         this.callback = callback == null ? ExecutionCallback.noop() : callback;
         this.parameters = copyParameters(parameters);
+        this.priorDetails = priorDetails == null ? List.of() : List.copyOf(priorDetails);
         this.executor = Executors.newVirtualThreadPerTaskExecutor();
         this.ownsExecutor = true;
     }
@@ -94,7 +104,16 @@ public final class Execution {
      */
     public static Execution create(WorkflowGraph graph, WorkflowContext context, NodeRegistry registry,
                                    ExecutionCallback callback, Map<String, Object> parameters) {
-        return new Execution(graph, context, registry, callback, parameters);
+        return new Execution(graph, context, registry, callback, parameters, List.of());
+    }
+
+    /**
+     * 创建执行，节点任务跑在虚拟线程上，并带上上一轮的节点详情用于续跑合并。
+     */
+    public static Execution create(WorkflowGraph graph, WorkflowContext context, NodeRegistry registry,
+                                   ExecutionCallback callback, Map<String, Object> parameters,
+                                   List<Map<String, Object>> priorDetails) {
+        return new Execution(graph, context, registry, callback, parameters, priorDetails);
     }
 
     /**
@@ -103,7 +122,16 @@ public final class Execution {
     public static Execution create(WorkflowGraph graph, WorkflowContext context, NodeRegistry registry,
                                    ExecutionCallback callback, Map<String, Object> parameters,
                                    Executor executor) {
-        return new Execution(graph, context, registry, callback, parameters, executor);
+        return new Execution(graph, context, registry, callback, parameters, List.of(), executor);
+    }
+
+    /**
+     * 创建执行，节点任务跑在指定执行器上，并带上上一轮的节点详情用于续跑合并。
+     */
+    public static Execution create(WorkflowGraph graph, WorkflowContext context, NodeRegistry registry,
+                                   ExecutionCallback callback, Map<String, Object> parameters,
+                                   List<Map<String, Object>> priorDetails, Executor executor) {
+        return new Execution(graph, context, registry, callback, parameters, priorDetails, executor);
     }
 
     // ==================== 访问器 ====================
@@ -155,6 +183,7 @@ public final class Execution {
         if (start == null) {
             throw new IllegalArgumentException("开始节点不存在: " + startNodeId);
         }
+        this.startNodeId = startNodeId;
         List<WorkflowNode> instances;
         synchronized (lock) {
             instances = instantiate(List.of(start), true);
@@ -201,6 +230,14 @@ public final class Execution {
                 continue;
             }
             WorkflowNode node = registry.create(candidate, new NodeScope(this, candidate.getId()));
+            if (explicit) {
+                // 显式起始节点就是上一轮暂停的位置：把旧详情交给它，节点据此合并跨轮次累积的内容。
+                // 必须在实例化时设置——节点在执行过程中就会写详情，等到汇总时再给就晚了。
+                int positionIndex = indexOfPriorNode(candidate.getId());
+                if (positionIndex >= 0) {
+                    node.priorDetail(priorDetails.get(positionIndex));
+                }
+            }
             nodes.put(node.id(), node);
             context.markStarted(node.id());
             instances.add(node);
@@ -333,15 +370,41 @@ public final class Execution {
     }
 
     /**
-     * 所有已执行节点的运行详情，按派发顺序编号。
+     * 节点运行详情：续跑时保留上一轮已执行节点的详情，本轮节点在其后接续。
+     *
+     * <p>起点节点是上一轮暂停的位置，它的新详情替换暂停时留下的那条；
+     * 其余本轮节点依次追加，序号从起点节点的位置往后排，避免序号回退。</p>
      */
     public List<Map<String, Object>> details() {
-        List<WorkflowNode> snapshot = executedNodes();
-        List<Map<String, Object>> result = new ArrayList<>(snapshot.size());
-        for (int index = 0; index < snapshot.size(); index++) {
-            result.add(snapshot.get(index).getDetail(index));
+        List<WorkflowNode> current = executedNodes();
+        List<Map<String, Object>> merged = new ArrayList<>(priorDetails);
+        int positionIndex = indexOfPriorNode(startNodeId);
+        int offset = positionIndex >= 0 ? positionIndex : priorDetails.size();
+
+        for (int i = 0; i < current.size(); i++) {
+            Map<String, Object> detail = current.get(i).getDetail(offset + i);
+            if (i == 0 && positionIndex >= 0) {
+                merged.set(positionIndex, detail);
+            } else {
+                merged.add(detail);
+            }
         }
-        return result;
+        return merged;
+    }
+
+    /**
+     * 起点节点在上一轮详情里的位置；不存在时返回 -1，本轮详情整体追加在后面。
+     */
+    private int indexOfPriorNode(String nodeId) {
+        if (nodeId == null) {
+            return -1;
+        }
+        for (int i = 0; i < priorDetails.size(); i++) {
+            if (nodeId.equals(priorDetails.get(i).get(NODE_ID_KEY))) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /**

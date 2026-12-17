@@ -163,7 +163,7 @@ class FormNodeTest {
                 chainEdges("form"), Map.of());
 
         assertThat(execution.signal()).isEqualTo(Signal.FORM);
-        assertThat(formContent().toMap()).containsEntry("is_submit", false);
+        assertThat(formContent().toMap()).containsEntry("isSubmit", false);
     }
 
     @Test
@@ -174,7 +174,7 @@ class FormNodeTest {
 
         Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put("position", Position.of("form"));
-        parameters.put("form_data", Map.of("name", "张三"));
+        parameters.put("formData", Map.of("name", "张三"));
         parameters.put("chunkId", "chunk-from-frontend");
 
         Execution execution = run(
@@ -183,10 +183,10 @@ class FormNodeTest {
 
         assertThat(execution.signal()).isEqualTo(Signal.NONE);
         assertThat(formContent().id()).isEqualTo("chunk-from-frontend");
-        assertThat(formContent().toMap()).containsEntry("is_submit", true);
+        assertThat(formContent().toMap()).containsEntry("isSubmit", true);
         // 提交数据写进上下文供下游引用
         assertThat(execution.context().read("form", "name")).isEqualTo("张三");
-        assertThat(execution.context().read("form", "form_data")).isEqualTo(Map.of("name", "张三"));
+        assertThat(execution.context().read("form", "formData")).isEqualTo(Map.of("name", "张三"));
     }
 
     @Test
@@ -389,12 +389,12 @@ class FormNodeTest {
                 chainEdges("form"), Map.of());
 
         assertThat(execution.signal()).isEqualTo(Signal.FORM);
-        assertThat(formContent().toMap()).containsEntry("form_content_format", "请填写：{{form}}");
+        assertThat(formContent().toMap()).containsEntry("formContentFormat", "请填写：{{form}}");
     }
 
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> formFieldList() {
-        return (List<Map<String, Object>>) formContent().toMap().get("form_field_list");
+        return (List<Map<String, Object>>) formContent().toMap().get("formFieldList");
     }
 
     private static String stackOf(List<Throwable> throwables) {
