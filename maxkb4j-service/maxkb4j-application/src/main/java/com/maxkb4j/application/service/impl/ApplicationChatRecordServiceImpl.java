@@ -20,9 +20,7 @@ import com.maxkb4j.application.mapper.ApplicationChatRecordMapper;
 import com.maxkb4j.application.service.IApplicationChatRecordInternalService;
 import com.maxkb4j.application.vo.ApplicationChatRecordVO;
 import com.maxkb4j.application.vo.ParagraphRecordVO;
-import com.maxkb4j.common.cache.ChatInfoStore;
 import com.maxkb4j.common.constant.ResourceType;
-import com.maxkb4j.common.domain.dto.ChatInfo;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.knowledge.dto.ParagraphDTO;
@@ -54,7 +52,6 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
     private final ApplicationChatMapper chatMapper;
     private final IDocumentService documentService;
     private final IResourceMappingService resourceMappingService;
-    private final ChatInfoStore chatInfoStore;
 
     private boolean chatBelongsToApp(String appId, String chatId) {
         return chatMapper.selectCount(Wrappers.<ApplicationChatEntity>lambdaQuery()
@@ -106,24 +103,6 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
 
     @Override
     public ChatRecordDTO getChatRecord(String appId, String chatId, String chatRecordId) {
-        ChatInfo chatInfo = chatInfoStore.get(chatId);
-        if (Objects.nonNull(chatInfo)) {
-            // 缓存命中：校验会话归属，防止跨应用越权读取
-            if (!Objects.equals(appId, chatInfo.getAppId())) {
-                return null;
-            }
-            if (!CollectionUtils.isEmpty(chatInfo.getChatRecordList())) {
-                ChatRecordDTO cached = chatInfo.getChatRecordList().stream()
-                        .filter(e -> Objects.equals(e.getId(), chatRecordId))
-                        .reduce((first, second) -> second) // 保留最后一个匹配的元素
-                        .orElse(null);
-                if (Objects.nonNull(cached)) {
-                    return cached;
-                }
-            }
-            // 缓存仅保留最近 100 条，未命中时按 chatId + recordId 回退查库（归属已在上方校验）
-            return getChatRecordFromDb(chatId, chatRecordId);
-        }
         // 缓存冷启动（会话过期/淘汰）：回退查库，但必须校验会话归属该应用
         if (!chatBelongsToApp(appId, chatId)) {
             return null;

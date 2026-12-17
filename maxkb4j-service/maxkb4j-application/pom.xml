@@ -19,6 +19,11 @@
             <artifactId>maxkb4j-application-api</artifactId>
             <version>${revision}</version>
         </dependency>
+        <!-- 会话历史滚动窗口缓存（Caffeine，进程内） -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.tarzan</groupId>
             <artifactId>maxkb4j-knowledge-api</artifactId>

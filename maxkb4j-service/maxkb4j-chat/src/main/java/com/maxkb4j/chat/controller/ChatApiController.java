@@ -109,7 +109,6 @@ public class ChatApiController {
                 .chatUserType(ChatUserType.ANONYMOUS_USER)
                 .source(ChatSource.ONLINE)
                 .ipAddress(clientIpResolver.getIp())
-                .debug(false)
                 .build();
         if (Boolean.TRUE.equals(params.getStream())) {
             return Flux.create(sink -> {

@@ -22,8 +22,6 @@ import com.maxkb4j.application.vo.ApplicationChatRecordVO;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.application.vo.ChatRecordDetailVO;
 import com.maxkb4j.application.vo.ShareChatVO;
-import com.maxkb4j.common.cache.ChatInfoStore;
-import com.maxkb4j.common.domain.dto.ChatInfo;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.domain.dto.ChatState;
@@ -46,7 +44,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * @author tarzan
@@ -64,7 +61,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     private final PostResponseHandler postResponseHandler;
     private final TaskExecutor chatTaskExecutor;
     private final ApplicationChatShareLinkMapper chatShareLinkMapper;
-    private final ChatInfoStore chatInfoStore;
+    private final ChatHistory chatHistory;
     private final ChatServiceBuilder chatServiceBuilder;
 
 
@@ -78,6 +75,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         LambdaQueryWrapper<ApplicationChatEntity> wrapper = Wrappers.lambdaQuery();
         wrapper.eq(ApplicationChatEntity::getApplicationId, appId)
                 .eq(ApplicationChatEntity::getChatUserId, userId)
+                .eq(ApplicationChatEntity::getIsDeleted, false)
                 .orderByDesc(ApplicationChatEntity::getCreateTime);
         return BeanUtil.copyPage(this.page(page, wrapper), HistoricalConversation.class);
     }
@@ -90,6 +88,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
             }
         }
         ApplicationChatEntity chatEntity= new ApplicationChatEntity();
+        chatEntity.setSummary("新建对话");
         chatEntity.setApplicationId(appId);
         chatEntity.setChatUserId(chatUserId);
         chatEntity.setChatUserType(ChatUserType.CHAT_USER.getKey());
@@ -103,64 +102,6 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         return chatEntity.getId();
     }
 
-
-    @Override
-    public ChatInfo getOrCreateChatInfo(String chatId, String appId, String chatUserId) {
-        ChatInfo chatInfo = lookupChatInfo(chatId, appId, chatUserId);
-        if (chatInfo != null) {
-            return chatInfo;
-        }
-        chatInfo = new ChatInfo(chatId, appId, chatUserId);
-        chatInfoStore.put(chatId, chatInfo);
-        return chatInfo;
-    }
-
-    private ChatInfo getChatInfo(String chatId, String appId, String chatUserId) {
-        ChatInfo chatInfo = lookupChatInfo(chatId, appId, chatUserId);
-        if (chatInfo == null) {
-            throw new ApiException("common.record.not.exists");
-        }
-        return chatInfo;
-    }
-
-    /**
-     * 查找会话信息：缓存优先，缓存 miss 时按 (chatId, appId, chatUserId) 查库并回填缓存；
-     * 不存在时返回 null，命中但应用/用户归属不匹配时抛出异常。
-     */
-    private ChatInfo lookupChatInfo(String chatId, String appId, String chatUserId) {
-        ChatInfo chatInfo = chatInfoStore.get(chatId);
-        if (chatInfo != null) {
-            boolean appMismatch = StringUtils.isNotBlank(appId) && !Objects.equals(appId, chatInfo.getAppId());
-            boolean userMismatch = StringUtils.isNotBlank(chatUserId) && chatInfo.getChatUserId() != null
-                    && !Objects.equals(chatUserId, chatInfo.getChatUserId());
-            if (appMismatch || userMismatch) {
-                throw new ApiException("common.record.not.exists");
-            }
-            if (chatInfo.getChatUserId() == null) {
-                chatInfo.setChatUserId(chatUserId);
-            }
-            return chatInfo;
-        }
-        if (StringUtils.isBlank(appId) || StringUtils.isBlank(chatUserId)) {
-            return null;
-        }
-        ApplicationChatEntity chatEntity = this.lambdaQuery()
-                .select(ApplicationChatEntity::getApplicationId, ApplicationChatEntity::getChatUserId)
-                .eq(ApplicationChatEntity::getId, chatId)
-                .eq(ApplicationChatEntity::getApplicationId, appId)
-                .eq(ApplicationChatEntity::getChatUserId, chatUserId)
-                .one();
-        if (chatEntity == null) {
-            return null;
-        }
-        chatInfo = new ChatInfo(chatId, chatEntity.getApplicationId(), chatEntity.getChatUserId());
-        // ChatInfo.chatRecordList 设计为 CopyOnWriteArrayList 供多线程共享，
-        // 必须包装回并发容器，避免被普通 ArrayList 覆盖后并发写导致记录丢失/越界
-        chatInfo.setChatRecordList(new CopyOnWriteArrayList<>(chatRecordService.getChatRecords(chatId)));
-        chatInfoStore.put(chatInfo.getChatId(), chatInfo);
-        return chatInfo;
-    }
-
     public ChatResponse chatMessage(ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
         long startTime = System.currentTimeMillis();
         // 非流式对话 / MCP tools/call 等调用方不传 callback，归一化为空回调，避免链路中 NPE
@@ -169,19 +110,18 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
             safeCallback.onError(new AccessNumLimitException());
             return new ChatResponse(List.of(), null);
         }
-       // ChatInfo chatInfo = this.getChatInfo(chatParams.getChatId(), chatState.getAppId(), chatState.getChatUserId());
-        ApplicationVO application = applicationService.getAppDetail(chatState.getAppId(), chatState.getDebug());
+        ApplicationVO application = applicationService.getAppDetail(chatState.getAppId(), true);
         if (Objects.isNull(application)) {
             safeCallback.onError(new ApiException("application.not.found"));
             return new ChatResponse(List.of(), null);
         }
-       /* List<ChatRecordDTO> historyChatRecordList = chatInfo.getChatRecordList();
+        List<ChatRecordDTO> historyChatRecordList = chatHistory.load(chatParams.getChatId());
         chatState.setHistoryChatRecords(historyChatRecordList);
         if (StringUtils.isNotBlank(chatParams.getChatRecordId())) {
-            chatState.setChatRecord(resolveChatRecord(chatInfo, chatParams.getChatRecordId()));
+            chatState.setChatRecord(resolveChatRecord(historyChatRecordList, chatParams.getChatRecordId()));
         } else {
             chatParams.setChatRecordId(IdWorker.get32UUID());
-        }*/
+        }
         chatParams.setChatRecordId(IdWorker.get32UUID());
         IChatService chatService = chatServiceBuilder.getChatService(application.getType());
         ChatResponse chatResponse = chatService.chatMessage(application, chatParams, chatState, safeCallback);
@@ -194,18 +134,11 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
      * 解析重新回答的目标记录。缓存只保留最近 100 条，未命中时必须按 chatId + recordId 查库；
      * 不存在的记录直接拒绝，避免被误当作新增记录而覆盖数据并重复增加会话计数。
      */
-    ChatRecordDTO resolveChatRecord(ChatInfo chatInfo, String chatRecordId) {
-        ChatRecordDTO chatRecord = chatInfo.getChatRecordList().stream()
+    ChatRecordDTO resolveChatRecord(List<ChatRecordDTO> historyChatRecordList, String chatRecordId) {
+        return historyChatRecordList.stream()
                 .filter(e -> Objects.equals(e.getId(), chatRecordId))
                 .findFirst()
                 .orElse(null);
-        if (chatRecord == null) {
-            chatRecord = chatRecordService.getChatRecord(chatInfo.getAppId(),chatInfo.getChatId(), chatRecordId);
-        }
-        if (chatRecord == null) {
-            throw new ApiException("common.record.not.exists");
-        }
-        return chatRecord;
     }
 
     /**
@@ -239,8 +172,9 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     public boolean visitCountOver(ChatState chatState) {
         String appId = chatState.getAppId();
         String chatUserId = chatState.getChatUserId();
-        boolean debug = chatState.getDebug();
-        if (debug || Objects.isNull(appId)) {
+        ChatUserType chatUserType = chatState.getChatUserType();
+        List<ChatUserType> chatUserTypes=List.of(ChatUserType.ANONYMOUS_USER,ChatUserType.CHAT_USER);
+        if (!chatUserTypes.contains(chatUserType) || Objects.isNull(appId)) {
             return false;
         }
         boolean firstVisit = chatUserStatsService.ensureStatsExists(chatUserId, chatState.getChatUserType(), appId);
@@ -272,7 +206,6 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     @Transactional(rollbackFor = Exception.class)
     public Boolean deleteById(String chatId) {
         chatRecordService.lambdaUpdate().eq(ApplicationChatRecordEntity::getChatId, chatId).remove();
-        chatInfoStore.remove(chatId);
         return this.removeById(chatId);
     }
 

@@ -1,6 +1,7 @@
 package com.maxkb4j.application.handler.impl;
 
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.application.dto.ChatResponse;
 import com.maxkb4j.application.entity.ApplicationChatEntity;
@@ -9,8 +10,7 @@ import com.maxkb4j.application.handler.PostResponseHandler;
 import com.maxkb4j.application.mapper.ApplicationChatMapper;
 import com.maxkb4j.application.service.ApplicationChatUserStatsService;
 import com.maxkb4j.application.service.IApplicationChatRecordInternalService;
-import com.maxkb4j.common.cache.ChatInfoStore;
-import com.maxkb4j.common.domain.dto.ChatInfo;
+import com.maxkb4j.application.service.impl.ChatHistory;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.domain.dto.ChatState;
@@ -42,32 +42,21 @@ public class ChatPostHandler implements PostResponseHandler {
 
     private final ApplicationChatUserStatsService chatUserStatsService;
     private final ApplicationChatMapper chatMapper;
+    private final ChatHistory chatHistory;
     private final IApplicationChatRecordInternalService chatRecordService;
-    private final ChatInfoStore chatInfoStore;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void handler(ChatParams chatParams, ChatState chatState, ChatResponse chatResponse, long startTime) {
         String chatId = chatParams.getChatId();
         float runTime = (System.currentTimeMillis() - startTime) / 1000F;
-
-        // 1. 构建对话记录
-        ChatInfo existing = chatInfoStore.get(chatId);
-        final ChatInfo chatInfo;
-        if (existing == null) {
-            // 缓存缺失：立即放入空容器供并发请求共享；记录本身待事务提交后再写入
-            chatInfo = new ChatInfo(chatId, chatState.getAppId());
-            chatInfoStore.put(chatId, chatInfo);
-        } else {
-            chatInfo = existing;
-        }
         ChatRecordDTO chatRecord = chatState.getChatRecord();
         // chatRecord == null 表示新增对话记录，chatRecord != null 表示补充/覆盖已有记录
-        saveChat(chatId, chatState, chatInfo, chatParams.getMessage().getContent(), chatRecord == null);
-        ApplicationChatRecordEntity chatRecordEntity = buildChatRecordEntity(chatParams, chatResponse, runTime, chatInfo, chatRecord);
+        saveChat(chatId, chatState, chatParams.getMessage().getContent(), chatRecord == null);
+        ApplicationChatRecordEntity chatRecordEntity = buildChatRecordEntity(chatParams, chatResponse, runTime, chatHistory.load(chatId), chatRecord);
         ChatRecordDTO chatRecordDTO = BeanUtil.copy(chatRecordEntity, ChatRecordDTO.class);
         chatRecordService.saveOrUpdate(chatRecordEntity);
-        registerAfterCommit(() -> chatInfo.addChatRecord(chatRecordDTO));
+        registerAfterCommit(() -> chatHistory.append(chatId, chatRecordDTO));
     }
 
     /**
@@ -75,7 +64,7 @@ public class ChatPostHandler implements PostResponseHandler {
      */
     private ApplicationChatRecordEntity buildChatRecordEntity(ChatParams chatParams,
                                                               ChatResponse chatResponse, float runTime,
-                                                              ChatInfo chatInfo, ChatRecordDTO chatRecord) {
+                                                              List<ChatRecordDTO> chatRecordList, ChatRecordDTO chatRecord) {
         int messageTokens = chatResponse.getMessageTokens();
         int answerTokens = chatResponse.getAnswerTokens();
         ApplicationChatRecordEntity chatRecordEntity = new ApplicationChatRecordEntity();
@@ -98,7 +87,7 @@ public class ChatPostHandler implements PostResponseHandler {
             chatRecordEntity.setVoteStatus(chatRecord.getVoteStatus());
         } else {
             // 新记录：索引取决于缓存中已有记录数（缓存丢失时回退为 0）
-            chatRecordEntity.setIndex(chatInfo != null ? chatInfo.getChatRecordList().size() + 1 : 0);
+            chatRecordEntity.setIndex(CollectionUtils.isNotEmpty(chatRecordList) ? chatRecordList.size() + 1 : 0);
             chatRecordEntity.setRunTime(runTime);
             chatRecordEntity.setVoteStatus(VOTE_STATUS_NONE);
         }
@@ -115,16 +104,16 @@ public class ChatPostHandler implements PostResponseHandler {
      * 同一事务内 catch 后回退 UPDATE 无法执行（"current transaction is aborted"），故不能用"先查/先插、冲突再更新"的写法。
      * </p>
      */
-    private void saveChat(String chatId, ChatState chatState, ChatInfo chatInfo, String problemText, boolean isNewRecord) {
+    private void saveChat(String chatId, ChatState chatState, String problemText, boolean isNewRecord) {
         // 补充/覆盖已存在的对话记录时，会话必然已创建，直接返回，避免重复累加 chat_record_count
         if (!isNewRecord) {
             return;
         }
         // 原子自增，避免并发"读-改-写"丢失更新；统计行已由 visitCountOver 确保存在
-        chatUserStatsService.incrementAccessNum(chatState.getChatUserId(), chatInfo.getAppId());
+        chatUserStatsService.incrementAccessNum(chatState.getChatUserId(), chatState.getAppId());
         ApplicationChatEntity chatEntity = new ApplicationChatEntity();
         chatEntity.setId(chatId);
-        chatEntity.setApplicationId(chatInfo.getAppId());
+        chatEntity.setApplicationId(chatState.getAppId());
         // problemText 理论上已被上游校验非空（@NotBlank）；此处兜底判空，防御手工构建 ChatParams
         // 的内部调用链（如 AgentExecutor、OpenAI 兼容接口）绕过校验传入 null
         String overview = problemText == null ? "" : problemText;

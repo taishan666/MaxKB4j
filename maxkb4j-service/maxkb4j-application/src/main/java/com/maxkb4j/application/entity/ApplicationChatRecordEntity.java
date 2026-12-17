@@ -37,5 +37,7 @@ public class ApplicationChatRecordEntity extends BaseEntity {
     private String chatId;
     @TableField(typeHandler = JSONBTypeHandler.class)
     private JSONArray answerTextList;
+    @TableField(typeHandler = JSONBTypeHandler.class)
+    private JSONArray messages;
 
 }

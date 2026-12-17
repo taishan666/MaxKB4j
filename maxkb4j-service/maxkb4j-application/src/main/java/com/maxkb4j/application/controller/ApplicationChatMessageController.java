@@ -2,7 +2,6 @@ package com.maxkb4j.application.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.ChatDTO;
 import com.maxkb4j.application.dto.HistoricalConversation;
@@ -21,7 +20,6 @@ import com.maxkb4j.common.domain.vo.ResultCallback;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.enums.PermissionEnum;
-import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.ClientIpResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -61,18 +59,20 @@ public class ApplicationChatMessageController {
     @SaCheckPerm(PermissionEnum.APPLICATION_CHAT_LOG_READ)
     @PutMapping("/application/{id}/historical_conversation/{chatId}")
     public R<Boolean> historicalConversation(@PathVariable String id, @PathVariable String chatId, @RequestBody ChatDTO dto) {
-        ApplicationChatEntity chatEntity= BeanUtil.copy(dto, ApplicationChatEntity.class);
+        ApplicationChatEntity chatEntity= new ApplicationChatEntity();
+        chatEntity.setId(chatId);
+        chatEntity.setSummary(dto.getSummary());
+        return R.data(chatService.updateById(chatEntity));
+    }
+
+    @SaCheckPerm(PermissionEnum.APPLICATION_CHAT_LOG_READ)
+    @DeleteMapping("/application/{id}/historical_conversation/{chatId}")
+    public R<Boolean> historicalConversation(@PathVariable String id, @PathVariable String chatId) {
+        ApplicationChatEntity chatEntity= new ApplicationChatEntity();
         chatEntity.setApplicationId(id);
         chatEntity.setId(chatId);
-        chatEntity.setChatUserId(userContext.getUserId());
-        chatEntity.setChatUserType(ChatUserType.CHAT_USER.getKey());
-        chatEntity.setAsker(new JSONObject());
-        chatEntity.setMeta(new JSONObject());
-        chatEntity.setStarNum(0);
-        chatEntity.setTrampleNum(0);
-        chatEntity.setChatRecordCount(0);
-        chatEntity.setMarkSum(0);
-        return R.data(chatService.saveOrUpdate(chatEntity));
+        chatEntity.setIsDeleted(true);
+        return R.data(chatService.updateById(chatEntity));
     }
 
     @SaCheckPerm(PermissionEnum.APPLICATION_CHAT_LOG_READ)
@@ -89,10 +89,9 @@ public class ApplicationChatMessageController {
         ChatState chatState = ChatState.builder()
                 .appId(id)
                 .chatUserId(userContext.getUserId())
-                .chatUserType(ChatUserType.PLATFORM_USER)
+                .chatUserType(ChatUserType.SYSTEM_USER)
                 .source(ChatSource.ONLINE)
                 .ipAddress(clientIpResolver.getIp())
-                .debug(true)
                 .build();
         return Flux.<ServerSentEvent<String>>create(sink -> {
             ResultCallback<ChatMessageVO> callback= new ResultCallback<>() {

@@ -35,9 +35,6 @@ public class AgentExecutor extends AbsToolExecutor {
         String chatUserId = AGENT_CHAT_PREFIX + memoryId;
         // chatId 编入子应用 appId：同一父会话调用多个子应用时各自独立会话，避免互撞
         String chatId = chatUserId + "_" + appId;
-        // chatMessage 仅认缓存或库中已初始化的会话，先补初始化：
-        // 新会话写入缓存，已持久化的子会话从库中恢复历史记录
-        chatService.getOrCreateChatInfo(chatId, appId, chatUserId);
         ChatParams params = ChatParams.builder()
                 .chatId(chatId)
                 .message(InputMessage.builder().type("QUESTION").content(message).build())
@@ -49,7 +46,6 @@ public class AgentExecutor extends AbsToolExecutor {
                 .chatUserId(chatUserId)
                 .chatUserType(ChatUserType.ANONYMOUS_USER)
                 .source(ChatSource.ONLINE)
-                .debug(false)
                 .build();
         ChatResponse chatResponse = chatService.chatMessage(params, chatState, null);
         return chatResponse.getAnswer();

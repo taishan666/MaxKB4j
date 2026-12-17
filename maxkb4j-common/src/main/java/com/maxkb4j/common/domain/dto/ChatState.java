@@ -50,9 +50,6 @@ public class ChatState {
     private JSONObject chatUser;
     @Schema(description = "客户端ip地址")
     private String ipAddress;
-    @Schema(description = "是否调试模式")
-    @Builder.Default
-    private Boolean debug = false;
     @Schema(description = "历史聊天记录（按 chatId 加载）")
     private List<ChatRecordDTO> historyChatRecords;
     @Schema(description = "当前对话记录（重新回答时定位）")
@@ -73,7 +70,7 @@ public class ChatState {
     }
 
     public JSONObject getChatUser() {
-        return Objects.isNull(chatUser) ? new JSONObject(Map.of("username", "游客")) : chatUser;
+        return Objects.isNull(chatUser) ? new JSONObject(Map.of("id", chatUserId,"username", "游客")) : chatUser;
     }
 
     public ChatSource getSource() {

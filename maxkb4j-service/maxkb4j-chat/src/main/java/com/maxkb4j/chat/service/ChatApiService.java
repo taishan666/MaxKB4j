@@ -184,7 +184,6 @@ public class ChatApiService {
                             .chatUserId(apiKey.getId())
                             .chatUserType(ChatUserType.APPLICATION_API_KEY)
                             .source(ChatSource.API_CALL)
-                            .debug(false)
                             .build();
                     ChatResponse chatResponse = chatService.chatMessage(params, chatState, null);
                     Map<String, Object> content = Map.of("type", "text", "text", chatResponse.getAnswer());

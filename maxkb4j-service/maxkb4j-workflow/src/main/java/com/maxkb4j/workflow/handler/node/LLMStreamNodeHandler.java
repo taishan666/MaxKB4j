@@ -31,6 +31,7 @@ import org.apache.commons.lang3.StringUtils;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static com.maxkb4j.workflow.consts.WorkflowConstants.*;
 import static org.springframework.web.util.UriUtils.extractFileExtension;
@@ -208,6 +209,7 @@ public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
         String answerId= IdWorker.get32UUID();
         // 首个正文片段到达即代表思考结束，此时补发一条思考结束消息
         AtomicBoolean thinkingEnded = new AtomicBoolean(false);
+        AtomicReference<String> toolName= new AtomicReference<>("");
         tokenStream.onPartialThinking(thinking -> {
                     if (resultFuture.isDone()) {
                         return;
@@ -220,20 +222,19 @@ public abstract class LLMStreamNodeHandler extends StreamNodeHandler {
                     if (resultFuture.isDone()) {
                         return;
                     }
-                    String toolName=toolFormatterService.formatName(toolExecute.request());
+                    toolName.set(toolFormatterService.formatName(toolExecute.request()));
                     if (options.isResult() && options.toolOutputEnable()) {
-                        emitToolMessage(workflow, node, toolExecute.request().id(),toolName,toolExecute.request().arguments(),"","RUNNING");
+                        emitToolMessage(workflow, node, toolExecute.request().id(), toolName.get(),toolExecute.request().arguments(),"","RUNNING");
                     }
                 })
                 .onToolExecuted(toolExecute -> {
                     if (resultFuture.isDone()) {
                         return;
                     }
-                    String toolName=toolFormatterService.formatName(toolExecute.request());
                    // answerText.append(toolMessage);
                     if (options.isResult() && options.toolOutputEnable()) {
                         String status=toolExecute.hasFailed()?"FAILURE":"SUCCESS";
-                        emitToolMessage(workflow, node, toolExecute.request().id(),toolName,"",  toolExecute.result(),status);
+                        emitToolMessage(workflow, node, toolExecute.request().id(), toolName.get(),"",  toolExecute.result(),status);
                     }
                 })
                 .onPartialResponse(content -> {

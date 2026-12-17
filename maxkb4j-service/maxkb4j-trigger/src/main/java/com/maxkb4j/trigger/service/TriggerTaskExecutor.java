@@ -134,7 +134,7 @@ public class TriggerTaskExecutor {
                         // 同一触发器的执行共享同一统计行，accessNum 每日上限对触发器生效，
                         // 也不会每次执行都新增统计行（客户数趋势虚高）
                         .chatUserId(task.getTriggerId())
-                        .chatUserType(ChatUserType.TRIGGER_USER)
+                        .chatUserType(ChatUserType.SYSTEM_USER)
                         .source(ChatSource.TRIGGER)
                         .build();
                 // 异步执行 LLM 会话，避免阻塞调度线程；添加超时保护
