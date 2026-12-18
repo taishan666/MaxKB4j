@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.AddChatImproveDTO;
 import com.maxkb4j.application.dto.ChatImproveDTO;
 import com.maxkb4j.application.entity.ApplicationChatRecordEntity;
-import com.maxkb4j.application.service.IApplicationChatRecordInternalService;
+import com.maxkb4j.application.service.IApplicationChatRecordService;
 import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
@@ -27,7 +27,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ApplicationChatRecordController {
 
-    private final IApplicationChatRecordInternalService chatRecordService;
+    private final IApplicationChatRecordService chatRecordService;
 
     @SaCheckPerm(PermissionEnum.APPLICATION_CHAT_LOG_READ)
     @GetMapping("/application/{id}/chat/{chatId}/chat_record/{chatRecordId}")

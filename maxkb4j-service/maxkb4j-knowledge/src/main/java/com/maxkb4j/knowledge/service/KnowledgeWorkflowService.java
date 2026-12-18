@@ -120,7 +120,7 @@ public class KnowledgeWorkflowService {
         KnowledgeActionEntity knowledgeAction = new KnowledgeActionEntity();
         knowledgeAction.setKnowledgeId(id);
         knowledgeAction.setState("STARTED");
-        knowledgeAction.setDetails(new JSONObject());
+        knowledgeAction.setDetails(new JSONArray());
         knowledgeAction.setRunTime(0F);
         JSONObject meta = new JSONObject();
         String userId = userContext.getUserId();

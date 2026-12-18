@@ -1,5 +1,6 @@
 package com.maxkb4j.knowledge.service.impl;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -16,7 +17,7 @@ import java.util.Date;
 @Service
 public class KnowledgeActionServiceImpl extends ServiceImpl<KnowledgeActionMapper, KnowledgeActionEntity> implements IKnowledgeActionInternalService {
 
-    public void updateState(String id, JSONObject details, String state) {
+    public void updateState(String id, JSONArray details, String state) {
         KnowledgeActionEntity knowledgeActionEntity = baseMapper.selectById(id);
         // 工作流异步完成回调期间记录可能已被级联删除（如删除知识库时按 knowledgeId 清理），
         // 为 null 时跳过更新，避免 NPE 被丢弃的 future 静默吞掉

@@ -1,5 +1,6 @@
 package com.maxkb4j.knowledge.entity;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -14,7 +15,7 @@ import lombok.EqualsAndHashCode;
 public class KnowledgeActionEntity extends BaseEntity {
     private String state;
     @TableField(typeHandler = JSONBTypeHandler.class)
-    private JSONObject details;
+    private JSONArray details;
     private Float runTime;
     @TableField(typeHandler = JSONBTypeHandler.class)
     private JSONObject meta;

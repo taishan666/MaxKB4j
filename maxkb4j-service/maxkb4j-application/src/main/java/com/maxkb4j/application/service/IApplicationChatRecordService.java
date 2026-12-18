@@ -1,5 +1,6 @@
 package com.maxkb4j.application.service;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
@@ -15,7 +16,7 @@ import java.util.List;
 /**
  * 应用对话记录服务「对内」接口。
  */
-public interface IApplicationChatRecordInternalService extends IApplicationChatRecordApi, IService<ApplicationChatRecordEntity> {
+public interface IApplicationChatRecordService extends IApplicationChatRecordApi, IService<ApplicationChatRecordEntity> {
 
     List<ChatRecordDTO> getChatRecords(String chatId);
 
@@ -27,7 +28,7 @@ public interface IApplicationChatRecordInternalService extends IApplicationChatR
     /**
      * 读取上一轮持久化的节点运行时详情，用于断点续跑时保留已执行节点的详情；不存在时返回 null。
      */
-    JSONObject getRunDetails(String chatId, String chatRecordId);
+    JSONArray getRunDetails(String chatId, String chatRecordId);
 
     ChatRecordDTO getChatRecord(String appId, String chatId, String chatRecordId);
 

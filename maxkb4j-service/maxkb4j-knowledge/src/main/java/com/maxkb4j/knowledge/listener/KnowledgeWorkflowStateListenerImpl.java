@@ -1,6 +1,6 @@
 package com.maxkb4j.knowledge.listener;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson.JSONArray;
 import com.maxkb4j.knowledge.service.IKnowledgeActionInternalService;
 import com.maxkb4j.workflow.service.KnowledgeWorkflowStateListener;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +20,7 @@ public class KnowledgeWorkflowStateListenerImpl implements KnowledgeWorkflowStat
     private final IKnowledgeActionInternalService knowledgeActionService;
 
     @Override
-    public void onStateChange(String actionId, JSONObject runtimeDetails, String state) {
+    public void onStateChange(String actionId, JSONArray runtimeDetails, String state) {
         knowledgeActionService.updateState(actionId, runtimeDetails, state);
     }
 }

@@ -10,7 +10,7 @@ import com.maxkb4j.application.entity.ApplicationChatRecordEntity;
 import com.maxkb4j.application.handler.PostResponseHandler;
 import com.maxkb4j.application.mapper.ApplicationChatMapper;
 import com.maxkb4j.application.service.ApplicationChatUserStatsService;
-import com.maxkb4j.application.service.IApplicationChatRecordInternalService;
+import com.maxkb4j.application.service.IApplicationChatRecordService;
 import com.maxkb4j.application.service.impl.ChatHistory;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
@@ -44,7 +44,7 @@ public class ChatPostHandler implements PostResponseHandler {
     private final ApplicationChatUserStatsService chatUserStatsService;
     private final ApplicationChatMapper chatMapper;
     private final ChatHistory chatHistory;
-    private final IApplicationChatRecordInternalService chatRecordService;
+    private final IApplicationChatRecordService chatRecordService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)

@@ -14,13 +14,14 @@ import java.util.Objects;
 public class ChatResponse {
 
     private List<Answer> answers;
-    private JSONObject runDetails;
+    private JSONArray runDetails;
     /**
      * 工作流变量上下文快照：表单暂停时由调用方持久化到对话记录，续跑时读回交给引擎恢复。
      */
     private Map<String, Object> workflowContext;
 
-    public ChatResponse(List<Answer> answers, JSONObject runDetails) {
+
+    public ChatResponse(List<Answer> answers, JSONArray runDetails) {
         this.answers = answers;
         this.runDetails = runDetails;
     }
@@ -46,9 +47,7 @@ public class ChatResponse {
             firstElement = false;
         }
         // 循环结束后，别忘了添加最后一组
-        if (!currentGroup.isEmpty()) {
-            arrays.add(currentGroup);
-        }
+        arrays.add(currentGroup);
         return arrays;
     }
 
@@ -56,32 +55,47 @@ public class ChatResponse {
      * 获取消息Token总数
      */
     public Integer getMessageTokens() {
-        return sumTokenField("messageTokens");
+        return sumIntField("messageTokens");
     }
 
     /**
      * 获取回答Token总数
      */
     public Integer getAnswerTokens() {
-        return sumTokenField("answerTokens");
+        return sumIntField("answerTokens");
     }
+
 
     public String getAnswer() {
         return String.join("\n\n", answers.stream().map(Answer::getContent).toList());
     }
 
-
     /**
      * 通用Token求和方法，消除重复的Stream处理逻辑
      */
-    private int sumTokenField(String fieldName) {
+    private int sumIntField(String fieldName) {
         if (runDetails == null) {
             return 0;
         }
-        return runDetails.values().stream()
+        return runDetails.stream()
                 .map(row -> (JSONObject) row)
                 .filter(row -> row.containsKey(fieldName) && row.get(fieldName) != null)
                 .mapToInt(row -> row.getIntValue(fieldName))
                 .sum();
+    }
+
+
+    public float getRunTime() {
+        if (runDetails == null) {
+            return 0f; // 返回 0f
+        }
+        String fieldName = "runTime";
+
+        // 内部依然用 double 累加保证精度，最后强转为 float
+        double sum = runDetails.stream()
+                .mapToDouble(row -> ((JSONObject) row).getDoubleValue(fieldName))
+                .sum();
+
+        return (float) sum;
     }
 }

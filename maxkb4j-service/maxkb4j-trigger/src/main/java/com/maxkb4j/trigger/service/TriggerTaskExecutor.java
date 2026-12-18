@@ -1,6 +1,7 @@
 package com.maxkb4j.trigger.service;
 
 import cn.hutool.core.util.IdUtil;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.TypeReference;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -160,7 +161,7 @@ public class TriggerTaskExecutor {
                 List<Answer> answers = response != null ? response.getAnswers() : null;
                 boolean success = answers != null && !answers.isEmpty() && chatError.get() == null;
                 TaskState state = success ? TaskState.SUCCESS : TaskState.FAILURE;
-                JSONObject meta = (response != null && response.getRunDetails() != null) ? response.getRunDetails() : new JSONObject();
+                JSONObject meta =  new JSONObject();
                 if (!success && chatError.get() != null) {
                     meta.putAll(buildErrorMeta(chatError.get()));
                 }

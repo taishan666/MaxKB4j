@@ -1,6 +1,6 @@
 package com.maxkb4j.workflow.model;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson.JSONArray;
 import com.maxkb4j.common.domain.vo.Answer;
 
 import java.util.List;
@@ -22,7 +22,7 @@ public interface IWorkflowOutputManager {
     /**
      * 工作流运行后各节点的运行时详情，以运行时节点 id 为键。
      */
-    JSONObject runtimeDetails();
+    JSONArray runtimeDetails();
 
     /**
      * 变量上下文快照，含已结束节点表。

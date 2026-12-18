@@ -17,7 +17,7 @@ import com.maxkb4j.application.entity.ApplicationChatEntity;
 import com.maxkb4j.application.entity.ApplicationChatRecordEntity;
 import com.maxkb4j.application.mapper.ApplicationChatMapper;
 import com.maxkb4j.application.mapper.ApplicationChatRecordMapper;
-import com.maxkb4j.application.service.IApplicationChatRecordInternalService;
+import com.maxkb4j.application.service.IApplicationChatRecordService;
 import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ParagraphRecordVO;
 import com.maxkb4j.common.constant.ResourceType;
@@ -46,7 +46,7 @@ import static com.maxkb4j.workflow.enums.NodeType.SEARCH_KNOWLEDGE;
  */
 @RequiredArgsConstructor
 @Service
-public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationChatRecordMapper, ApplicationChatRecordEntity> implements IApplicationChatRecordInternalService {
+public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationChatRecordMapper, ApplicationChatRecordEntity> implements IApplicationChatRecordService {
 
     private final IParagraphApi paragraphApi;
     private final ApplicationChatMapper chatMapper;
@@ -125,7 +125,7 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
     }
 
     @Override
-    public JSONObject getRunDetails(String chatId, String chatRecordId) {
+    public JSONArray getRunDetails(String chatId, String chatRecordId) {
         if (chatId == null || chatId.isBlank() || chatRecordId == null || chatRecordId.isBlank()) {
             return null;
         }
@@ -161,23 +161,11 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
         }
         ChatRecordVO chatRecordVO = BeanUtil.copy(chatRecord, ChatRecordVO.class);
         chatRecordVO.setParagraphList(new ArrayList<>());
-        JSONObject details = chatRecord.getDetails();
+        JSONArray details = chatRecord.getDetails();
         if (details != null && !details.isEmpty()) {
-            JSONObject searchStep = details.getJSONObject("search_step");
-            if (searchStep != null && !searchStep.isEmpty()) {
-                JSONArray paragraphList = searchStep.getJSONArray("paragraphList");
-                if (!CollectionUtils.isEmpty(paragraphList)) {
-                    String json = JSONObject.toJSONString(paragraphList);
-                    chatRecordVO.setParagraphList(JSON.parseArray(json, ParagraphRecordVO.class));
-                }
-            }
-            JSONObject problemPadding = details.getJSONObject("problem_padding");
-            if (problemPadding != null && !problemPadding.isEmpty()) {
-                chatRecordVO.setPaddingProblemText(problemPadding.getString("paddingProblemText"));
-            }
-            List<JSONObject> executionDetails = new ArrayList<>();
-            for (String key : details.keySet()) {
-                JSONObject detail = details.getJSONObject(key);
+            List<JSONObject> executionDetails = new ArrayList<>(details.size());
+            for (int i = 0; i < details.size(); i++) {
+                JSONObject detail = details.getJSONObject(i);
                 if (detail == null) {
                     continue;
                 }
@@ -194,7 +182,6 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
                 }
                 executionDetails.add(detail);
             }
-            Collections.reverse(executionDetails);
             chatRecordVO.setExecutionDetails(executionDetails);
         }
         return chatRecordVO;

@@ -31,7 +31,7 @@ public class ApplicationChatRecordEntity extends BaseEntity {
     private Integer answerTokens;
     private Integer cost;
     @TableField(typeHandler = JSONBTypeHandler.class)
-    private JSONObject details;
+    private JSONArray details;
     @TableField(typeHandler = StringListTypeHandler.class)
     private List<String> improveParagraphIdList;
     private Float runTime;

@@ -1,6 +1,6 @@
 package com.maxkb4j.workflow.service;
-import com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.domain.vo.Answer;
 import com.maxkb4j.workflow.execution.Execution;
@@ -16,8 +16,6 @@ import java.util.Map;
  */
 public final class KernelOutputManager implements IWorkflowOutputManager {
 
-    /** 详情中承载运行时节点 id 的键，详情以它为键存成对象。 */
-    private static final String RUNTIME_NODE_ID = RuntimeDetailField.RUNTIME_NODE_ID;
 
     private final Execution execution;
 
@@ -35,11 +33,10 @@ public final class KernelOutputManager implements IWorkflowOutputManager {
     }
 
     @Override
-    public JSONObject runtimeDetails() {
-        JSONObject details = new JSONObject(true);
+    public JSONArray runtimeDetails() {
+        JSONArray details = new JSONArray();
         for (Map<String, Object> detail : execution.details()) {
-            Object runtimeNodeId = detail.get(RUNTIME_NODE_ID);
-            details.put(runtimeNodeId == null ? "" : runtimeNodeId.toString(), new JSONObject(detail));
+            details.add(new JSONObject(detail));
         }
         return details;
     }

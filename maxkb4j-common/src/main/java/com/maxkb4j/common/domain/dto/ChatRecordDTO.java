@@ -1,7 +1,6 @@
 package com.maxkb4j.common.domain.dto;
 
 import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
 import lombok.Data;
 
 import java.util.Date;
@@ -13,7 +12,7 @@ public class ChatRecordDTO {
     private String chatId;
     private String problemText;
     private String answerText;
-    private JSONObject details;
+    private JSONArray details;
     private JSONArray answerTextList;
     private JSONArray messages;
     private Integer index;
@@ -26,11 +25,4 @@ public class ChatRecordDTO {
     private List<String> improveParagraphIdList;
     private Date createTime;
 
-
-    public JSONObject getNodeDetailsByRuntimeNodeId(String runtimeNodeId) {
-        if (details == null) {
-            return null;
-        }
-        return details.getJSONObject(runtimeNodeId);
-    }
 }

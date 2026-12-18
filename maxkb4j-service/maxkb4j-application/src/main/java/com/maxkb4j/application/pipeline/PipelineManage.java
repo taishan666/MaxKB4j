@@ -2,19 +2,15 @@ package com.maxkb4j.application.pipeline;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.common.domain.vo.ResultCallback;
-import com.maxkb4j.application.entity.ApplicationChatRecordEntity;
 import com.maxkb4j.application.vo.ApplicationVO;
+import com.maxkb4j.common.domain.dto.ChatParams;
+import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.vo.Answer;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
-import com.maxkb4j.common.domain.dto.ChatParams;
-import com.maxkb4j.common.domain.dto.ChatRecordDTO;
-import com.maxkb4j.common.domain.dto.ChatState;
+import com.maxkb4j.common.domain.vo.ResultCallback;
 import com.maxkb4j.common.util.MessageConverter;
-import com.maxkb4j.knowledge.vo.ParagraphRagVO;
 import dev.langchain4j.data.message.ChatMessage;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -89,30 +85,9 @@ public class PipelineManage {
         return MessageConverter.formatHistoryMessages(historyMessages);
     }
 
-    @SuppressWarnings("unchecked")
     public List<String> getExcludeParagraphIds(String problemText) {
-        List<String> excludeParagraphIds = new ArrayList<>();
-        // 从 chatState 获取历史记录（类型为 List<ChatRecordDTO>），而非从未填充的 context
-        List<ChatRecordDTO> chatRecordList = chatState != null ? chatState.getHistoryChatRecords() : null;
-        if (!CollectionUtils.isEmpty(chatRecordList)) {
-            for (ChatRecordDTO chatRecord : chatRecordList) {
-                JSONObject details = chatRecord.getDetails();
-                if (details != null && !details.isEmpty()) {
-                    if (problemText.equals(chatRecord.getProblemText()) && details.containsKey("search_step")) {
-                        JSONObject searchStep = details.getJSONObject("search_step");
-                        // 历史数据可能缺少 paragraphList 键，判空避免 NPE
-                        JSONArray paragraphArray = searchStep.getJSONArray("paragraphList");
-                        if (paragraphArray != null) {
-                            List<ParagraphRagVO> paragraphList = paragraphArray.toJavaList(ParagraphRagVO.class);
-                            if (!CollectionUtils.isEmpty(paragraphList)) {
-                                excludeParagraphIds.addAll(paragraphList.stream().map(ParagraphRagVO::getId).toList());
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return excludeParagraphIds;
+        //todo
+        return new ArrayList<>();
     }
 
 

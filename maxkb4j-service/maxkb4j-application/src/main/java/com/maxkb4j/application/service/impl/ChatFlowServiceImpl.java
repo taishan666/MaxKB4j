@@ -1,8 +1,9 @@
 package com.maxkb4j.application.service.impl;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.application.dto.ChatResponse;
-import com.maxkb4j.application.service.IApplicationChatRecordInternalService;
+import com.maxkb4j.application.service.IApplicationChatRecordService;
 import com.maxkb4j.application.service.IChatService;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.common.domain.dto.ChatParams;
@@ -27,10 +28,11 @@ public class ChatFlowServiceImpl implements IChatService {
 
     private final IWorkFlowActuator workFlowActuator;
     private final WorkflowFactory workflowFactory;
-    private final IApplicationChatRecordInternalService chatRecordService;
+    private final IApplicationChatRecordService chatRecordService;
 
     @Override
     public ChatResponse chatMessage(ApplicationVO application, ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
+
         LogicFlow logicFlow = LogicFlow.newInstance(application.getWorkFlow());
         WorkflowSpec.Builder spec = WorkflowSpec.application(logicFlow)
                 .chatParams(chatParams)
@@ -50,8 +52,7 @@ public class ChatFlowServiceImpl implements IChatService {
 
         IWorkflow workflow = workflowFactory.create(spec.build());
         workFlowActuator.execute(workflow);
-
-        JSONObject details = workflow.output().runtimeDetails();
+        JSONArray details = workflow.output().runtimeDetails();
         //List<Answer> answerTextList = workflow.output().getAnswers(chatParams.getChatRecordId());
         ChatResponse response = new ChatResponse(List.of(), details);
         response.setWorkflowContext(workflow.output().contextSnapshot());
@@ -59,15 +60,14 @@ public class ChatFlowServiceImpl implements IChatService {
     }
 
     /**
-     * 持久化的详情以运行时节点 id 为键存成对象，这里还原成有序列表交给引擎合并。
+     * 持久化的详情已是按执行顺序排列的数组，这里逐条还原成引擎合并所需的有序列表。
      */
-    private static List<Map<String, Object>> priorDetails(JSONObject persisted) {
+    private static List<Map<String, Object>> priorDetails(JSONArray persisted) {
         if (persisted == null || persisted.isEmpty()) {
             return List.of();
         }
         List<Map<String, Object>> details = new ArrayList<>(persisted.size());
-        for (String key : persisted.keySet()) {
-            Object value = persisted.get(key);
+        for (Object value : persisted) {
             if (value instanceof Map<?, ?> detail) {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> typed = (Map<String, Object>) detail;

@@ -58,7 +58,7 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor
 public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMapper, ApplicationChatEntity> implements IApplicationChatService {
 
-    private final IApplicationChatRecordInternalService chatRecordService;
+    private final IApplicationChatRecordService chatRecordService;
     private final IApplicationService applicationService;
     private final ApplicationChatUserStatsService chatUserStatsService;
     private final IApplicationAccessTokenService accessTokenService;
@@ -134,9 +134,10 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         chatState.setChatVariable(chatEntity.getMeta());
         IChatService chatService = chatServiceBuilder.getChatService(application.getType());
         ChatResponse chatResponse = chatService.chatMessage(application, chatParams, chatState, safeCallback);
-       // postResponseHandler.handler(chatParams, chatState, chatResponse, startTime);
+        postResponseHandler.handler(chatParams, chatState, chatResponse, startTime);
         updateChat(chatParams.getChatId(),chatState.getChatVariable());
         updateChatRecord(chatParams.getChatRecordId(),chatResponse);
+        chatHistory.append(chatParams.getChatId(),chatRecordService.getById(chatParams.getChatRecordId()));
         safeCallback.onComplete();
         return chatResponse;
     }
@@ -149,7 +150,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         chatRecordEntity.setAnswerTextList(new JSONArray());
         chatRecordEntity.setAnswerText("");
         chatRecordEntity.setQuestion(chatParams.getMessage());
-        chatRecordEntity.setDetails(new JSONObject());
+        chatRecordEntity.setDetails(new JSONArray());
         chatRecordEntity.setWorkflowContext(new JSONObject());
         chatRecordEntity.setImproveParagraphIdList(List.of());
         chatRecordEntity.setMessageTokens(0);
@@ -202,6 +203,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         ApplicationChatRecordEntity chatRecordEntity = new ApplicationChatRecordEntity();
         chatRecordEntity.setId(chatRecordId);
         chatRecordEntity.setIndex(0);
+        chatRecordEntity.setRunTime(chatResponse.getRunTime());
         chatRecordEntity.setMessageTokens(chatResponse.getMessageTokens());
         chatRecordEntity.setAnswerTokens(chatResponse.getAnswerTokens());
         chatRecordEntity.setDetails(chatResponse.getRunDetails());

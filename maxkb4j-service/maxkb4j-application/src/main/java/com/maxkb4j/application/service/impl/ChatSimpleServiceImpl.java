@@ -1,5 +1,6 @@
 package com.maxkb4j.application.service.impl;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.common.domain.vo.ResultCallback;
@@ -51,7 +52,7 @@ public class ChatSimpleServiceImpl implements IChatService {
         chatParams.setChatRecordId(chatParams.getChatRecordId() == null ? IdWorker.get32UUID() : chatParams.getChatRecordId());
         Answer answer = pipelineManage.run(application, chatParams, chatState,  callback);
         JSONObject details = pipelineManage.getDetails();
-        return new ChatResponse(List.of(answer), details);
+        return new ChatResponse(List.of(answer), new JSONArray());
     }
 
 

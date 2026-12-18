@@ -312,14 +312,6 @@ public abstract class WorkflowNode {
     }
 
     /**
-     * 运行时节点 id：默认即节点 id，循环迭代会追加下标。
-     */
-    public String runtimeNodeId() {
-        Object value = detail.get(RuntimeDetailField.RUNTIME_NODE_ID);
-        return value == null ? id() : value.toString();
-    }
-
-    /**
      * 节点运行详情。
      */
     public Map<String, Object> getDetail(int index) {
@@ -330,8 +322,6 @@ public abstract class WorkflowNode {
         result.put(RuntimeDetailField.TYPE, type());
         result.put(RuntimeDetailField.STATUS, status.name());
         result.put(RuntimeDetailField.ERR_MESSAGE, errMessage);
-        result.put(RuntimeDetailField.UP_NODE_ID_LIST, scope.graph().upstreamNodeIds(id()));
-        result.put(RuntimeDetailField.RUNTIME_NODE_ID, runtimeNodeId());
         return result;
     }
 

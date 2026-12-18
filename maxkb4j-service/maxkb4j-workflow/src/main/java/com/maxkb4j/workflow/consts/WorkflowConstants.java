@@ -78,8 +78,6 @@ public interface WorkflowConstants {
         String NODE_NAME = "nodeName";
         String NAME = "name";
         String NODE_DATA = "nodeData";
-        String UP_NODE_ID_LIST = "upNodeIdList";
-        String RUNTIME_NODE_ID = "runtimeNodeId";
         String NODE_INFO = "nodeInfo";
         String TYPE = "type";
         String STATUS = "status";

@@ -1,6 +1,6 @@
 package com.maxkb4j.workflow.service;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson.JSONArray;
 
 /**
  * 知识库系工作流状态监听器
@@ -19,5 +19,5 @@ public interface KnowledgeWorkflowStateListener {
      * @param runtimeDetails 各节点运行时详情
      * @param state          目标状态（ActionStatus 名称）
      */
-    void onStateChange(String actionId, JSONObject runtimeDetails, String state);
+    void onStateChange(String actionId, JSONArray runtimeDetails, String state);
 }
