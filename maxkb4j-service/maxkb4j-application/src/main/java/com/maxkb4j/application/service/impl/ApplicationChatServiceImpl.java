@@ -129,8 +129,8 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
         ChatResponse chatResponse = chatService.chatMessage(application, chatParams, chatState, safeCallback);
         long chatRecordCount=chatRecordService.lambdaQuery().eq(ApplicationChatRecordEntity::getChatId,chatId).count();
-        updateChat(chatId,chatResponse.getChatVariable(),chatRecordCount);
-        updateChatRecord(chatParams.getChatRecordId(),chatResponse,chatRecordCount);
+        updateChat(chatId,chatResponse.getChatVariable());
+        updateChatRecord(chatParams.getChatRecordId(),chatResponse);
         chatHistory.append(chatId,chatRecordService.getById(chatParams.getChatRecordId()));
         safeCallback.onComplete();
         return chatResponse;
@@ -184,18 +184,18 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         return chat;
     }
 
-    private void updateChat(String chatId, JSONObject chatVariable,long chatRecordCount) {
+    private void updateChat(String chatId, JSONObject chatVariable) {
+        long count=chatRecordService.lambdaQuery().eq(ApplicationChatRecordEntity::getChatId,chatId).count();
         ApplicationChatEntity chat = new ApplicationChatEntity();
         chat.setId(chatId);
-        chat.setChatRecordCount((int) chatRecordCount);
+        chat.setChatRecordCount((int) count);
         chat.setMeta(chatVariable);
         super.updateById(chat);
     }
 
-    private void updateChatRecord(String chatRecordId, ChatResponse chatResponse,long chatRecordCount) {
+    private void updateChatRecord(String chatRecordId, ChatResponse chatResponse) {
         ApplicationChatRecordEntity chatRecordEntity = new ApplicationChatRecordEntity();
         chatRecordEntity.setId(chatRecordId);
-        chatRecordEntity.setIndex((int) chatRecordCount);
         chatRecordEntity.setRunTime(chatResponse.getRunTime());
         chatRecordEntity.setMessageTokens(chatResponse.getMessageTokens());
         chatRecordEntity.setAnswerTokens(chatResponse.getAnswerTokens());
