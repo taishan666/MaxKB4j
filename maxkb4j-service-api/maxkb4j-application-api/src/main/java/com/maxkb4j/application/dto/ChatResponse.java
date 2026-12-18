@@ -2,18 +2,14 @@ package com.maxkb4j.application.dto;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.common.domain.vo.Answer;
 import lombok.Data;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 @Data
 public class ChatResponse {
 
-    private List<Answer> answers;
+    private JSONArray messages;
     private JSONArray runDetails;
     /**
      * 工作流变量上下文快照：表单暂停时由调用方持久化到对话记录，续跑时读回交给引擎恢复。
@@ -21,34 +17,16 @@ public class ChatResponse {
     private Map<String, Object> workflowContext;
 
 
-    public ChatResponse(List<Answer> answers, JSONArray runDetails) {
-        this.answers = answers;
-        this.runDetails = runDetails;
+    public ChatResponse() {
+        this.workflowContext=Map.of();
+        this.messages = new JSONArray();
+        this.runDetails = new JSONArray();
     }
 
-    public JSONArray getAnswerTextList() {
-        JSONArray arrays = new JSONArray();
-        if (answers == null || answers.isEmpty()) {
-            return arrays;
-        }
-        List<Answer> currentGroup = new ArrayList<>();
-        String currentViewType = null;
-        boolean firstElement = true;
-        for (Answer answer : answers) {
-            String viewType = answer.getViewType();
-            // 首元素直接开组；此后 viewType 变化（含 null 与非 null 互转）则切组
-            if (!firstElement && !Objects.equals(currentViewType, viewType)) {
-                // viewType 改变，将当前组加入结果，并开启新组
-                arrays.add(currentGroup);
-                currentGroup = new ArrayList<>();
-            }
-            currentGroup.add(answer);
-            currentViewType = viewType;
-            firstElement = false;
-        }
-        // 循环结束后，别忘了添加最后一组
-        arrays.add(currentGroup);
-        return arrays;
+    public ChatResponse(Map<String, Object> workflowContext,JSONArray messages, JSONArray runDetails) {
+        this.workflowContext = workflowContext;
+        this.messages = messages;
+        this.runDetails = runDetails;
     }
 
     /**
@@ -63,11 +41,6 @@ public class ChatResponse {
      */
     public Integer getAnswerTokens() {
         return sumIntField("answerTokens");
-    }
-
-
-    public String getAnswer() {
-        return String.join("\n\n", answers.stream().map(Answer::getContent).toList());
     }
 
     /**
@@ -97,5 +70,9 @@ public class ChatResponse {
                 .sum();
 
         return (float) sum;
+    }
+
+    public String getAnswer() {
+        return "";
     }
 }

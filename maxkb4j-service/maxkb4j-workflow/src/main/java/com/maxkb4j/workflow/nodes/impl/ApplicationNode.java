@@ -118,13 +118,9 @@ public class ApplicationNode extends WorkflowNode {
                 });
 
         detail().put(NodeField.QUESTION, question);
-        detail().put(NodeField.ANSWER, response.getAnswer());
         detail().put(NodeField.MESSAGE_TOKENS, response.getMessageTokens());
         detail().put(NodeField.ANSWER_TOKENS, response.getAnswerTokens());
         recordUsage(response.getMessageTokens(), response.getAnswerTokens());
-
-        scope().write(NodeField.RESULT, response.getAnswer());
-        scope().write(NodeField.ANSWER, response.getAnswer());
 
         complete(NodeStatus.SUCCESS, null, null, formPending.get() ? Signal.FORM : Signal.NONE);
     }

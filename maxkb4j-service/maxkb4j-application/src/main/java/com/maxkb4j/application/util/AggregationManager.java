@@ -26,6 +26,12 @@ public class AggregationManager {
         return contents;
     }
 
+    public void aggregate(List<MessageContent> chunks) {
+        for (MessageContent chunk : chunks) {
+            aggregate(chunk);
+        }
+    }
+
     /**
      * 聚合内容块。
      *

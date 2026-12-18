@@ -111,17 +111,16 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     public ChatResponse chatMessage(ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
-        long startTime = System.currentTimeMillis();
         // 非流式对话 / MCP tools/call 等调用方不传 callback，归一化为空回调，避免链路中 NPE
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
         if (visitCountOver(chatState)) {
             safeCallback.onError(new AccessNumLimitException());
-            return new ChatResponse(List.of(), null);
+            return new ChatResponse();
         }
         ApplicationVO application = applicationService.getAppDetail(chatState.getAppId(), true);
         if (Objects.isNull(application)) {
             safeCallback.onError(new ApiException("application.not.found"));
-            return new ChatResponse(List.of(), null);
+            return new ChatResponse();
         }
         List<ChatRecordDTO> historyChatRecordList = chatHistory.load(chatParams.getChatId());
         chatState.setHistoryChatRecords(historyChatRecordList);
@@ -134,7 +133,6 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         chatState.setChatVariable(chatEntity.getMeta());
         IChatService chatService = chatServiceBuilder.getChatService(application.getType());
         ChatResponse chatResponse = chatService.chatMessage(application, chatParams, chatState, safeCallback);
-        postResponseHandler.handler(chatParams, chatState, chatResponse, startTime);
         updateChat(chatParams.getChatId(),chatState.getChatVariable());
         updateChatRecord(chatParams.getChatRecordId(),chatResponse);
         chatHistory.append(chatParams.getChatId(),chatRecordService.getById(chatParams.getChatRecordId()));
@@ -207,6 +205,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         chatRecordEntity.setMessageTokens(chatResponse.getMessageTokens());
         chatRecordEntity.setAnswerTokens(chatResponse.getAnswerTokens());
         chatRecordEntity.setDetails(chatResponse.getRunDetails());
+        chatRecordEntity.setMessages(chatResponse.getMessages());
         chatRecordEntity.setWorkflowContext(new JSONObject(chatResponse.getWorkflowContext()));
         chatRecordEntity.setMessages(new JSONArray());
         chatRecordService.updateById(chatRecordEntity);

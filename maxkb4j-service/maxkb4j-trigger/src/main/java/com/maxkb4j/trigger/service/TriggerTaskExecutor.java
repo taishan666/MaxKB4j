@@ -1,7 +1,6 @@
 package com.maxkb4j.trigger.service;
 
 import cn.hutool.core.util.IdUtil;
-import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.TypeReference;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -13,14 +12,13 @@ import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.dto.InputMessage;
-import com.maxkb4j.common.domain.vo.Answer;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.vo.ResultCallback;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.tool.dto.ToolDTO;
-import com.maxkb4j.tool.service.IToolExecuteService;
 import com.maxkb4j.tool.service.IToolApi;
+import com.maxkb4j.tool.service.IToolExecuteService;
 import com.maxkb4j.trigger.entity.EventTriggerTaskEntity;
 import com.maxkb4j.trigger.entity.EventTriggerTaskRecordEntity;
 import com.maxkb4j.trigger.enums.TaskState;
@@ -158,8 +156,7 @@ public class TriggerTaskExecutor {
                 float runTime = (System.currentTimeMillis() - startTime) / 1000f;
                 // 访问超限、应用不存在等失败场景 chatMessage 只通过 callback.onError 报错并返回空 answers，
                 // 因此成功必须同时满足「无错误回调」与「有回答」，否则失败会被记成 SUCCESS
-                List<Answer> answers = response != null ? response.getAnswers() : null;
-                boolean success = answers != null && !answers.isEmpty() && chatError.get() == null;
+                boolean success = StringUtils.isNotBlank(response.getAnswer()) && chatError.get() == null;
                 TaskState state = success ? TaskState.SUCCESS : TaskState.FAILURE;
                 JSONObject meta =  new JSONObject();
                 if (!success && chatError.get() != null) {

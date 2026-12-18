@@ -1,9 +1,8 @@
 package com.maxkb4j.application.service.impl;
 
-import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
-import com.maxkb4j.common.domain.vo.ResultCallback;
+import com.maxkb4j.application.dto.ChatResponse;
 import com.maxkb4j.application.pipeline.PipelineManage;
 import com.maxkb4j.application.pipeline.step.chatstep.AbsChatStep;
 import com.maxkb4j.application.pipeline.step.generatehumanmessagestep.AbsGenerateHumanMessageStep;
@@ -12,16 +11,15 @@ import com.maxkb4j.application.pipeline.step.resetproblemstep.AbsResetProblemSte
 import com.maxkb4j.application.pipeline.step.searchdatasetstep.AbsSearchDatasetStep;
 import com.maxkb4j.application.service.IChatService;
 import com.maxkb4j.application.vo.ApplicationVO;
-import com.maxkb4j.common.domain.vo.Answer;
-import com.maxkb4j.common.domain.dto.ChatState;
-import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.dto.ChatParams;
-import com.maxkb4j.application.dto.ChatResponse;
+import com.maxkb4j.common.domain.dto.ChatState;
+import com.maxkb4j.common.domain.vo.Answer;
+import com.maxkb4j.common.domain.vo.ChatMessageVO;
+import com.maxkb4j.common.domain.vo.ResultCallback;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
-import java.util.List;
 import java.util.Objects;
 
 @RequiredArgsConstructor
@@ -52,7 +50,7 @@ public class ChatSimpleServiceImpl implements IChatService {
         chatParams.setChatRecordId(chatParams.getChatRecordId() == null ? IdWorker.get32UUID() : chatParams.getChatRecordId());
         Answer answer = pipelineManage.run(application, chatParams, chatState,  callback);
         JSONObject details = pipelineManage.getDetails();
-        return new ChatResponse(List.of(answer), new JSONArray());
+        return new ChatResponse();
     }
 
 
