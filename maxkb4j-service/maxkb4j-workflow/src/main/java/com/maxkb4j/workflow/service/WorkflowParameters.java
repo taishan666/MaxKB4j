@@ -41,14 +41,13 @@ public final class WorkflowParameters {
         parameters.put(FormField.FORM_DATA, chatParams.getFormData());
         parameters.put(ParamField.CHAT_ID, chatParams.getChatId());
         parameters.put(ParamField.CHAT_RECORD_ID, chatParams.getChatRecordId());
-        parameters.put(ParamField.CHUNK_ID_CAMEL, chatParams.getChunkId());
+        parameters.put(ParamField.CHUNK_ID, chatParams.getChunkId());
         parameters.put(ParamField.CHAT_USER_ID, chatState == null ? null : chatState.getChatUserId());
         parameters.put(ParamField.CHAT_USER_TYPE, chatState == null ? null : chatState.getChatUserType());
         parameters.put(ParamField.CHAT_USER, chatState == null ? null : chatState.getChatUser());
         parameters.put(ParamField.CHAT_USER_GROUP, chatState == null ? null : chatState.getChatUserGroup());
         parameters.put(ParamField.HISTORY_CHAT_RECORD, history(chatState));
         parameters.put(ParamField.POSITION, toPosition(chatParams.getPosition()));
-        parameters.put(ParamField.CHUNK_ID, chatParams.getChunkId());
         parameters.put(ParamField.CHAT_PARAMS, chatParams);
         parameters.put(ParamField.CHAT_STATE, chatState);
         return parameters;

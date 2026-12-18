@@ -1,12 +1,11 @@
 package com.maxkb4j.workflow.nodes.impl;
-import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
-import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
-import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
-import com.maxkb4j.workflow.consts.WorkflowConstants.Defaults;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.logic.LfNode;
@@ -16,11 +15,7 @@ import com.maxkb4j.workflow.nodes.WorkflowNode;
 import com.maxkb4j.workflow.signal.Signal;
 import lombok.Data;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -37,12 +32,6 @@ import java.util.regex.Pattern;
  */
 public class FormNode extends WorkflowNode {
 
-    /** 表单配置取自引用变量。 */
-    private static final String FORM_FIELD_TYPE_REFERENCING = FormField.FORM_FIELD_TYPE_REFERENCING;
-    /** 选项列表取自引用变量。 */
-    private static final String ASSIGNMENT_METHOD_REF = FormField.ASSIGNMENT_METHOD_REF;
-    /** 默认值取自引用变量。 */
-    private static final String DEFAULT_VALUE_ASSIGNMENT_METHOD_REF = FormField.ASSIGNMENT_METHOD_REF;
     /** 需要解析选项列表的选择器类型。 */
     private static final Set<String> SELECT_INPUT_TYPES = Set.of(
             FormField.InputType.SINGLE_SELECT, FormField.InputType.MULTI_SELECT,
@@ -55,15 +44,8 @@ public class FormNode extends WorkflowNode {
     /** 显隐条件值里的 {@code {{节点名.字段}}} 模板。 */
     private static final Pattern CONDITION_TEMPLATE = Pattern.compile("\\{\\{([^.\\s}]+)\\.([^.\\s}]+)\\}\\}");
 
-    /** 执行参数中暂停位置的键。 */
-    private static final String POSITION_PARAM = ParamField.POSITION;
-    /** 执行参数中表单数据的键。 */
-    private static final String FORM_DATA_PARAM = FormField.FORM_DATA;
-    /** 执行参数中内容块 id 的键。 */
-    private static final String CHUNK_ID_PARAM = ParamField.CHUNK_ID_CAMEL;
-
     /** 字段中需要渲染的文本键。 */
-    private static final List<String> RENDERABLE_FIELD_KEYS = List.of("field", "label", CommonField.DEFAULT_VALUE);
+    private static final List<String> RENDER_ABLE_FIELD_KEYS = List.of("field", "label", CommonField.DEFAULT_VALUE);
 
     public FormNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
@@ -84,11 +66,11 @@ public class FormNode extends WorkflowNode {
         boolean submitted;
         String chunkId;
         if (isFormSubmit) {
-            formData = mapParam(FORM_DATA_PARAM);
+            formData = mapParam(FormField.FORM_DATA);
             formData = formData == null ? new LinkedHashMap<>() : formData;
             submitted = true;
             // 复用前端传来的块 id，保证回显块能更新原表单
-            chunkId = stringParam(CHUNK_ID_PARAM);
+            chunkId = stringParam(ParamField.CHUNK_ID);
             if (chunkId == null) {
                 chunkId = IdWorker.get32UUID();
             }
@@ -122,7 +104,7 @@ public class FormNode extends WorkflowNode {
     // ==================== 字段列表 ====================
 
     private List<Map<String, Object>> resolveFieldList(Params params) {
-        if (FORM_FIELD_TYPE_REFERENCING.equals(params.getFormFieldType())) {
+        if (FormField.FORM_FIELD_TYPE_REFERENCING.equals(params.getFormFieldType())) {
             return referenceFieldList(params.getFormFieldReference());
         }
         return toFieldList(params.getFormFieldList());
@@ -169,7 +151,7 @@ public class FormNode extends WorkflowNode {
      * 渲染字段里的模板文本，并把选项列表、默认值、显隐条件里的引用替换成实际值。
      */
     private Map<String, Object> resetField(Map<String, Object> field) {
-        for (String key : RENDERABLE_FIELD_KEYS) {
+        for (String key : RENDER_ABLE_FIELD_KEYS) {
             Object value = field.get(key);
             switch (value) {
                 case null -> {}
@@ -183,7 +165,7 @@ public class FormNode extends WorkflowNode {
         String inputType = stringOf(field.get("input_type"));
         // Set.of(...) 的 contains 不接受 null，字段未配 input_type 时直接跳过
         if (inputType != null && SELECT_INPUT_TYPES.contains(inputType)
-                && ASSIGNMENT_METHOD_REF.equals(field.get("assignment_method"))) {
+                && FormField.ASSIGNMENT_METHOD_REF.equals(field.get("assignment_method"))) {
             List<String> optionRef = stringList(field.get("option_list"));
             if (optionRef != null && optionRef.size() >= 2) {
                 List<Map<String, Object>> options = toFieldList(scope().resolve(optionRef));
@@ -193,7 +175,7 @@ public class FormNode extends WorkflowNode {
         }
 
         if (JSON_INPUT_TYPE.equals(inputType)
-                && DEFAULT_VALUE_ASSIGNMENT_METHOD_REF.equals(field.get("default_value_assignment_method"))) {
+                && FormField.ASSIGNMENT_METHOD_REF.equals(field.get("default_value_assignment_method"))) {
             List<String> defaultRef = stringList(field.get(CommonField.DEFAULT_VALUE));
             if (defaultRef != null && defaultRef.size() >= 2) {
                 field.put(CommonField.DEFAULT_VALUE, scope().resolve(defaultRef));
@@ -323,7 +305,7 @@ public class FormNode extends WorkflowNode {
     }
 
     private Position positionParam() {
-        Object value = scope().parameter(POSITION_PARAM);
+        Object value = scope().parameter(ParamField.POSITION);
         return value instanceof Position position ? position : null;
     }
 

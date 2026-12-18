@@ -104,7 +104,6 @@ public interface WorkflowConstants {
         String CHAT_ID = "chat_id";
         String CHAT_RECORD_ID = "chat_record_id";
         String CHUNK_ID = "chunk_id";
-        String CHUNK_ID_CAMEL = "chunkId";
         String CHAT_USER_ID = "chat_user_id";
         String CHAT_USER_TYPE = "chat_user_type";
         String CHAT_USER = "chat_user";
@@ -210,11 +209,10 @@ public interface WorkflowConstants {
      */
     interface FormField {
         String FORM = "form";
-        String FORM_DATA = "formData";
+        String FORM_DATA = "form_data";
         String FORM_FIELD_LIST = "formFieldList";
         String FORM_CONTENT_FORMAT = "formContentFormat";
         String IS_SUBMIT = "isSubmit";
-        String FORM_RENDER_TAG = "form_render";
         String CARD_SELECTION_RENDER_TAG = "card_selection_render";
         String ASSIGNMENT_METHOD_REF = "ref_variables";
         String FORM_FIELD_TYPE_REFERENCING = "referencing";

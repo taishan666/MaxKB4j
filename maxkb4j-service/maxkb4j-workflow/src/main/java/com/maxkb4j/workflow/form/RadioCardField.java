@@ -1,4 +1,6 @@
-package com.maxkb4j.model.form;
+package com.maxkb4j.workflow.form;
+
+import com.maxkb4j.model.form.SingleSelectField;
 
 import java.util.Map;
 

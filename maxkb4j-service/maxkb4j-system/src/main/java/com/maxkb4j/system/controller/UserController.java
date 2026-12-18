@@ -14,7 +14,7 @@ import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.service.IUserInternalService;
 import com.maxkb4j.system.vo.UserNameVO;
 import com.maxkb4j.system.vo.UserProfileVO;
-import com.maxkb4j.user.dto.PasswordDTO;
+import com.maxkb4j.system.dto.PasswordDTO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;

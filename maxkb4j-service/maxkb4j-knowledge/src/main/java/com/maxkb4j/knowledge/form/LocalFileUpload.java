@@ -1,6 +1,7 @@
-package com.maxkb4j.model.form;
+package com.maxkb4j.knowledge.form;
 
 import com.alibaba.fastjson.JSONObject;
+import com.maxkb4j.model.form.BaseField;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

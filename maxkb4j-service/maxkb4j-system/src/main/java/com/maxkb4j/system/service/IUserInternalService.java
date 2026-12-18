@@ -8,7 +8,7 @@ import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.vo.UserNameVO;
 import com.maxkb4j.system.vo.UserProfileVO;
 import com.maxkb4j.system.vo.UserVO;
-import com.maxkb4j.user.dto.PasswordDTO;
+import com.maxkb4j.system.dto.PasswordDTO;
 import com.maxkb4j.user.dto.UserQuery;
 import com.maxkb4j.user.service.IUserService;
 import jakarta.servlet.http.HttpServletRequest;

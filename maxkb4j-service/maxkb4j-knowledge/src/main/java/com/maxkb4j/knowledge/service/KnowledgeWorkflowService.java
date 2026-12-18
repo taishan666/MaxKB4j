@@ -4,7 +4,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.model.form.BaseField;
-import com.maxkb4j.model.form.LocalFileUpload;
+import com.maxkb4j.knowledge.form.LocalFileUpload;
 import com.maxkb4j.model.form.TextInputField;
 import com.maxkb4j.knowledge.dto.GenerateProblemDTO;
 import com.maxkb4j.knowledge.entity.*;

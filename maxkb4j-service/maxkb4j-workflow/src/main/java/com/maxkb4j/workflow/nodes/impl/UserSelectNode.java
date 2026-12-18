@@ -6,7 +6,7 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.UserSelectField;
 
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.model.form.RadioCardField;
+import com.maxkb4j.workflow.form.RadioCardField;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.logic.LfNode;
