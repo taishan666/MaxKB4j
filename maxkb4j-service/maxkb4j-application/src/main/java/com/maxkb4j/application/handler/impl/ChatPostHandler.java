@@ -1,5 +1,6 @@
 package com.maxkb4j.application.handler.impl;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
@@ -71,9 +72,10 @@ public class ChatPostHandler implements PostResponseHandler {
         chatRecordEntity.setId(StringUtils.isNotBlank(chatParams.getChatRecordId())
                 ? chatParams.getChatRecordId() : IdWorker.get32UUID());
         chatRecordEntity.setChatId(chatParams.getChatId());
-        chatRecordEntity.setProblemText(chatParams.getMessage().getContent());
-        chatRecordEntity.setAnswerTextList(chatResponse.getAnswerTextList());
-        chatRecordEntity.setAnswerText(chatResponse.getAnswer());
+        chatRecordEntity.setProblemText("");
+        chatRecordEntity.setAnswerTextList(new JSONArray());
+        chatRecordEntity.setAnswerText("");
+        chatRecordEntity.setQuestion(chatParams.getMessage());
         chatRecordEntity.setDetails(chatResponse.getRunDetails());
         // 表单暂停时保存上下文快照，续跑时由 ChatFlowServiceImpl 读回交给引擎恢复
         Map<String, Object> workflowContext = chatResponse.getWorkflowContext();
@@ -126,7 +128,7 @@ public class ChatPostHandler implements PostResponseHandler {
         chatEntity.setChatUserType(chatUserType == null ? ChatUserType.CHAT_USER.getKey() : chatUserType.getKey());
         chatEntity.setIsDeleted(false);
         chatEntity.setAsker(chatState.getChatUser());
-        chatEntity.setMeta(new JSONObject());
+        chatEntity.setMeta(chatState.getChatVariable());
         chatEntity.setStarNum(0);
         chatEntity.setTrampleNum(0);
         chatEntity.setChatRecordCount(1);

@@ -2,7 +2,7 @@ package com.maxkb4j.knowledge.retriever;
 
 import com.maxkb4j.knowledge.entity.ProblemParagraphEntity;
 import com.maxkb4j.knowledge.retrieval.SearchRequest;
-import com.maxkb4j.knowledge.service.IParagraphInternalService;
+import com.maxkb4j.knowledge.service.IParagraphService;
 import com.maxkb4j.knowledge.service.IProblemParagraphService;
 import com.maxkb4j.knowledge.store.IDataStore;
 import com.maxkb4j.knowledge.vo.TextChunkVO;
@@ -16,7 +16,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static com.maxkb4j.knowledge.consts.SourceType.PARAGRAPH;
-import static com.maxkb4j.knowledge.consts.SourceType.PROBLEM;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -35,7 +34,7 @@ class SearchOrchestratorTest {
     private static final List<String> KNOWLEDGE_IDS = List.of("knowledge-1");
 
     @Mock
-    private IParagraphInternalService paragraphService;
+    private IParagraphService paragraphService;
     @Mock
     private IProblemParagraphService problemParagraphService;
     @Mock

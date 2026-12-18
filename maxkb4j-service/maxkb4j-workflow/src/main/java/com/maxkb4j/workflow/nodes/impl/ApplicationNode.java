@@ -4,7 +4,7 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.application.dto.ChatResponse;
-import com.maxkb4j.application.service.IApplicationChatService;
+import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.dto.InputMessage;
@@ -50,9 +50,9 @@ public class ApplicationNode extends WorkflowNode {
     /** 卡片选择渲染标签。 */
     private static final String CARD_SELECTION_RENDER_TAG = "<card_selection_render>";
 
-    private final IApplicationChatService chatService;
+    private final IApplicationChatApi chatService;
 
-    public ApplicationNode(LfNode definition, NodeScope scope, IApplicationChatService chatService) {
+    public ApplicationNode(LfNode definition, NodeScope scope, IApplicationChatApi chatService) {
         super(definition, scope);
         this.chatService = chatService;
     }

@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class KnowledgeExcelDataBuilder {
 
-    private final IParagraphInternalService paragraphService;
+    private final IParagraphService paragraphService;
     private final IProblemParagraphService problemParagraphService;
 
     public List<KnowledgeExcel> buildByDocId(String docId) {

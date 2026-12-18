@@ -1,7 +1,7 @@
 package com.maxkb4j.knowledge.tool;
 
 import com.maxkb4j.knowledge.dto.KnowledgeSimple;
-import com.maxkb4j.knowledge.service.IKnowledgeService;
+import com.maxkb4j.knowledge.service.IKnowledgeApi;
 import com.maxkb4j.tool.vo.ToolRenderMeta;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,7 +25,7 @@ class KnowledgeToolMetaResolverTest {
     private static final String AGENT_ID = "knowledge-1";
 
     @Mock
-    private IKnowledgeService knowledgeService;
+    private IKnowledgeApi knowledgeApi;
     @InjectMocks
     private KnowledgeToolMetaResolver resolver;
 
@@ -35,7 +35,7 @@ class KnowledgeToolMetaResolverTest {
         knowledge.setId(AGENT_ID);
         knowledge.setName("产品知识库");
         knowledge.setType(1);
-        when(knowledgeService.getSimpleKnowledgeById(AGENT_ID)).thenReturn(knowledge);
+        when(knowledgeApi.getSimpleKnowledgeById(AGENT_ID)).thenReturn(knowledge);
 
         ToolRenderMeta meta = resolver.resolve(AGENT_ID);
 
@@ -46,7 +46,7 @@ class KnowledgeToolMetaResolverTest {
 
     @Test
     void resolve_unknownKnowledge_returnsNull() {
-        when(knowledgeService.getSimpleKnowledgeById(AGENT_ID)).thenReturn(null);
+        when(knowledgeApi.getSimpleKnowledgeById(AGENT_ID)).thenReturn(null);
 
         assertNull(resolver.resolve(AGENT_ID));
     }

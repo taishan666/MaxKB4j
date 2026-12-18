@@ -6,7 +6,7 @@ import com.maxkb4j.model.entity.ModelEntity;
 import com.maxkb4j.model.exception.ModelNotFoundException;
 import com.maxkb4j.model.provider.AbsModelProvider;
 import com.maxkb4j.model.registry.ModelProviderRegistry;
-import com.maxkb4j.model.service.IModelInternalService;
+import com.maxkb4j.model.service.IModelService;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.scoring.ScoringModel;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,7 @@ class ModelProviderServiceImplTest {
     private static final String MODEL_ID = "model-1";
 
     @Mock
-    private IModelInternalService modelService;
+    private IModelService modelService;
     @Mock
     private ModelProviderRegistry providerRegistry;
     @Mock

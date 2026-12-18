@@ -4,7 +4,7 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.core.assistant.ParameterExtractionAssistant;
 import com.maxkb4j.core.langchain4j.AiServiceFactory;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.model.ModelAwareParams;
@@ -25,18 +25,18 @@ import java.util.Map;
  */
 public class ParameterExtractionNode extends WorkflowNode {
 
-    private final IModelProviderService modelFactory;
+    private final IModelProviderApi modelProviderApi;
 
-    public ParameterExtractionNode(LfNode definition, NodeScope scope, IModelProviderService modelFactory) {
+    public ParameterExtractionNode(LfNode definition, NodeScope scope, IModelProviderApi modelProviderApi) {
         super(definition, scope);
-        this.modelFactory = modelFactory;
+        this.modelProviderApi = modelProviderApi;
     }
 
     @Override
     protected void execute() {
         Params params = scope().params(Params.class);
         ModelConfig modelConfig = ModelConfigResolver.resolve(scope(), params);
-        ChatModel chatModel = modelFactory.buildChatModel(
+        ChatModel chatModel = modelProviderApi.buildChatModel(
                 modelConfig.getModelId(), modelConfig.getModelParamsSetting());
 
         Object request = scope().resolve(params.getInputVariable());

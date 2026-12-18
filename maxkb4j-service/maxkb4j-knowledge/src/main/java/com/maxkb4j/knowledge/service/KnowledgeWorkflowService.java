@@ -9,7 +9,7 @@ import com.maxkb4j.model.form.TextInputField;
 import com.maxkb4j.knowledge.dto.GenerateProblemDTO;
 import com.maxkb4j.knowledge.entity.*;
 import com.maxkb4j.knowledge.event.GenerateProblemEvent;
-import com.maxkb4j.user.service.IUserService;
+import com.maxkb4j.user.service.IUserApi;
 import com.maxkb4j.workflow.logic.LogicFlow;
 import com.maxkb4j.workflow.model.KnowledgeParams;
 import com.maxkb4j.workflow.model.IWorkflow;
@@ -38,14 +38,14 @@ import static com.maxkb4j.workflow.enums.NodeType.DATA_SOURCE_WEB;
 @RequiredArgsConstructor
 public class KnowledgeWorkflowService {
 
-    private final IKnowledgeInternalService knowledgeService;
-    private final IDocumentInternalService documentService;
+    private final IKnowledgeService knowledgeService;
+    private final IDocumentService documentService;
     private final IKnowledgeVersionService knowledgeVersionService;
     private final IKnowledgeActionInternalService knowledgeActionService;
     private final IWorkFlowActuator workFlowActuator;
     private final WorkflowFactory workflowFactory;
     private final UserContext userContext;
-    private final IUserService userService;
+    private final IUserApi userApi;
     private final TaskExecutor workflowTaskExecutor;
     private final ApplicationEventPublisher eventPublisher;
     private final IProblemService problemService;
@@ -125,7 +125,7 @@ public class KnowledgeWorkflowService {
         JSONObject meta = new JSONObject();
         String userId = userContext.getUserId();
         meta.put("userId", userId);
-        meta.put("username", userService.getUsername(userId));
+        meta.put("username", userApi.getUsername(userId));
         knowledgeAction.setMeta(meta);
         knowledgeActionService.save(knowledgeAction);
         LogicFlow logicFlow = LogicFlow.newInstance(knowledgeWorkFlow);

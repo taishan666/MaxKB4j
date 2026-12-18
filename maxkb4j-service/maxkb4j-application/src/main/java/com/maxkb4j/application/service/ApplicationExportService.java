@@ -9,7 +9,7 @@ import com.maxkb4j.application.util.ResourceUtil;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.util.I18nUtil;
 import com.maxkb4j.tool.dto.ToolDTO;
-import com.maxkb4j.tool.service.IToolService;
+import com.maxkb4j.tool.service.IToolApi;
 import com.maxkb4j.workflow.enums.NodeType;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -28,8 +28,8 @@ import java.util.Objects;
 @RequiredArgsConstructor
 @Service
 public class ApplicationExportService {
-    private final IApplicationInternalService applicationService;
-    private final IToolService toolService;
+    private final IApplicationService applicationService;
+    private final IToolApi toolApi;
 
     private static List<String> getToolIdList(JSONObject workflow) {
         List<String> result = new ArrayList<>();
@@ -130,9 +130,9 @@ public class ApplicationExportService {
         toolIds.addAll(getToolIdList(app.getWorkFlow()));
         List<ToolDTO> toolList = new ArrayList<>();
         if (!toolIds.isEmpty()) {
-            toolList = toolService.listDtoByIds(toolIds);
+            toolList = toolApi.listDtoByIds(toolIds);
             // SKILL 工具的 code 为 OSS 文件 ID，导出时替换为文件字节的 Base64 编码，使导出文件自包含
-            toolService.embedSkillFileContents(toolList);
+            toolApi.embedSkillFileContents(toolList);
         }
         MaxKb4J maxKb4J = new MaxKb4J(app, toolList, "v2");
         byte[] bytes = Objects.requireNonNull(JSONUtil.toJsonStr(maxKb4J)).getBytes(StandardCharsets.UTF_8);

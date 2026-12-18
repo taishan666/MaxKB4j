@@ -7,7 +7,7 @@ import com.maxkb4j.common.util.MessageConverter;
 import com.maxkb4j.core.assistant.Assistant;
 import com.maxkb4j.core.langchain4j.AiChatMemory;
 import com.maxkb4j.core.langchain4j.AiServiceFactory;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import com.maxkb4j.workflow.context.HistoryResolver;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.WorkflowContext;
@@ -33,18 +33,18 @@ public class QuestionNode extends WorkflowNode {
     /** 全局作用域中会话 id 的键。 */
     private static final String CHAT_ID = ChatField.CHAT_ID;
 
-    private final IModelProviderService modelFactory;
+    private final IModelProviderApi modelProviderApi;
 
-    public QuestionNode(LfNode definition, NodeScope scope, IModelProviderService modelFactory) {
+    public QuestionNode(LfNode definition, NodeScope scope, IModelProviderApi modelProviderApi) {
         super(definition, scope);
-        this.modelFactory = modelFactory;
+        this.modelProviderApi = modelProviderApi;
     }
 
     @Override
     protected void execute() {
         Params params = scope().params(Params.class);
         ModelConfig modelConfig = ModelConfigResolver.resolve(scope(), params);
-        ChatModel chatModel = modelFactory.buildChatModel(
+        ChatModel chatModel = modelProviderApi.buildChatModel(
                 modelConfig.getModelId(), modelConfig.getModelParamsSetting());
 
         // 缺省不携带历史，避免拆箱 NPE

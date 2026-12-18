@@ -9,7 +9,7 @@ import com.maxkb4j.application.entity.ApplicationLongTermMemoryEntity;
 import com.maxkb4j.application.entity.ApplicationVersionEntity;
 import com.maxkb4j.application.service.impl.ApplicationServiceImpl;
 import com.maxkb4j.system.constant.AuthTargetType;
-import com.maxkb4j.user.service.IUserResourcePermissionService;
+import com.maxkb4j.user.service.IUserResourcePermissionApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -23,11 +23,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ApplicationCascadeDeleteService {
 
-    private final IApplicationAccessTokenInternalService accessTokenService;
-    private final IApplicationApiKeyInternalService applicationApiKeyService;
+    private final IApplicationAccessTokenService accessTokenService;
+    private final IApplicationApiKeyService applicationApiKeyService;
     private final ApplicationChatUserStatsService chatUserStatsService;
     private final ApplicationVersionService applicationVersionService;
-    private final IUserResourcePermissionService userResourcePermissionService;
+    private final IUserResourcePermissionApi userResourcePermissionApi;
     private final ApplicationResourceMappingService applicationResourceMappingService;
     private final ApplicationChatShareLinkService applicationChatShareLinkService;
     private final IApplicationLongTermMemoryService applicationLongTermMemoryService;
@@ -40,7 +40,7 @@ public class ApplicationCascadeDeleteService {
         applicationApiKeyService.remove(Wrappers.<ApplicationApiKeyEntity>lambdaQuery().eq(ApplicationApiKeyEntity::getApplicationId, appId));
         chatUserStatsService.remove(Wrappers.<ApplicationChatUserStatsEntity>lambdaQuery().eq(ApplicationChatUserStatsEntity::getApplicationId, appId));
         applicationVersionService.remove(Wrappers.<ApplicationVersionEntity>lambdaQuery().eq(ApplicationVersionEntity::getApplicationId, appId));
-        userResourcePermissionService.remove(AuthTargetType.APPLICATION, appId);
+        userResourcePermissionApi.remove(AuthTargetType.APPLICATION, appId);
         applicationResourceMappingService.deleteResourceMappings(appId);
         applicationChatShareLinkService.remove(Wrappers.<ApplicationChatShareLinkEntity>lambdaQuery().eq(ApplicationChatShareLinkEntity::getApplicationId, appId));
         applicationLongTermMemoryService.remove(Wrappers.<ApplicationLongTermMemoryEntity>lambdaQuery().eq(ApplicationLongTermMemoryEntity::getApplicationId, appId));

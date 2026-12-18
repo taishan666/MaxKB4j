@@ -7,7 +7,7 @@ import com.maxkb4j.application.enums.AppType;
 import com.maxkb4j.application.service.impl.ApplicationServiceImpl;
 import com.maxkb4j.application.util.WorkFlowNodes;
 import com.maxkb4j.model.enums.ModelType;
-import com.maxkb4j.model.service.IModelService;
+import com.maxkb4j.model.service.IModelApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -33,15 +33,15 @@ public class ApplicationModelService {
             QUESTION.getKey(), NL2SQL.getKey(), INTENT_CLASSIFY.getKey(),
             IMAGE_UNDERSTAND.getKey(), AI_CHAT.getKey(), PARAMETER_EXTRACTION.getKey());
 
-    private final IModelService modelService;
+    private final IModelApi modelApi;
 
 
     public void normalizeAppModels(ApplicationEntity app) {
         if (AppType.SIMPLE.name().equals(app.getType())) {
-            app.setModelId(modelService.getSafeModelId(app.getModelId(), ModelType.LLM));
+            app.setModelId(modelApi.getSafeModelId(app.getModelId(), ModelType.LLM));
             // 各自使用对应的 tts/stt 模型字段，误传 LLM 模型 ID 会导致语音功能使用错误模型
-            app.setTtsModelId(modelService.getSafeModelId(app.getTtsModelId(), ModelType.TTS));
-            app.setSttModelId(modelService.getSafeModelId(app.getSttModelId(), ModelType.STT));
+            app.setTtsModelId(modelApi.getSafeModelId(app.getTtsModelId(), ModelType.TTS));
+            app.setSttModelId(modelApi.getSafeModelId(app.getSttModelId(), ModelType.STT));
         }
         normalizeNodeModels(app.getWorkFlow());
     }
@@ -61,37 +61,37 @@ public class ApplicationModelService {
                 JSONObject nodeData = WorkFlowNodes.getNodeData(node);
                 if (nodeData != null) {
                     String ttsModelId = nodeData.getString("ttsModelId");
-                    nodeData.put("ttsModelId", modelService.getSafeModelId(ttsModelId, ModelType.TTS));
+                    nodeData.put("ttsModelId", modelApi.getSafeModelId(ttsModelId, ModelType.TTS));
                     String sttModelId = nodeData.getString("sttModelId");
-                    nodeData.put("sttModelId", modelService.getSafeModelId(sttModelId, ModelType.STT));
+                    nodeData.put("sttModelId", modelApi.getSafeModelId(sttModelId, ModelType.STT));
                 }
             }
             if (LLM_NODE_TYPES.contains(type)) {
                 JSONObject nodeData = WorkFlowNodes.getNodeData(node);
                 if (nodeData != null) {
                     String modelId = nodeData.getString("modelId");
-                    nodeData.put("modelId", modelService.getSafeModelId(modelId, ModelType.LLM));
+                    nodeData.put("modelId", modelApi.getSafeModelId(modelId, ModelType.LLM));
                 }
             }
             if (IMAGE_GENERATE.getKey().equals(type)) {
                 JSONObject nodeData = WorkFlowNodes.getNodeData(node);
                 if (nodeData != null) {
                     String modelId = nodeData.getString("modelId");
-                    nodeData.put("modelId", modelService.getSafeModelId(modelId, ModelType.TTI));
+                    nodeData.put("modelId", modelApi.getSafeModelId(modelId, ModelType.TTI));
                 }
             }
             if (TEXT_TO_SPEECH.getKey().equals(type)) {
                 JSONObject nodeData = WorkFlowNodes.getNodeData(node);
                 if (nodeData != null) {
                     String ttsModelId = nodeData.getString("ttsModelId");
-                    nodeData.put("ttsModelId", modelService.getSafeModelId(ttsModelId, ModelType.TTS));
+                    nodeData.put("ttsModelId", modelApi.getSafeModelId(ttsModelId, ModelType.TTS));
                 }
             }
             if (SPEECH_TO_TEXT.getKey().equals(type)) {
                 JSONObject nodeData = WorkFlowNodes.getNodeData(node);
                 if (nodeData != null) {
                     String sttModelId = nodeData.getString("sttModelId");
-                    nodeData.put("sttModelId", modelService.getSafeModelId(sttModelId, ModelType.STT));
+                    nodeData.put("sttModelId", modelApi.getSafeModelId(sttModelId, ModelType.STT));
                 }
             }
             if (LOOP.getKey().equals(type)) {

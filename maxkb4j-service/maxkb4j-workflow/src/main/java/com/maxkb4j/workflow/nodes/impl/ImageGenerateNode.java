@@ -2,7 +2,7 @@ package com.maxkb4j.workflow.nodes.impl;
 import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.model.ModelAwareParams;
@@ -29,11 +29,11 @@ public class ImageGenerateNode extends WorkflowNode {
     /** 反向提示词在模型参数里的键。 */
     private static final String NEGATIVE_PROMPT = NodeField.NEGATIVE_PROMPT;
 
-    private final IModelProviderService modelFactory;
+    private final IModelProviderApi modelProviderApi;
 
-    public ImageGenerateNode(LfNode definition, NodeScope scope, IModelProviderService modelFactory) {
+    public ImageGenerateNode(LfNode definition, NodeScope scope, IModelProviderApi modelProviderApi) {
         super(definition, scope);
-        this.modelFactory = modelFactory;
+        this.modelProviderApi = modelProviderApi;
     }
 
     @Override
@@ -46,7 +46,7 @@ public class ImageGenerateNode extends WorkflowNode {
         if (modelParamsSetting != null) {
             modelParamsSetting.put(NEGATIVE_PROMPT, params.getNegativePrompt());
         }
-        ImageModel imageModel = modelFactory.buildImageModel(modelConfig.getModelId(), modelParamsSetting);
+        ImageModel imageModel = modelProviderApi.buildImageModel(modelConfig.getModelId(), modelParamsSetting);
 
         int count = modelParamsSetting == null ? 1 : modelParamsSetting.getIntValue(N);
         Response<List<Image>> response = imageModel.generate(prompt, count == 0 ? 1 : count);

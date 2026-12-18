@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.maxkb4j.application.entity.ApplicationChatEntity;
 import com.maxkb4j.application.entity.ApplicationEntity;
-import com.maxkb4j.application.service.IApplicationChatInternalService;
-import com.maxkb4j.application.service.IApplicationInternalService;
+import com.maxkb4j.application.service.IApplicationChatService;
+import com.maxkb4j.application.service.IApplicationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -22,8 +22,8 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class ApplicationChatRecordCleanJob {
-    private final IApplicationInternalService applicationService;
-    private final IApplicationChatInternalService chatService;
+    private final IApplicationService applicationService;
+    private final IApplicationChatService chatService;
 
 
     @Scheduled(cron = "0 0 22 * * *")

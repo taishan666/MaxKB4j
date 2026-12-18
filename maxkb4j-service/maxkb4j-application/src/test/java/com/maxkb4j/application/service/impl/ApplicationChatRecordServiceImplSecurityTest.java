@@ -12,9 +12,9 @@ import com.maxkb4j.application.mapper.ApplicationChatMapper;
 import com.maxkb4j.application.mapper.ApplicationChatRecordMapper;
 import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.knowledge.dto.ParagraphDTO;
-import com.maxkb4j.knowledge.service.IDocumentService;
-import com.maxkb4j.knowledge.service.IParagraphService;
-import com.maxkb4j.system.service.IResourceMappingService;
+import com.maxkb4j.knowledge.service.IDocumentApi;
+import com.maxkb4j.knowledge.service.IParagraphApi;
+import com.maxkb4j.system.service.IResourceMappingApi;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,15 +42,15 @@ class ApplicationChatRecordServiceImplSecurityTest {
     private static final String PARAGRAPH_ID = "paragraph-1";
 
     @Mock
-    private IParagraphService paragraphService;
+    private IParagraphApi paragraphService;
     @Mock
     private ApplicationChatMapper chatMapper;
     @Mock
     private ApplicationChatRecordMapper recordMapper;
     @Mock
-    private IDocumentService documentService;
+    private IDocumentApi documentApi;
     @Mock
-    private IResourceMappingService resourceMappingService;
+    private IResourceMappingApi resourceMappingApi;
 
     private ApplicationChatRecordServiceImpl recordService;
 
@@ -69,7 +69,7 @@ class ApplicationChatRecordServiceImplSecurityTest {
     @BeforeEach
     void setUp() {
         recordService = new ApplicationChatRecordServiceImpl(
-                paragraphService, chatMapper, documentService, resourceMappingService);
+                paragraphService, chatMapper, documentApi, resourceMappingApi);
         ReflectionTestUtils.setField(recordService, "baseMapper", recordMapper);
     }
 
@@ -129,8 +129,8 @@ class ApplicationChatRecordServiceImplSecurityTest {
 
     @Test
     void addChatLogs_mixedChatOwnership_rejectsEntireBatch() {
-        when(resourceMappingService.existsMapping(any(), any(), any(), any())).thenReturn(true);
-        when(documentService.existsByKnowledgeIdAndId(KNOWLEDGE_ID, DOC_ID)).thenReturn(true);
+        when(resourceMappingApi.existsMapping(any(), any(), any(), any())).thenReturn(true);
+        when(documentApi.existsByKnowledgeIdAndId(KNOWLEDGE_ID, DOC_ID)).thenReturn(true);
         when(chatMapper.selectCount(any(LambdaQueryWrapper.class))).thenReturn(1L);
         AddChatImproveDTO dto = new AddChatImproveDTO();
         dto.setChatIds(List.of(CHAT_ID, "chat-foreign"));
@@ -150,7 +150,7 @@ class ApplicationChatRecordServiceImplSecurityTest {
         ownedRecord.setId(RECORD_ID);
         ownedRecord.setChatId(CHAT_ID);
         when(recordMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(ownedRecord);
-        when(resourceMappingService.existsMapping(any(), any(), any(), any())).thenReturn(false);
+        when(resourceMappingApi.existsMapping(any(), any(), any(), any())).thenReturn(false);
         ChatImproveDTO dto = new ChatImproveDTO();
         dto.setTitle("title");
         dto.setContent("content");
@@ -168,8 +168,8 @@ class ApplicationChatRecordServiceImplSecurityTest {
         ApplicationChatRecordEntity ownedRecord = new ApplicationChatRecordEntity();
         ownedRecord.setImproveParagraphIdList(List.of("paragraph-other"));
         when(recordMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(ownedRecord);
-        when(resourceMappingService.existsMapping(any(), any(), any(), any())).thenReturn(true);
-        when(documentService.existsByKnowledgeIdAndId(KNOWLEDGE_ID, DOC_ID)).thenReturn(true);
+        when(resourceMappingApi.existsMapping(any(), any(), any(), any())).thenReturn(true);
+        when(documentApi.existsByKnowledgeIdAndId(KNOWLEDGE_ID, DOC_ID)).thenReturn(true);
 
         assertFalse(recordService.removeImproveChatLog(
                 APP_ID, CHAT_ID, RECORD_ID, KNOWLEDGE_ID, DOC_ID, PARAGRAPH_ID));
@@ -183,8 +183,8 @@ class ApplicationChatRecordServiceImplSecurityTest {
         ApplicationChatRecordEntity ownedRecord = new ApplicationChatRecordEntity();
         ownedRecord.setImproveParagraphIdList(List.of(PARAGRAPH_ID));
         when(recordMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(ownedRecord);
-        when(resourceMappingService.existsMapping(any(), any(), any(), any())).thenReturn(true);
-        when(documentService.existsByKnowledgeIdAndId(KNOWLEDGE_ID, DOC_ID)).thenReturn(true);
+        when(resourceMappingApi.existsMapping(any(), any(), any(), any())).thenReturn(true);
+        when(documentApi.existsByKnowledgeIdAndId(KNOWLEDGE_ID, DOC_ID)).thenReturn(true);
         ParagraphDTO foreignParagraph = new ParagraphDTO(
                 PARAGRAPH_ID, KNOWLEDGE_ID, "doc-foreign", "title", "content", null);
         when(paragraphService.listDtoByIds(List.of(PARAGRAPH_ID))).thenReturn(List.of(foreignParagraph));

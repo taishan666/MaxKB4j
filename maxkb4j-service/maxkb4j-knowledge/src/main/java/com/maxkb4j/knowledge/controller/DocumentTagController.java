@@ -8,7 +8,7 @@ import com.maxkb4j.knowledge.dto.DocumentTagAddDTO;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.entity.DocumentTagEntity;
 import com.maxkb4j.knowledge.entity.TagEntity;
-import com.maxkb4j.knowledge.service.IDocumentInternalService;
+import com.maxkb4j.knowledge.service.IDocumentService;
 import com.maxkb4j.knowledge.service.IDocumentTagService;
 import com.maxkb4j.knowledge.service.ITagService;
 import com.maxkb4j.knowledge.vo.TagListVO;
@@ -31,7 +31,7 @@ import java.util.Set;
 public class DocumentTagController {
 
     private final IDocumentTagService documentTagService;
-    private final IDocumentInternalService documentService;
+    private final IDocumentService documentService;
     private final ITagService tagService;
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_READ)

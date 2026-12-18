@@ -24,9 +24,9 @@ import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.knowledge.dto.ParagraphDTO;
-import com.maxkb4j.knowledge.service.IDocumentService;
-import com.maxkb4j.knowledge.service.IParagraphService;
-import com.maxkb4j.system.service.IResourceMappingService;
+import com.maxkb4j.knowledge.service.IDocumentApi;
+import com.maxkb4j.knowledge.service.IParagraphApi;
+import com.maxkb4j.system.service.IResourceMappingApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,10 +48,10 @@ import static com.maxkb4j.workflow.enums.NodeType.SEARCH_KNOWLEDGE;
 @Service
 public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationChatRecordMapper, ApplicationChatRecordEntity> implements IApplicationChatRecordInternalService {
 
-    private final IParagraphService paragraphService;
+    private final IParagraphApi paragraphApi;
     private final ApplicationChatMapper chatMapper;
-    private final IDocumentService documentService;
-    private final IResourceMappingService resourceMappingService;
+    private final IDocumentApi documentApi;
+    private final IResourceMappingApi resourceMappingApi;
 
     private boolean chatBelongsToApp(String appId, String chatId) {
         return chatMapper.selectCount(Wrappers.<ApplicationChatEntity>lambdaQuery()
@@ -69,9 +69,9 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
     }
 
     private boolean knowledgeDocumentBelongsToApp(String appId, String knowledgeId, String docId) {
-        return resourceMappingService.existsMapping(
+        return resourceMappingApi.existsMapping(
                 ResourceType.APPLICATION, appId, ResourceType.KNOWLEDGE, knowledgeId)
-                && documentService.existsByKnowledgeIdAndId(knowledgeId, docId);
+                && documentApi.existsByKnowledgeIdAndId(knowledgeId, docId);
     }
 
     private boolean paragraphBelongsToRecord(ApplicationChatRecordEntity chatRecord, String knowledgeId,
@@ -80,7 +80,7 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
                 || !chatRecord.getImproveParagraphIdList().contains(paragraphId)) {
             return false;
         }
-        return paragraphService.listDtoByIds(List.of(paragraphId)).stream()
+        return paragraphApi.listDtoByIds(List.of(paragraphId)).stream()
                 .anyMatch(paragraph -> Objects.equals(knowledgeId, paragraph.getKnowledgeId())
                         && Objects.equals(docId, paragraph.getDocumentId()));
     }
@@ -278,7 +278,7 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
                 ParagraphDTO paragraphDTO = new ParagraphDTO(IdWorker.get32UUID(), dto.getKnowledgeId(), dto.getDocumentId(), e.getProblemText(), e.getAnswerText(), null);
                 paragraphs.add(paragraphDTO);
             }
-            return !paragraphs.isEmpty() && paragraphService.saveDtoBatch(paragraphs);
+            return !paragraphs.isEmpty() && paragraphApi.saveDtoBatch(paragraphs);
         }
         return false;
     }
@@ -292,7 +292,7 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
         }
         if(knowledgeDocumentBelongsToApp(appId, knowledgeId, docId)){
             ParagraphDTO paragraphDTO = new ParagraphDTO(IdWorker.get32UUID(), knowledgeId, docId, dto.getTitle(), dto.getContent(), null);
-            if (!paragraphService.saveParagraphAndProblem(paragraphDTO, List.of(dto.getProblemText()))) {
+            if (!paragraphApi.saveParagraphAndProblem(paragraphDTO, List.of(dto.getProblemText()))) {
                 return null;
             }
             ApplicationChatRecordEntity chatRecord = new ApplicationChatRecordEntity();
@@ -321,7 +321,7 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
             return false;
         }
         if (paragraphBelongsToRecord(ownedRecord, knowledgeId, docId, paragraphId)){
-            if (!paragraphService.deleteById(knowledgeId, paragraphId)) {
+            if (!paragraphApi.deleteById(knowledgeId, paragraphId)) {
                 return false;
             }
             ApplicationChatRecordEntity chatRecord = new ApplicationChatRecordEntity();
@@ -345,7 +345,7 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
         if (chatRecord == null || CollectionUtils.isEmpty(chatRecord.getImproveParagraphIdList())) {
             return List.of();
         }
-        return paragraphService.listDtoByIds(chatRecord.getImproveParagraphIdList());
+        return paragraphApi.listDtoByIds(chatRecord.getImproveParagraphIdList());
     }
 
     public List<ApplicationChatRecordEntity> listByAppIdAndChatUserId(String applicationId, String chatUserId, int pageSize, int offset) {

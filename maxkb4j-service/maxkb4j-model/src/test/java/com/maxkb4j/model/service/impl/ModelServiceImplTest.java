@@ -10,7 +10,7 @@ import com.maxkb4j.model.mapper.ModelMapper;
 import com.maxkb4j.model.provider.AbsModelProvider;
 import com.maxkb4j.model.registry.ModelProviderRegistry;
 import com.maxkb4j.system.constant.AuthTargetType;
-import com.maxkb4j.user.service.IUserResourcePermissionService;
+import com.maxkb4j.user.service.IUserResourcePermissionApi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,7 +57,7 @@ class ModelServiceImplTest {
     @Mock
     private AbsModelProvider provider;
     @Mock
-    private IUserResourcePermissionService userResourcePermissionService;
+    private IUserResourcePermissionApi userResourcePermissionApi;
     @Mock
     private PlatformTransactionManager transactionManager;
 
@@ -66,7 +66,7 @@ class ModelServiceImplTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new ModelServiceImpl(userResourcePermissionService, userContext, null, providerRegistry, transactionManager);
+        service = new ModelServiceImpl(userResourcePermissionApi, userContext, null, providerRegistry, transactionManager);
         // ServiceImpl 的 getById/updateById/lambdaQuery 均走 baseMapper，注入 mock 即可脱离数据库
         setField(CrudRepository.class, service, "baseMapper", modelMapper);
         // 3.5.9 起实体类经由 MybatisMapperProxy 反推，mock mapper 推不出来，直接预置缓存字段
@@ -187,7 +187,7 @@ class ModelServiceImplTest {
             inv.getArgument(0, ModelEntity.class).setId(MODEL_ID);
             return 1;
         });
-        when(userResourcePermissionService.ownerSave(AuthTargetType.MODEL, MODEL_ID, USER_ID)).thenReturn(true);
+        when(userResourcePermissionApi.ownerSave(AuthTargetType.MODEL, MODEL_ID, USER_ID)).thenReturn(true);
 
         ModelEntity request = requestModel();
         request.setProvider("OpenAI");
@@ -198,11 +198,11 @@ class ModelServiceImplTest {
         assertEquals(USER_ID, request.getUserId());
         // 顺序约束：远程校验 → 开事务 → 落库 → 权限映射 → 提交。
         // 校验若被移回事务内（getTransaction 先于 modelIsValid），此断言失败
-        InOrder inOrder = inOrder(provider, transactionManager, modelMapper, userResourcePermissionService);
+        InOrder inOrder = inOrder(provider, transactionManager, modelMapper, userResourcePermissionApi);
         inOrder.verify(provider).modelIsValid(eq("LLM"), eq("gpt-4o"), any(), any());
         inOrder.verify(transactionManager).getTransaction(any());
         inOrder.verify(modelMapper).insert(any(ModelEntity.class));
-        inOrder.verify(userResourcePermissionService).ownerSave(AuthTargetType.MODEL, MODEL_ID, USER_ID);
+        inOrder.verify(userResourcePermissionApi).ownerSave(AuthTargetType.MODEL, MODEL_ID, USER_ID);
         inOrder.verify(transactionManager).commit(any());
     }
 

@@ -8,7 +8,7 @@ import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.core.support.permission.DataPermissionScope;
 import com.maxkb4j.core.support.permission.DataPermissionSupport;
-import com.maxkb4j.system.service.IResourceMappingInternalService;
+import com.maxkb4j.system.service.IResourceMappingService;
 import com.maxkb4j.system.vo.ResourceUseVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ResourceMappingController {
 
-    private final IResourceMappingInternalService resourceMappingService;
+    private final IResourceMappingService resourceMappingService;
     private final DataPermissionSupport dataPermissionSupport;
 
     /**

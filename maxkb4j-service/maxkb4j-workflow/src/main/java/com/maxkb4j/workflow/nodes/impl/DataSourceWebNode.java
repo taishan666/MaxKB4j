@@ -5,7 +5,7 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.HttpField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 
 import com.maxkb4j.knowledge.dto.DocumentSimple;
-import com.maxkb4j.knowledge.service.IDocumentWebService;
+import com.maxkb4j.knowledge.service.IDocumentWebApi;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.model.DataSource;
@@ -25,11 +25,11 @@ public class DataSourceWebNode extends WorkflowNode {
     /** 选择器缺省值：抓取整个 body。 */
     private static final String DEFAULT_SELECTOR = HttpField.BODY;
 
-    private final IDocumentWebService documentWebService;
+    private final IDocumentWebApi documentWebApi;
 
-    public DataSourceWebNode(LfNode definition, NodeScope scope, IDocumentWebService documentWebService) {
+    public DataSourceWebNode(LfNode definition, NodeScope scope, IDocumentWebApi documentWebApi) {
         super(definition, scope);
-        this.documentWebService = documentWebService;
+        this.documentWebApi = documentWebApi;
     }
 
     @Override
@@ -42,7 +42,7 @@ public class DataSourceWebNode extends WorkflowNode {
 
         String sourceUrl = dataSource.getSourceUrl();
         String selector = dataSource.getSelector() == null ? DEFAULT_SELECTOR : dataSource.getSelector();
-        List<DocumentSimple> documents = documentWebService.getDocumentList(sourceUrl, selector, true);
+        List<DocumentSimple> documents = documentWebApi.getDocumentList(sourceUrl, selector, true);
 
         Map<String, Object> inputParams = new LinkedHashMap<>();
         inputParams.put(DataSourceField.SOURCE_URL, sourceUrl);

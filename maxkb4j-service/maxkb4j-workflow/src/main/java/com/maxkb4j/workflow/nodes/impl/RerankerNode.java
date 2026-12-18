@@ -4,7 +4,7 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.ValueCoercion;
 import com.maxkb4j.workflow.logic.LfNode;
@@ -38,11 +38,11 @@ public class RerankerNode extends WorkflowNode {
     /** 引用上限缺省值，与前端应用默认配置保持一致。 */
     private static final int DEFAULT_MAX_PARAGRAPH_CHAR_NUMBER = 5000;
 
-    private final IModelProviderService modelFactory;
+    private final IModelProviderApi modelProviderApi;
 
-    public RerankerNode(LfNode definition, NodeScope scope, IModelProviderService modelFactory) {
+    public RerankerNode(LfNode definition, NodeScope scope, IModelProviderApi modelProviderApi) {
         super(definition, scope);
-        this.modelFactory = modelFactory;
+        this.modelProviderApi = modelProviderApi;
     }
 
     @Override
@@ -66,7 +66,7 @@ public class RerankerNode extends WorkflowNode {
             }
 
             ModelConfig modelConfig = ModelConfigResolver.resolve(scope(), params);
-            ScoringModel scoringModel = modelFactory.buildScoringModel(modelConfig.getModelId());
+            ScoringModel scoringModel = modelProviderApi.buildScoringModel(modelConfig.getModelId());
             Response<List<Double>> response = scoringModel.scoreAll(segments, question);
             List<Double> scores = response.content();
             if (scores == null || scores.isEmpty()) {

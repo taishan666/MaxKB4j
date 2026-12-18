@@ -11,7 +11,7 @@ import com.maxkb4j.knowledge.dto.IdListDTO;
 import com.maxkb4j.knowledge.dto.ParagraphAddDTO;
 import com.maxkb4j.knowledge.dto.ParagraphUpdateDTO;
 import com.maxkb4j.knowledge.entity.ParagraphEntity;
-import com.maxkb4j.knowledge.service.IParagraphInternalService;
+import com.maxkb4j.knowledge.service.IParagraphService;
 import com.maxkb4j.knowledge.service.IProblemParagraphService;
 import com.maxkb4j.knowledge.service.impl.ParagraphMigrationService;
 import com.maxkb4j.knowledge.vo.ParagraphBaseVO;
@@ -28,7 +28,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ParagraphController {
 
-    private final IParagraphInternalService paragraphService;
+    private final IParagraphService paragraphService;
     private final IProblemParagraphService problemParagraphService;
     private final ParagraphMigrationService paragraphMigrationService;
 

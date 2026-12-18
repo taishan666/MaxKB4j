@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.maxkb4j.knowledge.consts.SourceType;
 import com.maxkb4j.knowledge.entity.ProblemParagraphEntity;
 import com.maxkb4j.knowledge.retrieval.SearchRequest;
-import com.maxkb4j.knowledge.service.IParagraphInternalService;
+import com.maxkb4j.knowledge.service.IParagraphService;
 import com.maxkb4j.knowledge.service.IProblemParagraphService;
 import com.maxkb4j.knowledge.store.IDataStore;
 import com.maxkb4j.knowledge.vo.TextChunkVO;
@@ -36,7 +36,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class SearchOrchestrator {
 
-    private final IParagraphInternalService paragraphService;
+    private final IParagraphService paragraphService;
     private final IProblemParagraphService problemParagraphService;
 
     /**

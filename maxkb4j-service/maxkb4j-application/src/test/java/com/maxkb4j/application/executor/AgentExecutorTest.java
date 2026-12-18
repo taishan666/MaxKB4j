@@ -1,7 +1,7 @@
 package com.maxkb4j.application.executor;
 
 import com.maxkb4j.application.dto.ChatResponse;
-import com.maxkb4j.application.service.IApplicationChatService;
+import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.dto.InputMessage;
@@ -41,7 +41,7 @@ class AgentExecutorTest {
     private static final String AGENT_CHAT_ID = AGENT_USER_ID + "_" + APP_ID;
 
     @Mock
-    private IApplicationChatService chatService;
+    private IApplicationChatApi chatService;
 
     private AgentExecutor executor;
 

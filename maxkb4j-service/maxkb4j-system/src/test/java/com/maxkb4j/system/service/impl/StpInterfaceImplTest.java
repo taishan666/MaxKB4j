@@ -9,7 +9,7 @@ import com.maxkb4j.common.constant.RoleConst;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.entity.UserResourcePermissionEntity;
 import com.maxkb4j.system.mapper.UserMapper;
-import com.maxkb4j.system.service.IUserResourcePermissionInternalService;
+import com.maxkb4j.system.service.IUserResourcePermissionService;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -56,7 +56,7 @@ class StpInterfaceImplTest {
     private UserMapper userMapper;
 
     @Mock
-    private IUserResourcePermissionInternalService userResourcePermissionService;
+    private IUserResourcePermissionService userResourcePermissionService;
 
     @InjectMocks
     private StpInterfaceImpl stpInterface;

@@ -18,7 +18,7 @@ import com.maxkb4j.common.domain.dto.MessageDTO;
 import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.common.enums.RateLimitKeyType;
 import com.maxkb4j.common.util.BeanUtil;
-import com.maxkb4j.tool.service.IToolService;
+import com.maxkb4j.tool.service.IToolApi;
 import com.maxkb4j.tool.vo.McpToolVO;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
@@ -45,11 +45,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ApplicationController {
 
-    private final IToolService toolService;
-    private final IApplicationInternalService applicationService;
+    private final IToolApi toolApi;
+    private final IApplicationService applicationService;
     private final ApplicationExportService exportService;
     private final ApplicationStatsService applicationStatsService;
-    private final IApplicationSpeechService applicationSpeechService;
+    private final IApplicationSpeechApi applicationSpeechApi;
     private final ApplicationPromptService applicationPromptService;
 
     @SaCheckPerm(PermissionEnum.APPLICATION_READ)
@@ -128,7 +128,7 @@ public class ApplicationController {
         // 设置 HTTP 响应头
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("audio/wav"));
-        return new ResponseEntity<>(applicationSpeechService.playDemoText(data), headers, HttpStatus.OK);
+        return new ResponseEntity<>(applicationSpeechApi.playDemoText(data), headers, HttpStatus.OK);
     }
 
     @SaCheckPerm(PermissionEnum.APPLICATION_READ)
@@ -137,13 +137,13 @@ public class ApplicationController {
         // 设置 HTTP 响应头
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("audio/mp3"));
-        return new ResponseEntity<>(applicationSpeechService.textToSpeech(id, data, true), headers, HttpStatus.OK);
+        return new ResponseEntity<>(applicationSpeechApi.textToSpeech(id, data, true), headers, HttpStatus.OK);
     }
 
     @SaCheckPerm(PermissionEnum.APPLICATION_READ)
     @PostMapping("/application/{id}/speech_to_text")
     public R<String> speechToText(@PathVariable("id") String id, MultipartFile file) throws IOException {
-        return R.data(applicationSpeechService.speechToText(id, file, true));
+        return R.data(applicationSpeechApi.speechToText(id, file, true));
     }
 
     @SaCheckPerm(PermissionEnum.APPLICATION_EDIT)
@@ -192,7 +192,7 @@ public class ApplicationController {
     @PostMapping("/application/{id}/mcp_tools")
     public R<List<McpToolVO>> mcpTools(@PathVariable("id") String id, @RequestBody JSONObject mcpServers) {
         JSONObject mcpServersJson = JSONObject.parseObject(mcpServers.getString("mcpServers"));
-        return R.data(toolService.getMcpToolVos(mcpServersJson));
+        return R.data(toolApi.getMcpToolVos(mcpServersJson));
     }
 
 

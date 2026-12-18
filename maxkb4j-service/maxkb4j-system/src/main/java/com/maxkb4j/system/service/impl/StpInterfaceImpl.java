@@ -11,7 +11,7 @@ import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.entity.UserResourcePermissionEntity;
 import com.maxkb4j.system.mapper.UserMapper;
-import com.maxkb4j.system.service.IUserResourcePermissionInternalService;
+import com.maxkb4j.system.service.IUserResourcePermissionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 public class StpInterfaceImpl implements StpInterface {
 
     private final UserMapper userMapper;
-    private final IUserResourcePermissionInternalService userResourcePermissionService;
+    private final IUserResourcePermissionService userResourcePermissionService;
 
     /**
      * 返回一个账号所拥有的权限码集合

@@ -4,7 +4,6 @@ import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelReader;
 import com.alibaba.excel.read.metadata.ReadSheet;
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
@@ -12,9 +11,9 @@ import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.excel.KnowledgeExcel;
 import com.maxkb4j.knowledge.listener.ExcelDataListener;
 import com.maxkb4j.knowledge.service.DocumentWriteService;
-import com.maxkb4j.knowledge.service.IKnowledgeInternalService;
+import com.maxkb4j.knowledge.service.IKnowledgeService;
 import com.maxkb4j.model.enums.ModelType;
-import com.maxkb4j.model.service.IModelService;
+import com.maxkb4j.model.service.IModelApi;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,12 +27,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -58,10 +52,9 @@ public class KnowledgeImportHandler {
     private static final String KNOWLEDGE_JSON_ENTRY = "knowledge.json";
     private static final String KNOWLEDGE_XLSX_ENTRY = "knowledge.xlsx";
 
-    private final IKnowledgeInternalService knowledgeService;
+    private final IKnowledgeService knowledgeService;
     private final DocumentWriteService documentWriteService;
-    private final IModelService modelService;
-    private final UserContext userContext;
+    private final IModelApi modelApi;
     private final PlatformTransactionManager transactionManager;
     private TransactionTemplate transactionTemplate;
 
@@ -229,7 +222,7 @@ public class KnowledgeImportHandler {
 
         String embeddingModelId = knowledgeJson.getString("embeddingModelId");
         // 设置embedding_model_id，默认为向量模型的第一个
-        knowledge.setEmbeddingModelId(modelService.getSafeModelId(embeddingModelId, ModelType.EMBEDDING));
+        knowledge.setEmbeddingModelId(modelApi.getSafeModelId(embeddingModelId, ModelType.EMBEDDING));
         knowledge.setFolderId("default");
 
         return knowledgeService.createKnowledge(knowledge);

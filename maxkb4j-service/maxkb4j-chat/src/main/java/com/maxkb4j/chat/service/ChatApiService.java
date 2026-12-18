@@ -5,10 +5,10 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.application.dto.*;
-import com.maxkb4j.application.service.IApplicationAccessTokenService;
-import com.maxkb4j.application.service.IApplicationChatRecordService;
-import com.maxkb4j.application.service.IApplicationChatService;
-import com.maxkb4j.application.service.IApplicationService;
+import com.maxkb4j.application.service.IApplicationAccessTokenApi;
+import com.maxkb4j.application.service.IApplicationChatRecordApi;
+import com.maxkb4j.application.service.IApplicationChatApi;
+import com.maxkb4j.application.service.IApplicationApi;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.chat.dto.McpRequest;
 import com.maxkb4j.chat.dto.McpResponse;
@@ -37,17 +37,17 @@ import java.util.Map;
 @Service
 public class ChatApiService {
 
-    private final IApplicationAccessTokenService accessTokenService;
-    private final IApplicationService applicationService;
-    private final IApplicationChatService chatService;
-    private final IApplicationChatRecordService chatRecordService;
+    private final IApplicationAccessTokenApi applicationAccessTokenApi;
+    private final IApplicationApi applicationApi;
+    private final IApplicationChatApi applicationChatApi;
+    private final IApplicationChatRecordApi applicationChatRecordApi;
     private final ChatTokenService chatTokenService;
     private final ClientIpResolver clientIpResolver;
 
 
     public String authToken(JSONObject params) {
         String accessToken = params.getString("accessToken");
-        ApplicationAccessTokenDTO accessTokenEntity = accessTokenService.getByAccessToken(accessToken);
+        ApplicationAccessTokenDTO accessTokenEntity = applicationAccessTokenApi.getByAccessToken(accessToken);
         if (accessTokenEntity == null) {
             throw new ApiException("application.app.not.found");
         }
@@ -72,8 +72,8 @@ public class ChatApiService {
     }
 
     public ApplicationVO appProfile(String appId) {
-        ApplicationAccessTokenDTO appAccessToken = accessTokenService.getByAppId(appId);
-        ApplicationVO application = applicationService.appProfile(appId);
+        ApplicationAccessTokenDTO appAccessToken = applicationAccessTokenApi.getByAppId(appId);
+        ApplicationVO application = applicationApi.appProfile(appId);
         if (appAccessToken != null && application != null) {
             application.setLanguage(appAccessToken.getLanguage());
             application.setShowSource(appAccessToken.getShowSource());
@@ -85,13 +85,13 @@ public class ChatApiService {
     public IPage<ApplicationChatDTO> historicalConversation(int current, int size) {
         String appId = (String) StpKit.USER.getExtra("applicationId");
         String userId = StpKit.USER.getLoginIdAsString();
-        return chatService.page(appId, userId, current, size);
+        return applicationChatApi.page(appId, userId, current, size);
     }
 
     public boolean historicalConversationClear() {
         String appId = (String) StpKit.USER.getExtra("applicationId");
         String userId = StpKit.USER.getLoginIdAsString();
-        return chatService.clear(appId, userId);
+        return applicationChatApi.clear(appId, userId);
     }
 
     /**
@@ -101,7 +101,7 @@ public class ChatApiService {
         String appId = (String) StpKit.USER.getExtra("applicationId");
         String userId = StpKit.USER.getLoginIdAsString();
         if (StringUtils.isBlank(appId) || StringUtils.isBlank(userId)
-                || !chatService.isOwnedBy(chatId, appId, userId)) {
+                || !applicationChatApi.isOwnedBy(chatId, appId, userId)) {
             throw new ApiException("common.record.not.exists");
         }
     }
@@ -110,15 +110,15 @@ public class ChatApiService {
     public boolean updateConversation(String chatId, String chatRecordId, ApplicationChatRecordDTO chatRecord) {
         chatRecord.setChatId(chatId);
         chatRecord.setId(chatRecordId);
-        chatRecordService.updateDtoById(chatRecord);
-        List<ApplicationChatRecordDTO> chatRecordEntities = chatRecordService.listVoteStatusByChatId(chatId);
+        applicationChatRecordApi.updateDtoById(chatRecord);
+        List<ApplicationChatRecordDTO> chatRecordEntities = applicationChatRecordApi.listVoteStatusByChatId(chatId);
         ApplicationChatDTO chatDTO = new ApplicationChatDTO();
         chatDTO.setId(chatId);
         int starNum = (int) chatRecordEntities.stream().filter(item -> "0".equals(item.getVoteStatus())).count();
         int trampleNum = (int) chatRecordEntities.stream().filter(item -> "1".equals(item.getVoteStatus())).count();
         chatDTO.setStarNum(starNum);
         chatDTO.setTrampleNum(trampleNum);
-        return chatService.updateDtoById(chatDTO);
+        return applicationChatApi.updateDtoById(chatDTO);
     }
 
     @Async
@@ -151,7 +151,7 @@ public class ChatApiService {
                 );
                 case "notifications/initialized", "ping" -> resp.result = Map.of();
                 case "tools/list" -> {
-                    ApplicationSimple app = applicationService.getAppSimpleById(apiKey.getApplicationId());
+                    ApplicationSimple app = applicationApi.getAppSimpleById(apiKey.getApplicationId());
                     resp.result = Map.of("tools", List.of(
                             Map.of(
                                     "name", String.format("agent_%s", apiKey.getApplicationId()),
@@ -171,7 +171,7 @@ public class ChatApiService {
                         resp.error = Map.of("code", -32602, "message", "Invalid params: 'arguments.message' is required");
                         break;
                     }
-                    String chatId = chatService.chatOpen(apiKey.getApplicationId(), false,"123456789");
+                    String chatId = applicationChatApi.chatOpen(apiKey.getApplicationId(), false,"123456789");
                     ChatParams params = ChatParams.builder()
                             .message(InputMessage.builder().type(MessageType.QUESTION).content(message).build())
                             .reChat(false)
@@ -186,7 +186,7 @@ public class ChatApiService {
                             .chatUserType(ChatUserType.APPLICATION_API_KEY)
                             .source(ChatSource.API_CALL)
                             .build();
-                    ChatResponse chatResponse = chatService.chatMessage(params, chatState, null);
+                    ChatResponse chatResponse = applicationChatApi.chatMessage(params, chatState, null);
                     Map<String, Object> content = Map.of("type", "text", "text", chatResponse.getAnswer());
                     resp.result = Map.of("content", List.of(content));
                 }

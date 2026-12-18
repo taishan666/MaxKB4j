@@ -8,14 +8,14 @@ import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.handler.DocumentHandler;
 import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
 import com.maxkb4j.knowledge.service.DocumentWriteService;
-import com.maxkb4j.knowledge.service.IDocumentInternalService;
-import com.maxkb4j.knowledge.service.IDocumentParseService;
-import com.maxkb4j.knowledge.service.IDocumentSplitService;
-import com.maxkb4j.knowledge.service.IDocumentWebService;
+import com.maxkb4j.knowledge.service.IDocumentService;
+import com.maxkb4j.knowledge.service.IDocumentParseApi;
+import com.maxkb4j.knowledge.service.IDocumentSplitApi;
+import com.maxkb4j.knowledge.service.IDocumentWebApi;
 import com.maxkb4j.knowledge.util.FilePathSecurityUtil;
 import com.maxkb4j.knowledge.vo.DocFileVO;
 import com.maxkb4j.knowledge.vo.TextSegmentVO;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.oss.service.IOssFileApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
@@ -50,11 +50,11 @@ public class DocumentImportService {
     static final long ZIP_TOTAL_SIZE_LIMIT = 100L * 1024 * 1024;
     private static final int COPY_BUFFER_SIZE = 8192;
 
-    private final IDocumentInternalService documentService;
-    private final IDocumentParseService documentParseService;
-    private final IDocumentSplitService documentSplitService;
-    private final IOssService ossService;
-    private final IDocumentWebService documentWebService;
+    private final IDocumentService documentService;
+    private final IDocumentParseApi documentParseApi;
+    private final IDocumentSplitApi documentSplitApi;
+    private final IOssFileApi ossFileApi;
+    private final IDocumentWebApi documentWebApi;
     private final DocumentWriteService documentWriteService;
     private final DocumentHandler documentHandler;
     private final KnowledgeMapper knowledgeMapper;
@@ -115,7 +115,7 @@ public class DocumentImportService {
     public void createWebDoc(String knowledgeId, List<String> sourceUrlList, String selector) {
         for (String sourceUrl : sourceUrlList) {
             // HTTP 抓网页移至事务外，避免长事务
-            List<DocumentSimple> docs = documentWebService.getWebDocuments(sourceUrl, selector, false);
+            List<DocumentSimple> docs = documentWebApi.getWebDocuments(sourceUrl, selector, false);
             documentWriteService.batchCreateDocs(knowledgeId, KnowledgeType.WEB, docs);
         }
     }
@@ -128,7 +128,7 @@ public class DocumentImportService {
         String selector = doc.getMeta().getString("selector");
         if (StringUtils.isAnyBlank(sourceUrl, selector)) return;
         // HTTP 抓网页移至事务外，避免长事务
-        List<DocumentSimple> docs = documentWebService.getWebDocuments(sourceUrl, selector, false);
+        List<DocumentSimple> docs = documentWebApi.getWebDocuments(sourceUrl, selector, false);
         documentService.deleteDocByIds(knowledgeId, List.of(docId));
         documentWriteService.batchCreateDocs(knowledgeId, KnowledgeType.WEB, docs);
     }
@@ -190,9 +190,9 @@ public class DocumentImportService {
         for (DocFileVO fs : fileStreams) {
             TextSegmentVO vo = new TextSegmentVO();
             vo.setName(fs.getName());
-            String fileId = ossService.storeFile(fs.getBytes(), fs.getName(), fs.getContentType());
-            String text = documentParseService.extractText(fs.getName(), new ByteArrayInputStream(fs.getBytes()));
-            vo.setContent(documentSplitService.split(text, patterns, limit, withFilter));
+            String fileId = ossFileApi.storeFile(fs.getBytes(), fs.getName(), fs.getContentType());
+            String text = documentParseApi.extractText(fs.getName(), new ByteArrayInputStream(fs.getBytes()));
+            vo.setContent(documentSplitApi.split(text, patterns, limit, withFilter));
             vo.setSourceFileId(fileId);
             result.add(vo);
         }

@@ -9,7 +9,7 @@ import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.application.vo.KnowledgeVO;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.knowledge.dto.KnowledgeSimple;
-import com.maxkb4j.knowledge.service.IKnowledgeService;
+import com.maxkb4j.knowledge.service.IKnowledgeApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -27,7 +27,7 @@ import static com.maxkb4j.workflow.enums.NodeType.SEARCH_KNOWLEDGE;
 @RequiredArgsConstructor
 public class ApplicationDetailAssembler {
 
-    private final IKnowledgeService knowledgeService;
+    private final IKnowledgeApi knowledgeApi;
 
     /**
      * 为应用详情填充关联知识库信息。
@@ -65,7 +65,7 @@ public class ApplicationDetailAssembler {
             }
             List<String> knowledgeIds = knowledgeIdArray.toJavaList(String.class);
             if (!CollectionUtils.isEmpty(knowledgeIds)) {
-                nodeData.put("knowledgeList", knowledgeService.listSimpleKnowledgeByIds(knowledgeIds));
+                nodeData.put("knowledgeList", knowledgeApi.listSimpleKnowledgeByIds(knowledgeIds));
             }
         }
     }
@@ -76,7 +76,7 @@ public class ApplicationDetailAssembler {
             vo.setKnowledgeList(List.of());
             return;
         }
-        List<KnowledgeSimple> knowledgeList = knowledgeService.listSimpleKnowledgeByIds(knowledgeIds);
+        List<KnowledgeSimple> knowledgeList = knowledgeApi.listSimpleKnowledgeByIds(knowledgeIds);
         vo.setKnowledgeList(BeanUtil.copyList(knowledgeList, KnowledgeVO.class));
     }
 }

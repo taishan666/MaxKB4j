@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * 应用对话记录服务「对内」接口。
  */
-public interface IApplicationChatRecordInternalService extends IApplicationChatRecordService, IService<ApplicationChatRecordEntity> {
+public interface IApplicationChatRecordInternalService extends IApplicationChatRecordApi, IService<ApplicationChatRecordEntity> {
 
     List<ChatRecordDTO> getChatRecords(String chatId);
 

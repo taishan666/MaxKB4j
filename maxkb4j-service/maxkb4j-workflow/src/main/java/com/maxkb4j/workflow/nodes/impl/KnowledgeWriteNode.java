@@ -4,7 +4,7 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
-import com.maxkb4j.knowledge.service.IDocumentService;
+import com.maxkb4j.knowledge.service.IDocumentApi;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.ValueCoercion;
 import com.maxkb4j.workflow.logic.LfNode;
@@ -25,11 +25,11 @@ public class KnowledgeWriteNode extends WorkflowNode {
     /** 执行参数中调试标记的键。 */
     private static final String DEBUG_PARAM = ParamField.DEBUG;
 
-    private final IDocumentService documentService;
+    private final IDocumentApi documentApi;
 
-    public KnowledgeWriteNode(LfNode definition, NodeScope scope, IDocumentService documentService) {
+    public KnowledgeWriteNode(LfNode definition, NodeScope scope, IDocumentApi documentApi) {
         super(definition, scope);
-        this.documentService = documentService;
+        this.documentApi = documentApi;
     }
 
     @Override
@@ -47,7 +47,7 @@ public class KnowledgeWriteNode extends WorkflowNode {
         }
         // 引用值可能来自恢复的上下文（JSONArray，元素 JSONObject），需安全重建
         List<DocumentSimple> documents = ValueCoercion.toList(value, DocumentSimple.class);
-        documentService.batchCreateDocs(knowledgeId.toString(), KnowledgeType.WORKFLOW, documents);
+        documentApi.batchCreateDocs(knowledgeId.toString(), KnowledgeType.WORKFLOW, documents);
     }
 
     /**

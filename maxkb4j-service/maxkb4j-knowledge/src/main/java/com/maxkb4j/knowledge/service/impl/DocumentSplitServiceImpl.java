@@ -3,7 +3,7 @@ package com.maxkb4j.knowledge.service.impl;
 import com.maxkb4j.common.domain.dto.KeyAndValue;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
-import com.maxkb4j.knowledge.service.IDocumentSplitService;
+import com.maxkb4j.knowledge.service.IDocumentSplitApi;
 import com.maxkb4j.knowledge.util.SentenceSplitter;
 import com.maxkb4j.knowledge.util.TextSplitter;
 import org.apache.commons.lang3.StringUtils;
@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 @Component
-public class DocumentSplitServiceImpl implements IDocumentSplitService {
+public class DocumentSplitServiceImpl implements IDocumentSplitApi {
 
     // 预编译正则表达式以提高性能
     private static final Pattern MULTIPLE_SPACES = Pattern.compile(" +");

@@ -5,7 +5,7 @@ import com.maxkb4j.application.entity.ApplicationEntity;
 import com.maxkb4j.common.domain.dto.MessageDTO;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.core.langchain4j.ChatStreamGenerator;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -21,13 +21,13 @@ import reactor.core.publisher.Flux;
 @Service
 public class ApplicationPromptService {
 
-    private final IModelProviderService modelFactory;
+    private final IModelProviderApi modelProviderApi;
 
     public Flux<MessageDTO> promptGenerate(ApplicationEntity app, String modelId, PromptGenerateDTO dto) {
         if (app == null) {
             throw new ApiException("common.record.not.exists");
         }
-        StreamingChatModel chatModel = modelFactory.buildStreamingChatModel(modelId);
+        StreamingChatModel chatModel = modelProviderApi.buildStreamingChatModel(modelId);
         String detail = StringUtils.isBlank(app.getDesc()) ? app.getName() : app.getDesc();
         return ChatStreamGenerator.generate(chatModel, dto.getMessages(), userInput -> dto.getPrompt()
                 .replace("{application_name}", app.getName())

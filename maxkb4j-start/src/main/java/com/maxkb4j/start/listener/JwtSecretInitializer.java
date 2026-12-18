@@ -3,7 +3,7 @@ package com.maxkb4j.start.listener;
 import cn.dev33.satoken.config.SaTokenConfig;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.enums.SettingType;
-import com.maxkb4j.system.service.ISystemSettingInternalService;
+import com.maxkb4j.system.service.ISystemSettingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -20,7 +20,7 @@ public class JwtSecretInitializer {
     private static final String JWT_SECRET_FIELD = "jwtSecret";
     private static final int SECRET_BYTES = 32;
 
-    private final ISystemSettingInternalService systemSettingService;
+    private final ISystemSettingService systemSettingService;
     private final Environment environment;
     private final SaTokenConfig saTokenConfig;
     private final SecureRandom secureRandom = new SecureRandom();

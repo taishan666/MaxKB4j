@@ -6,7 +6,7 @@ import com.maxkb4j.application.entity.ApplicationEntity;
 import com.maxkb4j.application.service.impl.ApplicationServiceImpl;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.system.dto.TargetResource;
-import com.maxkb4j.system.service.IResourceMappingService;
+import com.maxkb4j.system.service.IResourceMappingApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 @Service
 public class ApplicationResourceMappingService {
 
-    private final IResourceMappingService resourceMappingService;
+    private final IResourceMappingApi resourceMappingApi;
 
     /**
      * 收集应用自身及工作流节点中引用的知识库/工具/模型 ID，建立资源映射。
@@ -87,7 +87,7 @@ public class ApplicationResourceMappingService {
      * 删除应用关联的全部资源映射。
      */
     public void deleteResourceMappings(String appId) {
-        resourceMappingService.deleteBySourceId(ResourceType.APPLICATION, appId);
+        resourceMappingApi.deleteBySourceId(ResourceType.APPLICATION, appId);
     }
 
     /**
@@ -103,6 +103,6 @@ public class ApplicationResourceMappingService {
         targets.addAll(knowledgeIds.stream().filter(Objects::nonNull).map(id -> new TargetResource(id, ResourceType.KNOWLEDGE)).toList());
         targets.addAll(toolIds.stream().filter(Objects::nonNull).map(id -> new TargetResource(id, ResourceType.TOOL)).toList());
         targets.addAll(modelIds.stream().filter(Objects::nonNull).map(id -> new TargetResource(id, ResourceType.MODEL)).toList());
-        resourceMappingService.relation(ResourceType.APPLICATION, appId, targets);
+        resourceMappingApi.relation(ResourceType.APPLICATION, appId, targets);
     }
 }

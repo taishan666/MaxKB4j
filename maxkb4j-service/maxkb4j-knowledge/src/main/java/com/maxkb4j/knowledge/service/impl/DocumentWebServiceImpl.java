@@ -3,9 +3,9 @@ package com.maxkb4j.knowledge.service.impl;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
-import com.maxkb4j.knowledge.service.IDocumentParseService;
-import com.maxkb4j.knowledge.service.IDocumentSplitService;
-import com.maxkb4j.knowledge.service.IDocumentWebService;
+import com.maxkb4j.knowledge.service.IDocumentParseApi;
+import com.maxkb4j.knowledge.service.IDocumentSplitApi;
+import com.maxkb4j.knowledge.service.IDocumentWebApi;
 import com.maxkb4j.knowledge.util.JsoupUtil;
 import com.maxkb4j.knowledge.util.WebContentCleaner;
 import org.jetbrains.annotations.NotNull;
@@ -39,15 +39,15 @@ import java.util.Set;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class DocumentWebServiceImpl implements IDocumentWebService {
+public class DocumentWebServiceImpl implements IDocumentWebApi {
 
     /**
      * MD文件输出目录
      */
     private static final String MD_OUTPUT_DIR = "logs/web_md";
     private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
-    private final IDocumentSplitService documentSplitService;
-    private final IDocumentParseService documentParseService;
+    private final IDocumentSplitApi documentSplitApi;
+    private final IDocumentParseApi documentParseApi;
 
     public List<DocumentSimple> getDocumentList(String sourceUrl, String selector, boolean isRecursive) {
         List<DocumentSimple> documentList = new ArrayList<>();
@@ -73,7 +73,7 @@ public class DocumentWebServiceImpl implements IDocumentWebService {
         List<DocumentSimple> docs = getDocumentList(sourceUrl, selector, isRecursive);
         for (DocumentSimple doc : docs) {
             String content = doc.getContent();
-            List<ParagraphSimple> paragraphs = documentSplitService.smartSplit(content);
+            List<ParagraphSimple> paragraphs = documentSplitApi.smartSplit(content);
             doc.setParagraphs(paragraphs);
         }
         return docs;
@@ -88,7 +88,7 @@ public class DocumentWebServiceImpl implements IDocumentWebService {
         }
 
         // HTML→Markdown 转换
-        String mdText = documentParseService.extractText("file.html",
+        String mdText = documentParseApi.extractText("file.html",
                 new ByteArrayInputStream(htmlContent.getBytes(StandardCharsets.UTF_8)));
 
         // 保存 MD 文件到磁盘

@@ -11,7 +11,7 @@ import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.util.I18nUtil;
 import com.maxkb4j.system.dto.UserLanguageDTO;
 import com.maxkb4j.system.entity.UserEntity;
-import com.maxkb4j.system.service.IUserInternalService;
+import com.maxkb4j.system.service.IUserService;
 import com.maxkb4j.system.vo.UserNameVO;
 import com.maxkb4j.system.vo.UserProfileVO;
 import com.maxkb4j.system.dto.PasswordDTO;
@@ -30,7 +30,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserController {
 
-    private final IUserInternalService userService;
+    private final IUserService userService;
     private final UserContext userContext;
 
     @SaCheckLogin(type = LoginType.ADMIN)

@@ -6,7 +6,7 @@ import com.maxkb4j.application.service.impl.ApplicationServiceImpl;
 import com.maxkb4j.application.util.ResourceUtil;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.tool.dto.ToolDTO;
-import com.maxkb4j.tool.service.IToolService;
+import com.maxkb4j.tool.service.IToolApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -31,7 +31,7 @@ public class ApplicationMkImportService {
     private static final String TEMPLATE_LOCATION_PREFIX = "templates/app/";
 
     private final UserContext userContext;
-    private final IToolService toolService;
+    private final IToolApi toolApi;
 
     /**
      * 校验并规范化模板路径，防止通过 ../ 等手段逃逸出 templates/app 目录读取任意 classpath 资源。
@@ -85,7 +85,7 @@ public class ApplicationMkImportService {
         app.setCreateTime(null);
         app.setUpdateTime(null);
         if (!CollectionUtils.isEmpty(toolList)) {
-            toolService.saveOrUpdateBatch(toolList, userId);
+            toolApi.saveOrUpdateBatch(toolList, userId);
         }
     }
 

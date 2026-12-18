@@ -14,7 +14,7 @@ import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.mapper.SystemUserGroupMapper;
 import com.maxkb4j.system.service.ISystemUserGroupRelationService;
 import com.maxkb4j.system.service.ISystemUserGroupService;
-import com.maxkb4j.system.service.IUserInternalService;
+import com.maxkb4j.system.service.IUserService;
 import com.maxkb4j.system.vo.UserSimpleVO;
 import com.maxkb4j.user.dto.UserQuery;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
 public class UserGroupServiceImpl extends ServiceImpl<SystemUserGroupMapper, SystemUserGroupEntity> implements ISystemUserGroupService {
 
     private final ISystemUserGroupRelationService userGroupRelationService;
-    private final IUserInternalService userService;
+    private final IUserService userService;
 
     @Override
     public IPage<UserSimpleVO> userList(String groupId, int current, int size, UserQuery query) {

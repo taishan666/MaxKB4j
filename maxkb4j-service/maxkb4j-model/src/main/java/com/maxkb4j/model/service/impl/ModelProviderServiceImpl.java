@@ -5,8 +5,8 @@ import com.maxkb4j.model.entity.ModelEntity;
 import com.maxkb4j.model.registry.ModelProviderRegistry;
 import com.maxkb4j.model.exception.ModelNotFoundException;
 import com.maxkb4j.model.provider.AbsModelProvider;
-import com.maxkb4j.model.service.IModelInternalService;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import com.maxkb4j.model.base.STTModel;
 import com.maxkb4j.model.base.TTSModel;
 import dev.langchain4j.model.chat.ChatModel;
@@ -26,9 +26,9 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class ModelProviderServiceImpl implements IModelProviderService {
+public class ModelProviderServiceImpl implements IModelProviderApi {
 
-    private final IModelInternalService modelService;
+    private final IModelService modelService;
     private final ModelProviderRegistry providerRegistry;
 
     @Override

@@ -20,11 +20,11 @@ import com.maxkb4j.model.enums.ModelType;
 import com.maxkb4j.model.mapper.ModelMapper;
 import com.maxkb4j.model.provider.AbsModelProvider;
 import com.maxkb4j.model.registry.ModelProviderRegistry;
-import com.maxkb4j.model.service.IModelInternalService;
+import com.maxkb4j.model.service.IModelService;
 import com.maxkb4j.model.vo.ModelListVO;
 import com.maxkb4j.model.vo.ModelVO;
 import com.maxkb4j.system.constant.AuthTargetType;
-import com.maxkb4j.user.service.IUserResourcePermissionService;
+import com.maxkb4j.user.service.IUserResourcePermissionApi;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -46,7 +46,7 @@ import static com.maxkb4j.model.consts.ModelConstants.*;
  */
 @Service
 @RequiredArgsConstructor
-public class ModelServiceImpl extends ServiceImpl<ModelMapper, ModelEntity> implements IModelInternalService {
+public class ModelServiceImpl extends ServiceImpl<ModelMapper, ModelEntity> implements IModelService {
 
     private static final int MODEL_CACHE_INITIAL_CAPACITY = 100;
 
@@ -65,7 +65,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, ModelEntity> impl
             .expireAfterWrite(MODEL_CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES)
             .expireAfterAccess(MODEL_CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES)
             .build();
-    private final IUserResourcePermissionService userResourcePermissionService;
+    private final IUserResourcePermissionApi userResourcePermissionApi;
     private final UserContext userContext;
     private final DataPermissionSupport dataPermissionSupport;
     private final ModelProviderRegistry providerRegistry;
@@ -115,7 +115,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, ModelEntity> impl
         // 模型与权限映射同生共死：任一写入失败整体回滚
         return Boolean.TRUE.equals(transactionTemplate.execute(status -> {
             save(model);
-            return userResourcePermissionService.ownerSave(AuthTargetType.MODEL, model.getId(), model.getUserId());
+            return userResourcePermissionApi.ownerSave(AuthTargetType.MODEL, model.getId(), model.getUserId());
         }));
     }
 
@@ -177,7 +177,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, ModelEntity> impl
 
     @Transactional(rollbackFor = Exception.class)
     public Boolean removeModelById(String id) {
-        userResourcePermissionService.remove(AuthTargetType.MODEL, id);
+        userResourcePermissionApi.remove(AuthTargetType.MODEL, id);
         evictCache(id);
         return this.removeById(id);
     }

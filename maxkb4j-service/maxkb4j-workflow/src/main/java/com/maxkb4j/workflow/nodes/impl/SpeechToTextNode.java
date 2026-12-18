@@ -4,8 +4,8 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.domain.dto.OssFile;
 import com.maxkb4j.model.base.STTModel;
-import com.maxkb4j.model.service.IModelProviderService;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.model.service.IModelProviderApi;
+import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.model.ModelAwareParams;
@@ -22,21 +22,21 @@ import java.util.List;
  */
 public class SpeechToTextNode extends WorkflowNode {
 
-    private final IModelProviderService modelFactory;
-    private final IOssService ossService;
+    private final IModelProviderApi modelProviderApi;
+    private final IOssFileApi ossFileApi;
 
     public SpeechToTextNode(LfNode definition, NodeScope scope,
-                            IModelProviderService modelFactory, IOssService ossService) {
+                            IModelProviderApi modelProviderApi, IOssFileApi ossFileApi) {
         super(definition, scope);
-        this.modelFactory = modelFactory;
-        this.ossService = ossService;
+        this.modelProviderApi = modelProviderApi;
+        this.ossFileApi = ossFileApi;
     }
 
     @Override
     protected void execute() {
         Params params = scope().params(Params.class);
         ModelConfig modelConfig = ModelConfigResolver.resolve(scope(), params);
-        STTModel sttModel = modelFactory.buildSTTModel(
+        STTModel sttModel = modelProviderApi.buildSTTModel(
                 modelConfig.getModelId(), modelConfig.getModelParamsSetting());
 
         List<OssFile> audioFiles = ossFiles(scope().resolve(params.getAudioList()));
@@ -44,7 +44,7 @@ public class SpeechToTextNode extends WorkflowNode {
         List<String> contents = new ArrayList<>();
 
         for (OssFile file : audioFiles) {
-            byte[] data = ossService.getBytes(file.getFileId());
+            byte[] data = ossFileApi.getBytes(file.getFileId());
             String suffix = file.getName().substring(file.getName().lastIndexOf(".") + 1);
             String text = sttModel.speechToText(data, suffix);
             answerTexts.add(text);

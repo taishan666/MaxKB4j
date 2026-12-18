@@ -5,7 +5,7 @@ import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.tool.consts.ToolConstants;
 import com.maxkb4j.tool.dto.ToolInputField;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.tool.executor.GroovyScriptExecutor;
 import com.maxkb4j.tool.executor.HttpRequestExecutor;
 import com.maxkb4j.tool.executor.McpClientExecutor;
@@ -32,7 +32,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ToolExecuteServiceImpl implements IToolExecuteService {
 
-    private final IOssService ossService;
+    private final IOssFileApi ossFileApi;
 
 
     @Override
@@ -105,7 +105,7 @@ public class ToolExecuteServiceImpl implements IToolExecuteService {
 
     @Override
     public Object customExecute(String code, Map<String, Object> initParams, Map<String, Object> parameter) throws IOException {
-        GroovyScriptExecutor scriptExecutor = new GroovyScriptExecutor(code, initParams, Map.of("ossService", ossService));
+        GroovyScriptExecutor scriptExecutor = new GroovyScriptExecutor(code, initParams, Map.of("ossFileApi", ossFileApi));
         return scriptExecutor.execute(parameter);
     }
 

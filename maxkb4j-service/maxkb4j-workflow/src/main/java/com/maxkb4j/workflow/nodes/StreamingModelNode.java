@@ -11,8 +11,8 @@ import com.maxkb4j.common.util.StreamTextAccumulator;
 import com.maxkb4j.core.assistant.Assistant;
 import com.maxkb4j.core.langchain4j.AiChatMemory;
 import com.maxkb4j.core.langchain4j.AiServiceFactory;
-import com.maxkb4j.model.service.IModelProviderService;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.model.service.IModelProviderApi;
+import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.tool.service.IToolFormatterService;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.WorkflowContext;
@@ -57,18 +57,18 @@ public abstract class StreamingModelNode extends WorkflowNode {
     /** 全局作用域中会话 id 的键。 */
     private static final String CHAT_ID = ChatField.CHAT_ID;
 
-    protected final IModelProviderService modelFactory;
+    protected final IModelProviderApi modelProviderApi;
     protected final IToolFormatterService toolFormatterService;
-    protected final IOssService ossService;
+    protected final IOssFileApi ossFileApi;
 
     protected StreamingModelNode(LfNode definition, NodeScope scope,
-                                 IModelProviderService modelFactory,
+                                 IModelProviderApi modelProviderApi,
                                  IToolFormatterService toolFormatterService,
-                                 IOssService ossService) {
+                                 IOssFileApi ossFileApi) {
         super(definition, scope);
-        this.modelFactory = modelFactory;
+        this.modelProviderApi = modelProviderApi;
         this.toolFormatterService = toolFormatterService;
-        this.ossService = ossService;
+        this.ossFileApi = ossFileApi;
     }
 
     // ==================== 模型与会话构建 ====================
@@ -97,7 +97,7 @@ public abstract class StreamingModelNode extends WorkflowNode {
         if (toolProviders != null && !toolProviders.isEmpty()) {
             builder.toolProviders(toolProviders);
         }
-        StreamingChatModel chatModel = modelFactory.buildStreamingChatModel(
+        StreamingChatModel chatModel = modelProviderApi.buildStreamingChatModel(
                 modelConfig.getModelId(), modelConfig.getModelParamsSetting());
         return builder.streamingChatModel(chatModel).build();
     }
@@ -120,7 +120,7 @@ public abstract class StreamingModelNode extends WorkflowNode {
                 if (!(item instanceof OssFile file)) {
                     continue;
                 }
-                byte[] bytes = ossService.getBytes(file.getFileId());
+                byte[] bytes = ossFileApi.getBytes(file.getFileId());
                 String base64 = Base64.getEncoder().encodeToString(bytes);
                 String extension = extractFileExtension(file.getName());
                 contents.add(ImageContent.from(base64, MimeTypeUtils.getMimeType(extension)));

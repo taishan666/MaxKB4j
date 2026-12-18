@@ -22,9 +22,9 @@ import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
 import com.maxkb4j.knowledge.mapper.ParagraphMapper;
 import com.maxkb4j.knowledge.mapper.ProblemMapper;
 import com.maxkb4j.knowledge.mapper.ProblemParagraphMapper;
-import com.maxkb4j.knowledge.service.IDocumentInternalService;
+import com.maxkb4j.knowledge.service.IDocumentService;
 import com.maxkb4j.knowledge.service.IKnowledgeActionInternalService;
-import com.maxkb4j.knowledge.service.IKnowledgeInternalService;
+import com.maxkb4j.knowledge.service.IKnowledgeService;
 import com.maxkb4j.knowledge.service.IKnowledgeVersionService;
 import com.maxkb4j.knowledge.service.ITagService;
 import com.maxkb4j.knowledge.store.IDataStore;
@@ -32,8 +32,8 @@ import com.maxkb4j.knowledge.vo.KnowledgeListVO;
 import com.maxkb4j.knowledge.vo.KnowledgeVO;
 import com.maxkb4j.system.constant.AuthTargetType;
 import com.maxkb4j.system.dto.TargetResource;
-import com.maxkb4j.system.service.IResourceMappingService;
-import com.maxkb4j.user.service.IUserResourcePermissionService;
+import com.maxkb4j.system.service.IResourceMappingApi;
+import com.maxkb4j.user.service.IUserResourcePermissionApi;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,7 +58,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, KnowledgeEntity> implements IKnowledgeInternalService {
+public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, KnowledgeEntity> implements IKnowledgeService {
 
     /**
      * 批量删除分块大小：每个分块一个独立短事务并独立清理向量库，避免大批量删除时
@@ -68,14 +68,14 @@ public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, Knowledge
     private final ProblemMapper problemMapper;
     private final ParagraphMapper paragraphMapper;
     private final ProblemParagraphMapper problemParagraphMapper;
-    private final IDocumentInternalService documentService;
-    private final IUserResourcePermissionService userResourcePermissionService;
+    private final IDocumentService documentService;
+    private final IUserResourcePermissionApi userResourcePermissionApi;
     private final DataPermissionSupport dataPermissionSupport;
     private final ApplicationEventPublisher eventPublisher;
     private final IDataStore compositeStore;
     private final IKnowledgeActionInternalService knowledgeActionService;
     private final IKnowledgeVersionService knowledgeVersionService;
-    private final IResourceMappingService resourceMappingService;
+    private final IResourceMappingApi resourceMappingApi;
     private final ITagService tagService;
     private final UserContext userContext;
     private final PlatformTransactionManager transactionManager;
@@ -163,8 +163,8 @@ public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, Knowledge
         documentService.deleteByKnowledgeIds(chunk);
         knowledgeVersionService.lambdaUpdate().in(KnowledgeVersionEntity::getKnowledgeId, chunk).remove();
         knowledgeActionService.lambdaUpdate().in(KnowledgeActionEntity::getKnowledgeId, chunk).remove();
-        userResourcePermissionService.remove(AuthTargetType.KNOWLEDGE, chunk);
-        resourceMappingService.deleteBySourceIds(ResourceType.KNOWLEDGE, chunk);
+        userResourcePermissionApi.remove(AuthTargetType.KNOWLEDGE, chunk);
+        resourceMappingApi.deleteBySourceIds(ResourceType.KNOWLEDGE, chunk);
         tagService.lambdaUpdate().in(TagEntity::getKnowledgeId, chunk).remove();
         return this.removeByIds(chunk);
     }
@@ -180,7 +180,7 @@ public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, Knowledge
             knowledge.setWorkFlow(new JSONObject());
         }
         this.save(knowledge);
-        userResourcePermissionService.ownerSave(AuthTargetType.KNOWLEDGE, knowledge.getId(), knowledge.getUserId());
+        userResourcePermissionApi.ownerSave(AuthTargetType.KNOWLEDGE, knowledge.getId(), knowledge.getUserId());
         saveResourceMappings(knowledge);
         return knowledge;
     }
@@ -266,7 +266,7 @@ public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, Knowledge
         List<TargetResource> targets = new ArrayList<>();
         targets.addAll(toolIds.stream().map(id -> new TargetResource(id, ResourceType.TOOL)).toList());
         targets.addAll(modelIds.stream().filter(Objects::nonNull).map(id -> new TargetResource(id, ResourceType.MODEL)).toList());
-        resourceMappingService.relation(ResourceType.KNOWLEDGE, knowledge.getId(), targets);
+        resourceMappingApi.relation(ResourceType.KNOWLEDGE, knowledge.getId(), targets);
     }
 
     /**

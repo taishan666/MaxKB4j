@@ -8,9 +8,7 @@ import com.baomidou.mybatisplus.extension.conditions.update.LambdaUpdateChainWra
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.context.UserContext;
-import com.maxkb4j.core.support.permission.DataPermissionSupport;
 import com.maxkb4j.knowledge.dto.KnowledgeSimple;
-import com.maxkb4j.knowledge.dto.WebKnowledgeDTO;
 import com.maxkb4j.knowledge.entity.KnowledgeActionEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeVersionEntity;
@@ -20,15 +18,15 @@ import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
 import com.maxkb4j.knowledge.mapper.ParagraphMapper;
 import com.maxkb4j.knowledge.mapper.ProblemMapper;
 import com.maxkb4j.knowledge.mapper.ProblemParagraphMapper;
+import com.maxkb4j.knowledge.service.IDocumentService;
 import com.maxkb4j.knowledge.service.IKnowledgeActionInternalService;
 import com.maxkb4j.knowledge.service.IKnowledgeVersionService;
 import com.maxkb4j.knowledge.service.ITagService;
-import com.maxkb4j.knowledge.service.IDocumentInternalService;
 import com.maxkb4j.knowledge.store.IDataStore;
 import com.maxkb4j.system.constant.AuthTargetType;
 import com.maxkb4j.system.dto.TargetResource;
-import com.maxkb4j.system.service.IResourceMappingService;
-import com.maxkb4j.user.service.IUserResourcePermissionService;
+import com.maxkb4j.system.service.IResourceMappingApi;
+import com.maxkb4j.user.service.IUserResourcePermissionApi;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,18 +44,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 /**
  * {@link KnowledgeServiceImpl} 核心逻辑测试：简单信息查询、删除编排、创建默认值。
@@ -77,11 +66,9 @@ class KnowledgeServiceImplTest {
     @Mock
     private ProblemParagraphMapper problemParagraphMapper;
     @Mock
-    private IDocumentInternalService documentService;
+    private IDocumentService documentService;
     @Mock
-    private IUserResourcePermissionService userResourcePermissionService;
-    @Mock
-    private DataPermissionSupport dataPermissionSupport;
+    private IUserResourcePermissionApi userResourcePermissionApi;
     @Mock
     private ApplicationEventPublisher eventPublisher;
     @Mock
@@ -91,7 +78,7 @@ class KnowledgeServiceImplTest {
     @Mock
     private IKnowledgeVersionService knowledgeVersionService;
     @Mock
-    private IResourceMappingService resourceMappingService;
+    private IResourceMappingApi resourceMappingApi;
     @Mock
     private ITagService tagService;
     @Mock
@@ -165,8 +152,8 @@ class KnowledgeServiceImplTest {
         verify(problemMapper).delete(any());
         verify(paragraphMapper).delete(any());
         verify(documentService).deleteByKnowledgeIds(List.of(KNOWLEDGE_ID));
-        verify(userResourcePermissionService).remove(AuthTargetType.KNOWLEDGE, List.of(KNOWLEDGE_ID));
-        verify(resourceMappingService).deleteBySourceIds(ResourceType.KNOWLEDGE, List.of(KNOWLEDGE_ID));
+        verify(userResourcePermissionApi).remove(AuthTargetType.KNOWLEDGE, List.of(KNOWLEDGE_ID));
+        verify(resourceMappingApi).deleteBySourceIds(ResourceType.KNOWLEDGE, List.of(KNOWLEDGE_ID));
         verify(versionChain).in(any(), anyCollection());
         verify(versionChain).remove();
         verify(actionChain).in(any(), anyCollection());
@@ -204,11 +191,11 @@ class KnowledgeServiceImplTest {
         assertEquals("user-1", created.getUserId());
         assertEquals(0, created.getMeta().size());
         assertEquals(0, created.getWorkFlow().size());
-        verify(userResourcePermissionService).ownerSave(AuthTargetType.KNOWLEDGE, created.getId(), "user-1");
+        verify(userResourcePermissionApi).ownerSave(AuthTargetType.KNOWLEDGE, created.getId(), "user-1");
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<TargetResource>> targetsCaptor = ArgumentCaptor.forClass(List.class);
-        verify(resourceMappingService).relation(eq(ResourceType.KNOWLEDGE), eq(created.getId()),
+        verify(resourceMappingApi).relation(eq(ResourceType.KNOWLEDGE), eq(created.getId()),
                 targetsCaptor.capture());
         // embedding 模型（非空）进入资源映射；toolIds 为空
         assertEquals(1, targetsCaptor.getValue().size());

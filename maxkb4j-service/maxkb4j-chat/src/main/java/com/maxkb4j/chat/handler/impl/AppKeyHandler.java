@@ -4,7 +4,7 @@ import cn.dev33.satoken.stp.SaLoginModel;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.maxkb4j.application.dto.ApplicationApiKeyDTO;
-import com.maxkb4j.application.service.IApplicationApiKeyService;
+import com.maxkb4j.application.service.IApplicationApiKeyApi;
 import com.maxkb4j.chat.handler.AuthHandler;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.enums.ChatUserType;
@@ -25,7 +25,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class AppKeyHandler implements AuthHandler {
 
-    private final IApplicationApiKeyService apiKeyService;
+    private final IApplicationApiKeyApi apiKeyService;
 
     @Override
     public boolean handle(HttpServletResponse response) {

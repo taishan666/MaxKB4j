@@ -1,6 +1,6 @@
 package com.maxkb4j.tool.handler;
 
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.tool.exception.ToolImportExportException;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -32,7 +32,7 @@ public class SkillFileCodec {
     private static final String SKILL_FILE_SUFFIX = ".zip";
     private static final String SKILL_FILE_CONTENT_TYPE = "application/zip";
 
-    private final IOssService ossService;
+    private final IOssFileApi ossFileApi;
 
     /**
      * 判断 code 是否为旧版导出格式的 OSS 文件 ID（跨环境无法还原文件内容）
@@ -55,7 +55,7 @@ public class SkillFileCodec {
         if (StringUtils.isBlank(fileId)) {
             throw new ToolImportExportException("SKILL 工具未关联文件，无法导出: " + toolName);
         }
-        byte[] fileBytes = ossService.getBytes(fileId);
+        byte[] fileBytes = ossFileApi.getBytes(fileId);
         if (fileBytes == null || fileBytes.length == 0) {
             throw new ToolImportExportException("SKILL 工具文件不存在或为空，无法导出: " + toolName);
         }
@@ -82,6 +82,6 @@ public class SkillFileCodec {
         if (fileBytes.length == 0) {
             throw new ToolImportExportException("SKILL 工具文件内容为空，无法导入: " + toolName);
         }
-        return ossService.storeFile(fileBytes, toolName + SKILL_FILE_SUFFIX, SKILL_FILE_CONTENT_TYPE);
+        return ossFileApi.storeFile(fileBytes, toolName + SKILL_FILE_SUFFIX, SKILL_FILE_CONTENT_TYPE);
     }
 }

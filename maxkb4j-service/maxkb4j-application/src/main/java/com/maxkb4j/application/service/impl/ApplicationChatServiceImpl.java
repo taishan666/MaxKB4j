@@ -1,6 +1,7 @@
 package com.maxkb4j.application.service.impl;
 
 import com.alibaba.excel.EasyExcel;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -18,16 +19,16 @@ import com.maxkb4j.application.handler.PostResponseHandler;
 import com.maxkb4j.application.mapper.ApplicationChatMapper;
 import com.maxkb4j.application.mapper.ApplicationChatShareLinkMapper;
 import com.maxkb4j.application.service.*;
-import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.application.vo.ChatRecordDetailVO;
+import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ShareChatVO;
+import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.vo.ResultCallback;
-import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.AccessNumLimitException;
@@ -35,7 +36,7 @@ import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.StpKit;
-import com.maxkb4j.system.service.IChatUserService;
+import com.maxkb4j.system.service.IChatUserApi;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -55,12 +56,12 @@ import java.util.concurrent.CompletableFuture;
  */
 @Service
 @RequiredArgsConstructor
-public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMapper, ApplicationChatEntity> implements IApplicationChatInternalService {
+public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMapper, ApplicationChatEntity> implements IApplicationChatService {
 
     private final IApplicationChatRecordInternalService chatRecordService;
-    private final IApplicationInternalService applicationService;
+    private final IApplicationService applicationService;
     private final ApplicationChatUserStatsService chatUserStatsService;
-    private final IApplicationAccessTokenInternalService accessTokenService;
+    private final IApplicationAccessTokenService accessTokenService;
     private final ApplicationVersionService applicationVersionService;
     private final PostResponseHandler postResponseHandler;
     private final TaskExecutor chatTaskExecutor;
@@ -68,7 +69,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     private final ChatHistory chatHistory;
     private final ChatServiceBuilder chatServiceBuilder;
     private final UserContext userContext;
-    private final IChatUserService chatUserService;
+    private final IChatUserApi chatUserApi;
     private final ClientIpResolver clientIpResolver;
 
 
@@ -94,7 +95,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
                 throw new ApiException("application.not.published");
             }
         }
-        ApplicationChatEntity chatEntity= new ApplicationChatEntity();
+        ApplicationChatEntity chatEntity = new ApplicationChatEntity();
         chatEntity.setSummary("新建对话");
         chatEntity.setApplicationId(appId);
         chatEntity.setChatUserId(chatUserId);
@@ -124,16 +125,91 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         }
         List<ChatRecordDTO> historyChatRecordList = chatHistory.load(chatParams.getChatId());
         chatState.setHistoryChatRecords(historyChatRecordList);
-        // 首次对话生成记录 id；续跑时前端回传原记录 id，必须保留——否则读不回上一轮的上下文快照
-        if (StringUtils.isBlank(chatParams.getChatRecordId())) {
+        String chatRecordId=chatParams.getChatRecordId();
+        if(StringUtils.isBlank(chatRecordId)){
             chatParams.setChatRecordId(IdWorker.get32UUID());
+            defaultChatRecordSave(chatParams);
         }
+        ApplicationChatEntity chatEntity = ensureChat(chatParams.getChatId(),chatState,chatParams.getMessage().getContent());
+        chatState.setChatVariable(chatEntity.getMeta());
         IChatService chatService = chatServiceBuilder.getChatService(application.getType());
         ChatResponse chatResponse = chatService.chatMessage(application, chatParams, chatState, safeCallback);
-        postResponseHandler.handler(chatParams, chatState, chatResponse, startTime);
+       // postResponseHandler.handler(chatParams, chatState, chatResponse, startTime);
+        updateChat(chatParams.getChatId(),chatState.getChatVariable());
+        updateChatRecord(chatParams.getChatRecordId(),chatResponse);
         safeCallback.onComplete();
         return chatResponse;
     }
+
+    private void defaultChatRecordSave(ChatParams chatParams) {
+        ApplicationChatRecordEntity chatRecordEntity = new ApplicationChatRecordEntity();
+        chatRecordEntity.setId(chatParams.getChatRecordId());
+        chatRecordEntity.setChatId(chatParams.getChatId());
+        chatRecordEntity.setProblemText("");
+        chatRecordEntity.setAnswerTextList(new JSONArray());
+        chatRecordEntity.setAnswerText("");
+        chatRecordEntity.setQuestion(chatParams.getMessage());
+        chatRecordEntity.setDetails(new JSONObject());
+        chatRecordEntity.setWorkflowContext(new JSONObject());
+        chatRecordEntity.setImproveParagraphIdList(List.of());
+        chatRecordEntity.setMessageTokens(0);
+        chatRecordEntity.setAnswerTokens(0);
+        chatRecordEntity.setCost(0);
+        chatRecordEntity.setIndex(0);
+        chatRecordEntity.setRunTime(0f);
+        chatRecordEntity.setVoteStatus("");
+        chatRecordService.save(chatRecordEntity);
+    }
+
+    private ApplicationChatEntity ensureChat(String chatId, ChatState chatState, String question) {
+        ApplicationChatEntity chat = super.getById(chatId);
+        if (Objects.isNull(chat)) {
+            chat=new ApplicationChatEntity();
+            chat.setId(chatId);
+            chat.setApplicationId(chatState.getAppId());
+            chat.setChatUserId(chatState.getChatUserId());
+            chat.setChatUserType(chatState.getChatUserType().name());
+            chat.setAsker(chatState.getChatUser());
+            chat.setMeta(new JSONObject());
+            chat.setStarNum(0);
+            chat.setTrampleNum(0);
+            chat.setMarkSum(0);
+            chat.setChatRecordCount(0);
+            chat.setIpAddress(chatState.getIpAddress());
+            chat.setSource(new JSONObject(Map.of("type", chatState.getSource())));
+            String summary = StringUtils.substring(
+                    StringUtils.defaultString(question),
+                    0,
+                    512
+            );
+            chat.setSummary(summary);
+            chat.setIsDeleted(false);
+            super.save(chat);
+        }
+        return chat;
+    }
+
+    private void updateChat(String chatId, JSONObject chatVariable) {
+        long count=chatRecordService.lambdaQuery().eq(ApplicationChatRecordEntity::getChatId,chatId).count();
+        ApplicationChatEntity chat = new ApplicationChatEntity();
+        chat.setId(chatId);
+        chat.setChatRecordCount((int) count);
+        chat.setMeta(chatVariable);
+        super.updateById(chat);
+    }
+
+    private void updateChatRecord(String chatRecordId, ChatResponse chatResponse ) {
+        ApplicationChatRecordEntity chatRecordEntity = new ApplicationChatRecordEntity();
+        chatRecordEntity.setId(chatRecordId);
+        chatRecordEntity.setIndex(0);
+        chatRecordEntity.setMessageTokens(chatResponse.getMessageTokens());
+        chatRecordEntity.setAnswerTokens(chatResponse.getAnswerTokens());
+        chatRecordEntity.setDetails(chatResponse.getRunDetails());
+        chatRecordEntity.setWorkflowContext(new JSONObject(chatResponse.getWorkflowContext()));
+        chatRecordEntity.setMessages(new JSONArray());
+        chatRecordService.updateById(chatRecordEntity);
+    }
+
 
     /**
      * 异步执行对话，并负责统一收尾。
@@ -164,7 +240,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
                 .appId(appId)
                 .chatUserId(chatUserId)
                 .chatUserType(ChatUserType.SYSTEM_USER)
-                .chatUser(chatUserService.resolveChatUser(ChatUserType.SYSTEM_USER, chatUserId, chatParams.getFormData()))
+                .chatUser(chatUserApi.resolveChatUser(ChatUserType.SYSTEM_USER, chatUserId, chatParams.getFormData()))
                 .chatUserGroup(new JSONObject())
                 .source(ChatSource.ONLINE)
                 .ipAddress(clientIpResolver.getIp())
@@ -199,7 +275,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         String appId = chatState.getAppId();
         String chatUserId = chatState.getChatUserId();
         ChatUserType chatUserType = chatState.getChatUserType();
-        List<ChatUserType> chatUserTypes=List.of(ChatUserType.ANONYMOUS_USER,ChatUserType.CHAT_USER);
+        List<ChatUserType> chatUserTypes = List.of(ChatUserType.ANONYMOUS_USER, ChatUserType.CHAT_USER);
         if (!chatUserTypes.contains(chatUserType) || Objects.isNull(appId)) {
             return false;
         }
@@ -365,7 +441,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
 
     @Override
     public JSONObject cancelChatMessage(String id, String chatId) {
-        return new JSONObject(Map.of("chatId",chatId,"status","cancelled"));
+        return new JSONObject(Map.of("chatId", chatId, "status", "cancelled"));
     }
 
 }

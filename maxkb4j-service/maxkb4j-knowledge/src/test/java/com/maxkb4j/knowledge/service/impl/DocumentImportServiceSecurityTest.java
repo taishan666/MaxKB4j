@@ -4,12 +4,12 @@ import com.maxkb4j.common.exception.FileLimitExceededException;
 import com.maxkb4j.knowledge.handler.DocumentHandler;
 import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
 import com.maxkb4j.knowledge.service.DocumentWriteService;
-import com.maxkb4j.knowledge.service.IDocumentInternalService;
-import com.maxkb4j.knowledge.service.IDocumentParseService;
-import com.maxkb4j.knowledge.service.IDocumentSplitService;
-import com.maxkb4j.knowledge.service.IDocumentWebService;
+import com.maxkb4j.knowledge.service.IDocumentService;
+import com.maxkb4j.knowledge.service.IDocumentParseApi;
+import com.maxkb4j.knowledge.service.IDocumentSplitApi;
+import com.maxkb4j.knowledge.service.IDocumentWebApi;
 import com.maxkb4j.knowledge.vo.TextSegmentVO;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.oss.service.IOssFileApi;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -34,15 +34,15 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class DocumentImportServiceSecurityTest {
 
     @Mock
-    private IDocumentInternalService documentService;
+    private IDocumentService documentService;
     @Mock
-    private IDocumentParseService documentParseService;
+    private IDocumentParseApi documentParseApi;
     @Mock
-    private IDocumentSplitService documentSplitService;
+    private IDocumentSplitApi documentSplitApi;
     @Mock
-    private IOssService ossService;
+    private IOssFileApi ossFileApi;
     @Mock
-    private IDocumentWebService documentWebService;
+    private IDocumentWebApi documentWebApi;
     @Mock
     private DocumentWriteService documentWriteService;
     @Mock
@@ -80,7 +80,7 @@ class DocumentImportServiceSecurityTest {
 
         assertThrows(FileLimitExceededException.class, () -> documentImportService.split(
                 "knowledge-1", new MockMultipartFile[]{zipFile(zipBytes)}, null, null, null));
-        verifyNoInteractions(ossService, documentParseService);
+        verifyNoInteractions(ossFileApi, documentParseApi);
     }
 
     @Test

@@ -6,8 +6,8 @@ import com.maxkb4j.common.cache.SystemSettingStore;
 import com.maxkb4j.common.enums.SettingType;
 import com.maxkb4j.common.util.RSAUtil;
 import com.maxkb4j.system.dto.SystemSetting;
-import com.maxkb4j.system.service.ISystemSettingInternalService;
-import com.maxkb4j.user.service.IUserService;
+import com.maxkb4j.system.service.ISystemSettingService;
+import com.maxkb4j.user.service.IUserApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
@@ -34,15 +34,15 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class StartedListener implements ApplicationListener<ApplicationStartedEvent> {
 
-    private final ISystemSettingInternalService systemSettingService;
-    private final IUserService userService;
+    private final ISystemSettingService systemSettingService;
+    private final IUserApi userApi;
     private final JwtSecretInitializer jwtSecretInitializer;
     private final SystemSettingStore systemSettingStore;
 
     @Override
     public void onApplicationEvent(@NonNull ApplicationStartedEvent event) {
-        if (!userService.existsUsers()) {
-            userService.createDefaultAdminUser();
+        if (!userApi.existsUsers()) {
+            userApi.createDefaultAdminUser();
         }
         List<SystemSetting> systemSettings = systemSettingService.listAll();
         if (systemSettings.stream().noneMatch(setting -> Objects.equals(setting.getType(), SettingType.KEY.getType()))) {

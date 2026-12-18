@@ -5,7 +5,7 @@ import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.core.support.permission.DataPermissionScope;
 import com.maxkb4j.core.support.permission.DataPermissionSupport;
-import com.maxkb4j.system.service.IResourceMappingInternalService;
+import com.maxkb4j.system.service.IResourceMappingService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
 class ResourceMappingControllerTest {
 
     @Mock
-    private IResourceMappingInternalService resourceMappingService;
+    private IResourceMappingService resourceMappingService;
 
     @Mock
     private DataPermissionSupport dataPermissionSupport;

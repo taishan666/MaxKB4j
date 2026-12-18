@@ -23,7 +23,7 @@ import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeVersionEntity;
 import com.maxkb4j.knowledge.handler.KnowledgeImportHandler;
 import com.maxkb4j.knowledge.retriever.ParagraphRetriever;
-import com.maxkb4j.knowledge.service.IKnowledgeInternalService;
+import com.maxkb4j.knowledge.service.IKnowledgeService;
 import com.maxkb4j.knowledge.service.KnowledgeExportService;
 import com.maxkb4j.knowledge.service.KnowledgePublishService;
 import com.maxkb4j.knowledge.service.KnowledgeWorkflowService;
@@ -47,7 +47,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class KnowledgeController {
 
-    private final IKnowledgeInternalService knowledgeService;
+    private final IKnowledgeService knowledgeService;
     private final KnowledgeExportService knowledgeExportService;
     private final KnowledgeWorkflowService knowledgeWorkflowService;
     private final KnowledgePublishService knowledgePublishService;

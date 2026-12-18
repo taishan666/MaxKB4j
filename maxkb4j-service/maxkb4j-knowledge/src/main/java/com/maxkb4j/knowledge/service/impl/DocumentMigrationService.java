@@ -5,9 +5,9 @@ import com.maxkb4j.knowledge.entity.DocumentTagEntity;
 import com.maxkb4j.knowledge.entity.ParagraphEntity;
 import com.maxkb4j.knowledge.entity.ProblemParagraphEntity;
 import com.maxkb4j.knowledge.event.DocumentIndexEvent;
-import com.maxkb4j.knowledge.service.IDocumentInternalService;
+import com.maxkb4j.knowledge.service.IDocumentService;
 import com.maxkb4j.knowledge.service.IDocumentTagService;
-import com.maxkb4j.knowledge.service.IParagraphInternalService;
+import com.maxkb4j.knowledge.service.IParagraphService;
 import com.maxkb4j.knowledge.service.IProblemParagraphService;
 import com.maxkb4j.knowledge.store.IDataStore;
 import lombok.RequiredArgsConstructor;
@@ -28,8 +28,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DocumentMigrationService {
 
-    private final IDocumentInternalService documentService;
-    private final IParagraphInternalService paragraphService;
+    private final IDocumentService documentService;
+    private final IParagraphService paragraphService;
     private final IProblemParagraphService problemParagraphService;
     private final IDataStore compositeStore;
     private final IDocumentTagService documentTagService;

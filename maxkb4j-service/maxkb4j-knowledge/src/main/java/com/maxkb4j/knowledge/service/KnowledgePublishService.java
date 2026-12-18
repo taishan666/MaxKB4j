@@ -8,7 +8,7 @@ import com.maxkb4j.common.util.DateTimeUtil;
 import com.maxkb4j.knowledge.entity.KnowledgeActionEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeVersionEntity;
-import com.maxkb4j.user.service.IUserService;
+import com.maxkb4j.user.service.IUserApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,10 +27,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class KnowledgePublishService {
 
-    private final IKnowledgeInternalService knowledgeService;
+    private final IKnowledgeService knowledgeService;
     private final IKnowledgeVersionService knowledgeVersionService;
     private final IKnowledgeActionInternalService knowledgeActionService;
-    private final IUserService userService;
+    private final IUserApi userApi;
     private final UserContext userContext;
 
     /**
@@ -52,7 +52,7 @@ public class KnowledgePublishService {
         knowledgeVersion.setWorkFlow(knowledge.getWorkFlow());
         String userId = userContext.getUserId();
         knowledgeVersion.setPublishUserId(userId);
-        knowledgeVersion.setPublishUserName(userService.getUsername(userId));
+        knowledgeVersion.setPublishUserName(userApi.getUsername(userId));
         return knowledgeVersionService.save(knowledgeVersion);
     }
 

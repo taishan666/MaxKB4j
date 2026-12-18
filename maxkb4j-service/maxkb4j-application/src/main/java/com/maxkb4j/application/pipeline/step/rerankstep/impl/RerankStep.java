@@ -6,7 +6,7 @@ import com.maxkb4j.application.pipeline.PipelineManage;
 import com.maxkb4j.application.pipeline.step.rerankstep.AbsRerankStep;
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.scoring.ScoringModel;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +34,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class RerankStep extends AbsRerankStep {
 
-    private final IModelProviderService modelFactory;
+    private final IModelProviderApi modelProviderApi;
 
     @Override
     protected List<ParagraphRagVO> execute(String question, KnowledgeSetting setting, List<ParagraphRagVO> paragraphList) {
@@ -52,7 +52,7 @@ public class RerankStep extends AbsRerankStep {
             List<TextSegment> segments = candidates.stream()
                     .map(p -> TextSegment.from(buildSegmentText(p)))
                     .toList();
-            ScoringModel reranker = modelFactory.buildScoringModel(setting.getRerankModelId());
+            ScoringModel reranker = modelProviderApi.buildScoringModel(setting.getRerankModelId());
             List<Double> scores = reranker.scoreAll(segments, question).content();
             if (scores == null || scores.size() != candidates.size()) {
                 log.warn("Rerank 返回分数数量({})与候选数({})不一致，保留原始召回顺序",

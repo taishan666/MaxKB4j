@@ -6,7 +6,7 @@ import com.maxkb4j.application.entity.ApplicationLongTermMemoryEntity;
 import com.maxkb4j.application.mapper.ApplicationLongTermMemoryMapper;
 import com.maxkb4j.application.service.IApplicationChatRecordInternalService;
 import com.maxkb4j.application.service.IApplicationLongTermMemoryService;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import dev.langchain4j.model.chat.ChatModel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
@@ -24,7 +24,7 @@ public class ApplicationLongTermMemoryServiceImpl extends ServiceImpl<Applicatio
 
     private static final Pattern THINK_TAG_PATTERN = Pattern.compile("<think>.*?</think>", Pattern.DOTALL);
     private final IApplicationChatRecordInternalService chatRecordService;
-    private final IModelProviderService modelProviderService;
+    private final IModelProviderApi modelProviderService;
     String LONG_TERM_PROMPT = """
                     你是一个专业的用户长期记忆提炼引擎。你的唯一职责是：从对话中精确识别具有持久价值的用户信息，并与已有记忆进行结构化融合，输出供 AI 助手长期使用的用户画像记忆。
                     ## 输入

@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.entity.ApplicationApiKeyEntity;
 import com.maxkb4j.application.dto.ApiKeyUpdateDTO;
 import com.maxkb4j.application.vo.ApplicationApiKeyVO;
-import com.maxkb4j.application.service.IApplicationApiKeyInternalService;
+import com.maxkb4j.application.service.IApplicationApiKeyService;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.api.R;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class ApplicationKeyController {
 
-    private final IApplicationApiKeyInternalService apiKeyService;
+    private final IApplicationApiKeyService apiKeyService;
 
     @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_API_KEY)
     @GetMapping("/application/{id}/application_key/{current}/{size}")

@@ -2,7 +2,7 @@ package com.maxkb4j.chat.service;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
-import com.maxkb4j.application.service.IApplicationAccessTokenService;
+import com.maxkb4j.application.service.IApplicationAccessTokenApi;
 import com.maxkb4j.chat.query.EmbedQuery;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.util.ClientIpResolver;
@@ -36,7 +36,7 @@ public class ChatEmbedService {
      */
     private static final Pattern SAFE_HOST = Pattern.compile("^[A-Za-z0-9.\\-]+(:\\d{1,5})?$|^\\[[0-9A-Fa-f:.]+\\](:\\d{1,5})?$");
 
-    private final IApplicationAccessTokenService accessTokenService;
+    private final IApplicationAccessTokenApi applicationAccessTokenApi;
     private final ClientIpResolver clientIpResolver;
 
     public String embed(String protocol, String host, String token, Map<String, Object> params) {
@@ -48,7 +48,7 @@ public class ChatEmbedService {
     }
 
     public String embed(EmbedQuery query) {
-        ApplicationAccessTokenDTO token = accessTokenService.getByAccessToken(query.getToken());
+        ApplicationAccessTokenDTO token = applicationAccessTokenApi.getByAccessToken(query.getToken());
         if (token == null || Boolean.FALSE.equals(token.getIsActive())) {
             throw new ApiException("application.token.invalid.or.disabled");
         }

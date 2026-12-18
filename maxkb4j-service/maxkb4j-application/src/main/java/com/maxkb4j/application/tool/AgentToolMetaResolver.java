@@ -1,7 +1,7 @@
 package com.maxkb4j.application.tool;
 
 import com.maxkb4j.application.dto.ApplicationSimple;
-import com.maxkb4j.application.service.IApplicationService;
+import com.maxkb4j.application.service.IApplicationApi;
 import com.maxkb4j.tool.service.IAgentToolMetaResolver;
 import com.maxkb4j.tool.vo.ToolRenderMeta;
 import lombok.RequiredArgsConstructor;
@@ -19,11 +19,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AgentToolMetaResolver implements IAgentToolMetaResolver {
 
-    private final IApplicationService applicationService;
+    private final IApplicationApi applicationApi;
 
     @Override
     public ToolRenderMeta resolve(String agentId) {
-        ApplicationSimple app = applicationService.getAppSimpleById(agentId);
+        ApplicationSimple app = applicationApi.getAppSimpleById(agentId);
         return app == null ? null : new ToolRenderMeta(app.getIcon(), app.getName());
     }
 }

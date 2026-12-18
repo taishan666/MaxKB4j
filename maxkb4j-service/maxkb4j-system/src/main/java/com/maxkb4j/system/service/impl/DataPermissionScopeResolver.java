@@ -5,8 +5,8 @@ import com.maxkb4j.common.constant.RoleConst;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.core.support.permission.DataPermissionScope;
 import com.maxkb4j.core.support.permission.IDataPermissionScopeResolver;
-import com.maxkb4j.user.service.IUserResourcePermissionService;
-import com.maxkb4j.user.service.IUserService;
+import com.maxkb4j.user.service.IUserResourcePermissionApi;
+import com.maxkb4j.user.service.IUserApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
@@ -30,8 +30,8 @@ import java.util.Set;
 public class DataPermissionScopeResolver implements IDataPermissionScopeResolver {
 
     private final UserContext userContext;
-    private final IUserService userService;
-    private final IUserResourcePermissionService userResourcePermissionService;
+    private final IUserApi userApi;
+    private final IUserResourcePermissionApi userResourcePermissionApi;
 
     @Override
     public DataPermissionScope resolve(String authTargetType) {
@@ -48,14 +48,14 @@ public class DataPermissionScopeResolver implements IDataPermissionScopeResolver
      */
     private DataPermissionScope resolve(String authTargetType, String permission) {
         String loginId = userContext.getUserId();
-        Set<String> roles = userService.getRoleById(loginId);
+        Set<String> roles = userApi.getRoleById(loginId);
         if (CollectionUtils.isEmpty(roles)) {
             return DataPermissionScope.empty();
         }
         if (roles.contains(RoleConst.ADMIN)) {
             return DataPermissionScope.admin();
         }
-        List<String> targetIds = userResourcePermissionService.getTargetIds(authTargetType, loginId, permission);
+        List<String> targetIds = userResourcePermissionApi.getTargetIds(authTargetType, loginId, permission);
         return targetIds.isEmpty() ? DataPermissionScope.empty() : DataPermissionScope.limited(targetIds);
     }
 }

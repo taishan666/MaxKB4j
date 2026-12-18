@@ -21,7 +21,7 @@ import com.maxkb4j.knowledge.entity.ProblemEntity;
 import com.maxkb4j.knowledge.entity.ProblemParagraphEntity;
 import com.maxkb4j.knowledge.mapper.DocumentMapper;
 import com.maxkb4j.knowledge.mapper.ParagraphMapper;
-import com.maxkb4j.knowledge.service.IParagraphInternalService;
+import com.maxkb4j.knowledge.service.IParagraphService;
 import com.maxkb4j.knowledge.service.IProblemParagraphService;
 import com.maxkb4j.knowledge.service.IProblemService;
 import com.maxkb4j.knowledge.store.IDataStore;
@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class ParagraphServiceImpl extends ServiceImpl<ParagraphMapper, ParagraphEntity> implements IParagraphInternalService {
+public class ParagraphServiceImpl extends ServiceImpl<ParagraphMapper, ParagraphEntity> implements IParagraphService {
 
     private final IProblemService problemService;
     private final IProblemParagraphService problemParagraphService;

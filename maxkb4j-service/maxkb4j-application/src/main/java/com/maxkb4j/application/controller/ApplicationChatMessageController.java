@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.ChatDTO;
 import com.maxkb4j.application.dto.HistoricalConversation;
 import com.maxkb4j.application.entity.ApplicationChatEntity;
-import com.maxkb4j.application.service.IApplicationChatInternalService;
+import com.maxkb4j.application.service.IApplicationChatService;
 import com.maxkb4j.application.service.IApplicationChatRecordInternalService;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.*;
 public class ApplicationChatMessageController {
 
     private final IApplicationChatRecordInternalService chatRecordService;
-    private final IApplicationChatInternalService chatService;
+    private final IApplicationChatService chatService;
     private final UserContext userContext;
 
     @SaCheckPerm(PermissionEnum.APPLICATION_READ)

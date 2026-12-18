@@ -3,7 +3,7 @@ package com.maxkb4j.tool.handler;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.tool.entity.ToolEntity;
 import com.maxkb4j.tool.vo.ToolVO;
-import com.maxkb4j.user.service.IUserService;
+import com.maxkb4j.user.service.IUserApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ToolAssembleHandler {
 
-    private final IUserService userService;
+    private final IUserApi userApi;
     private final ToolSkillHandler skillHandler;
 
     /**
@@ -27,7 +27,7 @@ public class ToolAssembleHandler {
             return null;
         }
         ToolVO vo = BeanUtil.copy(tool, ToolVO.class);
-        vo.setNickname(userService.getNickname(tool.getUserId()));
+        vo.setNickname(userApi.getNickname(tool.getUserId()));
         vo.setFileList(skillHandler.resolveFileList(tool));
         return vo;
     }

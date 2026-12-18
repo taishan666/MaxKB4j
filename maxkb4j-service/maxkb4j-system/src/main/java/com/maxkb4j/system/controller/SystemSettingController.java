@@ -10,7 +10,7 @@ import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.constant.RoleConst;
 import com.maxkb4j.common.enums.SettingType;
 import com.maxkb4j.common.util.I18nUtil;
-import com.maxkb4j.system.service.ISystemSettingInternalService;
+import com.maxkb4j.system.service.ISystemSettingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class SystemSettingController {
 
-    private final ISystemSettingInternalService systemSettingService;
+    private final ISystemSettingService systemSettingService;
     private final SystemSettingStore systemSettingStore;
 
     @SaIgnore

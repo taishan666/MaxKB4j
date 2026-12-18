@@ -18,7 +18,7 @@ import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.entity.UserResourcePermissionEntity;
 import com.maxkb4j.system.mapper.UserMapper;
 import com.maxkb4j.system.mapper.UserResourcePermissionMapper;
-import com.maxkb4j.system.service.IUserResourcePermissionInternalService;
+import com.maxkb4j.system.service.IUserResourcePermissionService;
 import com.maxkb4j.system.util.PermissionDef;
 import com.maxkb4j.system.util.PermissionDefUtil;
 import com.maxkb4j.system.vo.ResourcePermissionUpdateVO;
@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Service
-public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourcePermissionMapper, UserResourcePermissionEntity> implements IUserResourcePermissionInternalService {
+public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourcePermissionMapper, UserResourcePermissionEntity> implements IUserResourcePermissionService {
     private final String DEFAULT_ID = "default";
     private final UserMapper userMapper;
     private final UserContext userContext;

@@ -21,7 +21,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class FileController {
 
-    private final MongoFileService ossService;
+    private final MongoFileService ossFileApi;
     private final UploadValidator uploadValidator;
 
 
@@ -31,7 +31,7 @@ public class FileController {
     })
     public R<String> uploadFile(MultipartFile file) throws IOException {
         uploadValidator.validate(file);
-        return R.data(ossService.uploadAndGetFileUrl(file));
+        return R.data(ossFileApi.uploadAndGetFileUrl(file));
     }
 
     @GetMapping({
@@ -44,7 +44,7 @@ public class FileController {
             "/chat/share/oss/file/{fileId:[\\w-]+}",
             "/oss/file/{fileId:[\\w-]+}"})
     public void downloadFile(@PathVariable("fileId") String fileId, HttpServletResponse response) {
-        ossService.downloadFile(fileId, response);
+        ossFileApi.downloadFile(fileId, response);
     }
 
 

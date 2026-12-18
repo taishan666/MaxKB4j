@@ -6,7 +6,7 @@ import com.maxkb4j.knowledge.entity.ParagraphEntity;
 import com.maxkb4j.knowledge.entity.ProblemParagraphEntity;
 import com.maxkb4j.knowledge.event.ParagraphIndexEvent;
 import com.maxkb4j.knowledge.mapper.DocumentMapper;
-import com.maxkb4j.knowledge.service.IParagraphInternalService;
+import com.maxkb4j.knowledge.service.IParagraphService;
 import com.maxkb4j.knowledge.service.IProblemParagraphService;
 import com.maxkb4j.knowledge.store.IDataStore;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ParagraphMigrationService {
 
-    private final IParagraphInternalService paragraphService;
+    private final IParagraphService paragraphService;
     private final IProblemParagraphService problemParagraphService;
     private final IDataStore compositeStore;
     private final DocumentMapper documentMapper;

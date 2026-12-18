@@ -9,7 +9,7 @@ import com.maxkb4j.system.dto.ChatUserGroup;
 import com.maxkb4j.system.entity.ChatUserEntity;
 import com.maxkb4j.system.mapper.ChatUserMapper;
 import com.maxkb4j.system.service.IChatUserGroupService;
-import com.maxkb4j.system.service.IChatUserInternalService;
+import com.maxkb4j.system.service.IChatUserService;
 import com.maxkb4j.system.vo.ChatUserSimpleVO;
 import com.maxkb4j.system.vo.ChatUserVO;
 import com.maxkb4j.user.dto.UserQuery;
@@ -25,7 +25,7 @@ import java.util.Map;
  */
 @Service
 @RequiredArgsConstructor
-public class ChatUserServiceImpl extends ServiceImpl<ChatUserMapper, ChatUserEntity> implements IChatUserInternalService {
+public class ChatUserServiceImpl extends ServiceImpl<ChatUserMapper, ChatUserEntity> implements IChatUserService {
 
     private final IChatUserGroupService chatUserGroupService;
 

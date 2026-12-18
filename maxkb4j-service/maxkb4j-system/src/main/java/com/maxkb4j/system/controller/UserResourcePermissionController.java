@@ -9,8 +9,8 @@ import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.constant.RoleConst;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
-import com.maxkb4j.system.service.IUserInternalService;
-import com.maxkb4j.system.service.IUserResourcePermissionInternalService;
+import com.maxkb4j.system.service.IUserService;
+import com.maxkb4j.system.service.IUserResourcePermissionService;
 import com.maxkb4j.system.vo.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -27,8 +27,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class UserResourcePermissionController {
 
-    private final IUserResourcePermissionInternalService userResourcePermissionService;
-    private final IUserInternalService userService;
+    private final IUserResourcePermissionService userResourcePermissionService;
+    private final IUserService userService;
 
     @SaCheckRole(type= LoginType.ADMIN,value = {RoleConst.ADMIN, RoleConst.USER},mode = SaMode.OR)
     @GetMapping("/user_list")

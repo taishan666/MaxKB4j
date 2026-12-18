@@ -30,9 +30,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEntity> implements IDocumentService {
+public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEntity> implements IDocumentApi {
 
-    private final IParagraphInternalService paragraphService;
+    private final IParagraphService paragraphService;
     private final IProblemService problemService;
     private final IProblemParagraphService problemParagraphService;
     private final ApplicationEventPublisher eventPublisher;

@@ -1,6 +1,5 @@
 package com.maxkb4j.chat.handler.impl;
 
-import com.maxkb4j.application.service.IApplicationAccessTokenService;
 import com.maxkb4j.chat.handler.AuthHandler;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.util.StpKit;

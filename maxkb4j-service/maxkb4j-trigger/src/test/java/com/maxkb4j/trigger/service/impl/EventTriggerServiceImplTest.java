@@ -1,13 +1,13 @@
 package com.maxkb4j.trigger.service.impl;
 
-import com.maxkb4j.application.service.IApplicationService;
+import com.maxkb4j.application.service.IApplicationApi;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.exception.ApiException;
-import com.maxkb4j.tool.service.IToolService;
+import com.maxkb4j.tool.service.IToolApi;
 import com.maxkb4j.trigger.service.EventTriggerTaskProcessor;
 import com.maxkb4j.trigger.service.IEventTriggerTaskService;
 import com.maxkb4j.trigger.service.NextRunTimeCalculator;
-import com.maxkb4j.user.service.IUserService;
+import com.maxkb4j.user.service.IUserApi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -32,9 +32,9 @@ class EventTriggerServiceImplTest {
     void setUp() {
         service = new EventTriggerServiceImpl(
                 mock(IEventTriggerTaskService.class),
-                mock(IUserService.class),
-                mock(IApplicationService.class),
-                mock(IToolService.class),
+                mock(IUserApi.class),
+                mock(IApplicationApi.class),
+                mock(IToolApi.class),
                 mock(NextRunTimeCalculator.class),
                 mock(EventTriggerTaskProcessor.class),
                 mock(ObjectProvider.class),

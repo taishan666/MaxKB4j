@@ -1,6 +1,5 @@
 package com.maxkb4j.knowledge.service;
 
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
@@ -53,7 +52,7 @@ class DocumentWriteServiceTest {
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private IProblemService problemService;
     @Mock
-    private IParagraphInternalService paragraphService;
+    private IParagraphService paragraphService;
     @Mock
     private IProblemParagraphService problemParagraphService;
     @Mock

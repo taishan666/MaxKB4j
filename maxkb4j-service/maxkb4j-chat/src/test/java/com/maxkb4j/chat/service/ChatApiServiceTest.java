@@ -7,10 +7,10 @@ import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
 import com.maxkb4j.application.dto.ApplicationApiKeyDTO;
 import com.maxkb4j.application.dto.ChatResponse;
-import com.maxkb4j.application.service.IApplicationAccessTokenService;
-import com.maxkb4j.application.service.IApplicationChatRecordService;
-import com.maxkb4j.application.service.IApplicationChatService;
-import com.maxkb4j.application.service.IApplicationService;
+import com.maxkb4j.application.service.IApplicationAccessTokenApi;
+import com.maxkb4j.application.service.IApplicationChatRecordApi;
+import com.maxkb4j.application.service.IApplicationChatApi;
+import com.maxkb4j.application.service.IApplicationApi;
 import com.maxkb4j.chat.dto.McpRequest;
 import com.maxkb4j.chat.dto.McpResponse;
 import com.maxkb4j.common.domain.dto.ChatParams;
@@ -49,8 +49,8 @@ class ChatApiServiceTest {
     private static final String CLIENT_IP = "203.0.113.10";
     private static final String ACCESS_TOKEN = "access-token";
 
-    private IApplicationAccessTokenService accessTokenService;
-    private IApplicationChatService chatService;
+    private IApplicationAccessTokenApi applicationAccessTokenApi;
+    private IApplicationChatApi chatService;
     private ChatTokenService chatTokenService;
     private ClientIpResolver clientIpResolver;
     private ChatApiService chatApiService;
@@ -64,16 +64,16 @@ class ChatApiServiceTest {
         originalSaTokenContext = SaManager.getSaTokenContext();
         SaManager.getConfig().setJwtSecretKey("test-jwt-secret-key");
         SaManager.setSaTokenContext(new SaTokenContextForSpringInJakartaServlet());
-        accessTokenService = mock(IApplicationAccessTokenService.class);
+        applicationAccessTokenApi = mock(IApplicationAccessTokenApi.class);
         chatTokenService = mock(ChatTokenService.class);
-        chatService = mock(IApplicationChatService.class);
+        chatService = mock(IApplicationChatApi.class);
         clientIpResolver = mock(ClientIpResolver.class);
         when(clientIpResolver.getIp()).thenReturn(CLIENT_IP);
         chatApiService = new ChatApiService(
-                accessTokenService,
-                mock(IApplicationService.class),
+                applicationAccessTokenApi,
+                mock(IApplicationApi.class),
                 chatService,
-                mock(IApplicationChatRecordService.class),
+                mock(IApplicationChatRecordApi.class),
                 chatTokenService,
                 clientIpResolver);
         request = new MockHttpServletRequest();
@@ -91,7 +91,7 @@ class ChatApiServiceTest {
 
     @Test
     void authTokenRejectsIpOutsideWhitelist() {
-        when(accessTokenService.getByAccessToken(ACCESS_TOKEN))
+        when(applicationAccessTokenApi.getByAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessToken(true, List.of("198.51.100.1")));
 
         ApiException exception = assertThrows(ApiException.class,
@@ -103,7 +103,7 @@ class ChatApiServiceTest {
 
     @Test
     void authTokenAllowsIpInsideWhitelist() {
-        when(accessTokenService.getByAccessToken(ACCESS_TOKEN))
+        when(applicationAccessTokenApi.getByAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessToken(true, List.of(CLIENT_IP)));
         when(chatTokenService.issueAnonymousToken(anyString(), anyMap())).thenReturn("chat-token");
 
@@ -112,7 +112,7 @@ class ChatApiServiceTest {
 
     @Test
     void authTokenAllowsAnyIpWhenWhitelistDisabled() {
-        when(accessTokenService.getByAccessToken(ACCESS_TOKEN))
+        when(applicationAccessTokenApi.getByAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessToken(false, List.of("198.51.100.1")));
         when(chatTokenService.issueAnonymousToken(anyString(), anyMap())).thenReturn("chat-token");
 
@@ -122,7 +122,7 @@ class ChatApiServiceTest {
     @Test
     void authTokenIgnoresInvalidChatToken() {
         request.addHeader("Authorization", "Bearer invalid-chat-token");
-        when(accessTokenService.getByAccessToken(ACCESS_TOKEN))
+        when(applicationAccessTokenApi.getByAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessToken(false, List.of()));
         when(chatTokenService.issueAnonymousToken(anyString(), anyMap())).thenReturn("chat-token");
 
@@ -135,7 +135,7 @@ class ChatApiServiceTest {
         String tokenValue = StpKit.USER.createTokenValue(
                 "chat-user", null, -1L, Map.of("chatUserType", "ANONYMOUS"));
         request.addHeader("Authorization", "Bearer " + tokenValue);
-        when(accessTokenService.getByAccessToken(ACCESS_TOKEN))
+        when(applicationAccessTokenApi.getByAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessToken(false, List.of()));
         when(chatTokenService.issueAnonymousToken(anyString(), anyMap())).thenReturn("chat-token");
 

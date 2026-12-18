@@ -5,8 +5,8 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.util.MessageConverter;
 import com.maxkb4j.core.assistant.Assistant;
-import com.maxkb4j.model.service.IModelProviderService;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.model.service.IModelProviderApi;
+import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.tool.service.IToolFormatterService;
 import com.maxkb4j.tool.service.IToolProviderService;
 import com.maxkb4j.workflow.context.HistoryResolver;
@@ -33,11 +33,11 @@ public class AiChatNode extends StreamingModelNode {
     private final IToolProviderService toolProviderService;
 
     public AiChatNode(LfNode definition, NodeScope scope,
-                      IModelProviderService modelFactory,
+                      IModelProviderApi modelProviderApi,
                       IToolProviderService toolProviderService,
                       IToolFormatterService toolFormatterService,
-                      IOssService ossService) {
-        super(definition, scope, modelFactory, toolFormatterService, ossService);
+                      IOssFileApi ossFileApi) {
+        super(definition, scope, modelProviderApi, toolFormatterService, ossFileApi);
         this.toolProviderService = toolProviderService;
     }
 

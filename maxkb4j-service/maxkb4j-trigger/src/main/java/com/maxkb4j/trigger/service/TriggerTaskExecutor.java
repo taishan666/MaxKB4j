@@ -6,7 +6,7 @@ import com.alibaba.fastjson.TypeReference;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.maxkb4j.application.dto.ChatResponse;
-import com.maxkb4j.application.service.IApplicationChatService;
+import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.common.constant.MessageType;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.domain.dto.ChatParams;
@@ -19,7 +19,7 @@ import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.tool.dto.ToolDTO;
 import com.maxkb4j.tool.service.IToolExecuteService;
-import com.maxkb4j.tool.service.IToolService;
+import com.maxkb4j.tool.service.IToolApi;
 import com.maxkb4j.trigger.entity.EventTriggerTaskEntity;
 import com.maxkb4j.trigger.entity.EventTriggerTaskRecordEntity;
 import com.maxkb4j.trigger.enums.TaskState;
@@ -42,8 +42,8 @@ public class TriggerTaskExecutor {
 
     private final IEventTriggerTaskService eventTriggerTaskService;
     private final IEventTriggerTaskRecordService eventTriggerTaskRecordService;
-    private final IApplicationChatService applicationChatService;
-    private final IToolService toolService;
+    private final IApplicationChatApi applicationChatApi;
+    private final IToolApi toolApi;
     private final IToolExecuteService toolExecuteService;
 
     /**
@@ -124,7 +124,7 @@ public class TriggerTaskExecutor {
         if (StringUtils.isNotBlank(question)) {
             try {
                 // 触发器是正式执行而非调试：只能跑已发布版本，未发布应用在此直接抛 application.not.published
-                String chatId = applicationChatService.chatOpen(appId, false,"123456789");
+                String chatId = applicationChatApi.chatOpen(appId, false,"123456789");
                 ChatParams chatParams = ChatParams.builder()
                         .message(InputMessage.builder().type(MessageType.QUESTION).content(question).build())
                         .chatId(chatId)
@@ -141,7 +141,7 @@ public class TriggerTaskExecutor {
                 // 异步执行 LLM 会话，避免阻塞调度线程；添加超时保护
                 AtomicReference<Throwable> chatError = new AtomicReference<>();
                 CompletableFuture<ChatResponse> future = CompletableFuture.supplyAsync(
-                        () -> applicationChatService.chatMessage(chatParams, chatState, errorCapturingCallback(chatError))
+                        () -> applicationChatApi.chatMessage(chatParams, chatState, errorCapturingCallback(chatError))
                 );
                 ChatResponse response;
                 try {
@@ -178,7 +178,7 @@ public class TriggerTaskExecutor {
     private void executeToolTask(EventTriggerTaskEntity task, long startTime) {
         String toolId = task.getSourceId();
         try {
-            ToolDTO tool = toolService.getDtoById(toolId);
+            ToolDTO tool = toolApi.getDtoById(toolId);
             JSONObject parameter = task.getParameter();
             Object response = toolExecuteService.httpOrCodeExecute(tool.getToolType(), tool.getCode(), tool.getInitParams(), parameter);
             float runTime = (System.currentTimeMillis() - startTime) / 1000f;

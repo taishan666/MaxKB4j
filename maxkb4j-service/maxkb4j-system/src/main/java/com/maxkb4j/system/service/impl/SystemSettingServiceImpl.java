@@ -8,7 +8,7 @@ import com.maxkb4j.system.entity.SystemSettingEntity;
 import com.maxkb4j.common.enums.SettingType;
 import com.maxkb4j.system.mapper.SystemSettingMapper;
 import com.maxkb4j.system.service.EmailService;
-import com.maxkb4j.system.service.ISystemSettingInternalService;
+import com.maxkb4j.system.service.ISystemSettingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +21,7 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
-public class SystemSettingServiceImpl extends ServiceImpl<SystemSettingMapper, SystemSettingEntity> implements ISystemSettingInternalService {
+public class SystemSettingServiceImpl extends ServiceImpl<SystemSettingMapper, SystemSettingEntity> implements ISystemSettingService {
 
     private final EmailService emailService;
 

@@ -8,9 +8,9 @@ import com.maxkb4j.knowledge.entity.ProblemEntity;
 import com.maxkb4j.knowledge.event.GenerateProblemEvent;
 import com.maxkb4j.knowledge.service.IProblemService;
 import com.maxkb4j.knowledge.service.KnowledgeModelService;
-import com.maxkb4j.knowledge.service.IDocumentInternalService;
-import com.maxkb4j.knowledge.service.IParagraphInternalService;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.knowledge.service.IDocumentService;
+import com.maxkb4j.knowledge.service.IParagraphService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import lombok.RequiredArgsConstructor;
@@ -32,9 +32,9 @@ public class GenerateProblemListener {
      */
     private static final int DEFAULT_PROBLEM_NUMBER = 5;
 
-    private final IDocumentInternalService documentService;
-    private final IParagraphInternalService paragraphService;
-    private final IModelProviderService modelFactory;
+    private final IDocumentService documentService;
+    private final IParagraphService paragraphService;
+    private final IModelProviderApi modelProviderApi;
     private final IProblemService problemService;
     private final KnowledgeModelService knowledgeModelService;
 
@@ -42,7 +42,7 @@ public class GenerateProblemListener {
     @EventListener
     public void handleEvent(GenerateProblemEvent event) {
         log.info("收到问题生成事件消息: {}", event.getDocumentIdList());
-        ChatModel chatModel = modelFactory.buildChatModel(event.getModelId(), event.getModelParamsSetting());
+        ChatModel chatModel = modelProviderApi.buildChatModel(event.getModelId(), event.getModelParamsSetting());
         EmbeddingModel embeddingModel = knowledgeModelService.getEmbeddingModel(event.getKnowledgeId());
         documentService.updateStatusByIds(event.getDocumentIdList(), TaskType.GENERATE_PROBLEM, TaskStatus.PENDING);
         List<ProblemEntity> knowledgeProblems = problemService.lambdaQuery().eq(ProblemEntity::getKnowledgeId, event.getKnowledgeId()).list();

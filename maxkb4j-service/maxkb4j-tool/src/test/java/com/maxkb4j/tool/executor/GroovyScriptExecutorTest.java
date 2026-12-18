@@ -2,7 +2,7 @@ package com.maxkb4j.tool.executor;
 
 import com.maxkb4j.tool.sandbox.GroovySandboxInterceptor;
 import cn.hutool.json.JSONUtil;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.tool.sandbox.GroovySandboxPolicy;
 import com.maxkb4j.tool.sandbox.GroovyScriptCache;
 import org.junit.jupiter.api.Test;
@@ -985,10 +985,10 @@ class GroovyScriptExecutorTest {
         // 脚本内不再通过 SpringUtil.getBean 拉取 Bean，改由执行器将 Spring 注入的 IOssService
         // 以绑定变量形式提供给脚本；白名单类 IOssService 上的白名单方法 getBytes 应放行，
         // 返回的 byte[] 属于安全数组类型，不应触发 SecurityException
-        IOssService ossService = Mockito.mock(IOssService.class);
-        Mockito.when(ossService.getBytes("f1")).thenReturn(new byte[]{1, 2, 3});
-        String code = "return ossService.getBytes('f1')";
-        GroovyScriptExecutor executor = new GroovyScriptExecutor(code, null, Map.of("ossService", ossService));
+        IOssFileApi ossFileApi = Mockito.mock(IOssFileApi.class);
+        Mockito.when(ossFileApi.getBytes("f1")).thenReturn(new byte[]{1, 2, 3});
+        String code = "return ossFileApi.getBytes('f1')";
+        GroovyScriptExecutor executor = new GroovyScriptExecutor(code, null, Map.of("ossFileApi", ossFileApi));
         Object result = executor.execute(params());
         assertTrue(result instanceof byte[] bytes && bytes.length == 3 && bytes[0] == 1,
                 "脚本应能调用绑定 Bean 的白名单方法并返回 byte[]: " + result);

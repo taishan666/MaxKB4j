@@ -10,7 +10,7 @@ import com.maxkb4j.knowledge.dto.ProblemBatchAssociation;
 import com.maxkb4j.knowledge.dto.ProblemDTO;
 import com.maxkb4j.knowledge.dto.ProblemUpdateDTO;
 import com.maxkb4j.knowledge.entity.ProblemEntity;
-import com.maxkb4j.knowledge.service.IKnowledgeInternalService;
+import com.maxkb4j.knowledge.service.IKnowledgeService;
 import com.maxkb4j.knowledge.service.IProblemService;
 import com.maxkb4j.knowledge.vo.ProblemVO;
 import com.maxkb4j.knowledge.vo.RelationParagraphVO;
@@ -29,7 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ProblemController {
 
-    private final IKnowledgeInternalService knowledgeInternalService;
+    private final IKnowledgeService knowledgeInternalService;
     private final IProblemService problemService;
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_PROBLEM_CREATE)

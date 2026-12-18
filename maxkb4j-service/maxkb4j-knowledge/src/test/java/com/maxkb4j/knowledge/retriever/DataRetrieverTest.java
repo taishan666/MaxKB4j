@@ -2,7 +2,7 @@ package com.maxkb4j.knowledge.retriever;
 
 import com.maxkb4j.knowledge.retrieval.SearchMode;
 import com.maxkb4j.knowledge.retrieval.SearchRequest;
-import com.maxkb4j.knowledge.service.IDocumentInternalService;
+import com.maxkb4j.knowledge.service.IDocumentService;
 import com.maxkb4j.knowledge.store.IDataStore;
 import com.maxkb4j.knowledge.vo.TextChunkVO;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +38,7 @@ class DataRetrieverTest {
     @Mock
     private IDataStore compositeStore;
     @Mock
-    private IDocumentInternalService documentService;
+    private IDocumentService documentService;
     @Mock
     private SearchOrchestrator searchOrchestrator;
 

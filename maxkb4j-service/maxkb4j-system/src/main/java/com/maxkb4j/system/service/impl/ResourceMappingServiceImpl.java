@@ -15,7 +15,7 @@ import com.maxkb4j.system.dto.TargetResource;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.mapper.ResourceMappingMapper;
 import com.maxkb4j.system.mapper.UserMapper;
-import com.maxkb4j.system.service.IResourceMappingInternalService;
+import com.maxkb4j.system.service.IResourceMappingService;
 import com.maxkb4j.system.strategy.SourceResourceResolver;
 import com.maxkb4j.system.vo.ResourceUseVO;
 import jakarta.annotation.PostConstruct;
@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Service
-public class ResourceMappingServiceImpl extends ServiceImpl<ResourceMappingMapper, ResourceMappingEntity> implements IResourceMappingInternalService {
+public class ResourceMappingServiceImpl extends ServiceImpl<ResourceMappingMapper, ResourceMappingEntity> implements IResourceMappingService {
 
     private final UserMapper userMapper;
     private final List<SourceResourceResolver> resolvers;

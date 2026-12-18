@@ -4,7 +4,9 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.maxkb4j.common.domain.dto.InputMessage;
 import com.maxkb4j.common.mp.base.BaseEntity;
+import com.maxkb4j.application.typehandler.InputMessageTypeHandler;
 import com.maxkb4j.common.typehandler.JSONBTypeHandler;
 import com.maxkb4j.common.typehandler.StringListTypeHandler;
 import lombok.Data;
@@ -39,6 +41,8 @@ public class ApplicationChatRecordEntity extends BaseEntity {
     private JSONArray answerTextList;
     @TableField(typeHandler = JSONBTypeHandler.class)
     private JSONArray messages;
+    @TableField(typeHandler = InputMessageTypeHandler.class)
+    private InputMessage question;
     /**
      * 工作流变量上下文快照：表单暂停时写入，续跑时读回交给引擎恢复。
      */

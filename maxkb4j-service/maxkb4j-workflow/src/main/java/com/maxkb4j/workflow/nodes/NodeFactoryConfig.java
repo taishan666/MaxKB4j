@@ -1,14 +1,14 @@
 package com.maxkb4j.workflow.nodes;
 
-import com.maxkb4j.application.service.IApplicationChatService;
+import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.common.cache.ChatInfoStore;
-import com.maxkb4j.knowledge.service.IDocumentParseService;
-import com.maxkb4j.knowledge.service.IDocumentService;
-import com.maxkb4j.knowledge.service.IDocumentSplitService;
-import com.maxkb4j.knowledge.service.IDocumentWebService;
-import com.maxkb4j.knowledge.service.IRetrieveService;
-import com.maxkb4j.model.service.IModelProviderService;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.knowledge.service.IDocumentParseApi;
+import com.maxkb4j.knowledge.service.IDocumentApi;
+import com.maxkb4j.knowledge.service.IDocumentSplitApi;
+import com.maxkb4j.knowledge.service.IDocumentWebApi;
+import com.maxkb4j.knowledge.service.IRetrieveApi;
+import com.maxkb4j.model.service.IModelProviderApi;
+import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.tool.service.IToolExecuteService;
 import com.maxkb4j.tool.service.IToolFormatterService;
 import com.maxkb4j.tool.service.IToolProviderService;
@@ -140,104 +140,104 @@ public class NodeFactoryConfig {
     }
 
     @Bean
-    public NodeFactory aiChatNodeFactory(ObjectProvider<IModelProviderService> modelFactory,
+    public NodeFactory aiChatNodeFactory(ObjectProvider<IModelProviderApi> modelProviderApi,
                                           ObjectProvider<IToolProviderService> toolProviderService,
                                           ObjectProvider<IToolFormatterService> toolFormatterService,
-                                          ObjectProvider<IOssService> ossService) {
+                                          ObjectProvider<IOssFileApi> ossFileApi) {
         return NodeFactory.of(NodeType.AI_CHAT, (definition, scope) -> new AiChatNode(
-                definition, scope, modelFactory.getObject(), toolProviderService.getObject(),
-                toolFormatterService.getObject(), ossService.getObject()));
+                definition, scope, modelProviderApi.getObject(), toolProviderService.getObject(),
+                toolFormatterService.getObject(), ossFileApi.getObject()));
     }
 
     @Bean
-    public NodeFactory imageUnderstandNodeFactory(ObjectProvider<IModelProviderService> modelFactory,
+    public NodeFactory imageUnderstandNodeFactory(ObjectProvider<IModelProviderApi> modelProviderApi,
                                                   ObjectProvider<IToolFormatterService> toolFormatterService,
-                                                  ObjectProvider<IOssService> ossService) {
+                                                  ObjectProvider<IOssFileApi> ossFileApi) {
         return NodeFactory.of(NodeType.IMAGE_UNDERSTAND, (definition, scope) -> new ImageUnderstandNode(
-                definition, scope, modelFactory.getObject(), toolFormatterService.getObject(),
-                ossService.getObject()));
+                definition, scope, modelProviderApi.getObject(), toolFormatterService.getObject(),
+                ossFileApi.getObject()));
     }
 
     @Bean
-    public NodeFactory questionNodeFactory(ObjectProvider<IModelProviderService> modelFactory) {
+    public NodeFactory questionNodeFactory(ObjectProvider<IModelProviderApi> modelProviderApi) {
         return NodeFactory.of(NodeType.QUESTION, (definition, scope) ->
-                new QuestionNode(definition, scope, modelFactory.getObject()));
+                new QuestionNode(definition, scope, modelProviderApi.getObject()));
     }
 
     @Bean
-    public NodeFactory intentClassifyNodeFactory(ObjectProvider<IModelProviderService> modelFactory) {
+    public NodeFactory intentClassifyNodeFactory(ObjectProvider<IModelProviderApi> modelProviderApi) {
         return NodeFactory.of(NodeType.INTENT_CLASSIFY, (definition, scope) ->
-                new IntentClassifyNode(definition, scope, modelFactory.getObject()));
+                new IntentClassifyNode(definition, scope, modelProviderApi.getObject()));
     }
 
     @Bean
-    public NodeFactory parameterExtractionNodeFactory(ObjectProvider<IModelProviderService> modelFactory) {
+    public NodeFactory parameterExtractionNodeFactory(ObjectProvider<IModelProviderApi> modelProviderApi) {
         return NodeFactory.of(NodeType.PARAMETER_EXTRACTION, (definition, scope) ->
-                new ParameterExtractionNode(definition, scope, modelFactory.getObject()));
+                new ParameterExtractionNode(definition, scope, modelProviderApi.getObject()));
     }
 
     @Bean
-    public NodeFactory rerankerNodeFactory(ObjectProvider<IModelProviderService> modelFactory) {
+    public NodeFactory rerankerNodeFactory(ObjectProvider<IModelProviderApi> modelProviderApi) {
         return NodeFactory.of(NodeType.RERANKER, (definition, scope) ->
-                new RerankerNode(definition, scope, modelFactory.getObject()));
+                new RerankerNode(definition, scope, modelProviderApi.getObject()));
     }
 
     @Bean
-    public NodeFactory nl2SqlNodeFactory(ObjectProvider<IModelProviderService> modelFactory) {
+    public NodeFactory nl2SqlNodeFactory(ObjectProvider<IModelProviderApi> modelProviderApi) {
         return NodeFactory.of(NodeType.NL2SQL, (definition, scope) ->
-                new NL2SqlNode(definition, scope, modelFactory.getObject()));
+                new NL2SqlNode(definition, scope, modelProviderApi.getObject()));
     }
 
     @Bean
-    public NodeFactory imageGenerateNodeFactory(ObjectProvider<IModelProviderService> modelFactory) {
+    public NodeFactory imageGenerateNodeFactory(ObjectProvider<IModelProviderApi> modelProviderApi) {
         return NodeFactory.of(NodeType.IMAGE_GENERATE, (definition, scope) ->
-                new ImageGenerateNode(definition, scope, modelFactory.getObject()));
+                new ImageGenerateNode(definition, scope, modelProviderApi.getObject()));
     }
 
     @Bean
-    public NodeFactory textToSpeechNodeFactory(ObjectProvider<IOssService> ossService,
-                                               ObjectProvider<IModelProviderService> modelFactory) {
+    public NodeFactory textToSpeechNodeFactory(ObjectProvider<IOssFileApi> ossFileApi,
+                                               ObjectProvider<IModelProviderApi> modelProviderApi) {
         return NodeFactory.of(NodeType.TEXT_TO_SPEECH, (definition, scope) ->
-                new TextToSpeechNode(definition, scope, ossService.getObject(), modelFactory.getObject()));
+                new TextToSpeechNode(definition, scope, ossFileApi.getObject(), modelProviderApi.getObject()));
     }
 
     @Bean
-    public NodeFactory speechToTextNodeFactory(ObjectProvider<IModelProviderService> modelFactory,
-                                               ObjectProvider<IOssService> ossService) {
+    public NodeFactory speechToTextNodeFactory(ObjectProvider<IModelProviderApi> modelProviderApi,
+                                               ObjectProvider<IOssFileApi> ossFileApi) {
         return NodeFactory.of(NodeType.SPEECH_TO_TEXT, (definition, scope) ->
-                new SpeechToTextNode(definition, scope, modelFactory.getObject(), ossService.getObject()));
+                new SpeechToTextNode(definition, scope, modelProviderApi.getObject(), ossFileApi.getObject()));
     }
 
     @Bean
-    public NodeFactory searchKnowledgeNodeFactory(ObjectProvider<IRetrieveService> retrieveService) {
+    public NodeFactory searchKnowledgeNodeFactory(ObjectProvider<IRetrieveApi> retrieveApi) {
         return NodeFactory.of(NodeType.SEARCH_KNOWLEDGE, (definition, scope) ->
-                new SearchKnowledgeNode(definition, scope, retrieveService.getObject()));
+                new SearchKnowledgeNode(definition, scope, retrieveApi.getObject()));
     }
 
     @Bean
-    public NodeFactory documentExtractNodeFactory(ObjectProvider<IDocumentParseService> documentParseService,
-                                                  ObjectProvider<IOssService> ossService) {
+    public NodeFactory documentExtractNodeFactory(ObjectProvider<IDocumentParseApi> documentParseApi,
+                                                  ObjectProvider<IOssFileApi> ossFileApi) {
         return NodeFactory.of(NodeType.DOCUMENT_EXTRACT, (definition, scope) ->
                 new DocumentExtractNode(definition, scope,
-                        documentParseService.getObject(), ossService.getObject()));
+                        documentParseApi.getObject(), ossFileApi.getObject()));
     }
 
     @Bean
-    public NodeFactory documentSplitNodeFactory(ObjectProvider<IDocumentSplitService> documentSplitService) {
+    public NodeFactory documentSplitNodeFactory(ObjectProvider<IDocumentSplitApi> documentSplitApi) {
         return NodeFactory.of(NodeType.DOCUMENT_SPLIT, (definition, scope) ->
-                new DocumentSplitNode(definition, scope, documentSplitService.getObject()));
+                new DocumentSplitNode(definition, scope, documentSplitApi.getObject()));
     }
 
     @Bean
-    public NodeFactory knowledgeWriteNodeFactory(ObjectProvider<IDocumentService> documentService) {
+    public NodeFactory knowledgeWriteNodeFactory(ObjectProvider<IDocumentApi> documentApi) {
         return NodeFactory.of(NodeType.KNOWLEDGE_WRITE, (definition, scope) ->
-                new KnowledgeWriteNode(definition, scope, documentService.getObject()));
+                new KnowledgeWriteNode(definition, scope, documentApi.getObject()));
     }
 
     @Bean
-    public NodeFactory dataSourceWebNodeFactory(ObjectProvider<IDocumentWebService> documentWebService) {
+    public NodeFactory dataSourceWebNodeFactory(ObjectProvider<IDocumentWebApi> documentWebApi) {
         return NodeFactory.of(NodeType.DATA_SOURCE_WEB, (definition, scope) ->
-                new DataSourceWebNode(definition, scope, documentWebService.getObject()));
+                new DataSourceWebNode(definition, scope, documentWebApi.getObject()));
     }
 
     @Bean
@@ -259,7 +259,7 @@ public class NodeFactoryConfig {
     }
 
     @Bean
-    public NodeFactory applicationNodeFactory(ObjectProvider<IApplicationChatService> chatService) {
+    public NodeFactory applicationNodeFactory(ObjectProvider<IApplicationChatApi> chatService) {
         return NodeFactory.of(NodeType.APPLICATION, (definition, scope) ->
                 new ApplicationNode(definition, scope, chatService.getObject()));
     }

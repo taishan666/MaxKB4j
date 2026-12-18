@@ -46,20 +46,20 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ChatApiController {
 
-    private final IApplicationAccessTokenService accessTokenService;
-    private final IApplicationSpeechService applicationSpeechService;
+    private final IApplicationAccessTokenApi applicationAccessTokenApi;
+    private final IApplicationSpeechApi applicationSpeechApi;
     private final ChatEmbedService chatEmbedService;
-    private final IApplicationChatService chatService;
-    private final IApplicationChatRecordService chatRecordService;
+    private final IApplicationChatApi chatApi;
+    private final IApplicationChatRecordApi chatRecordApi;
     private final ChatApiService chatApiService;
-    private final IApplicationApiKeyService apiKeyService;
+    private final IApplicationApiKeyApi applicationApiKeyApi;
     private final ClientIpResolver clientIpResolver;
 
 
     @Hidden
     @GetMapping("/profile")
     public R<JSONObject> profile(String accessToken) {
-        ApplicationAccessTokenDTO appAccessToken = accessTokenService.getByAccessToken(accessToken);
+        ApplicationAccessTokenDTO appAccessToken = applicationAccessTokenApi.getByAccessToken(accessToken);
         if (appAccessToken == null) {
             return R.fail(I18nUtil.get("application.app.not.found"));
         }
@@ -91,7 +91,7 @@ public class ChatApiController {
     public R<String> chatOpen() {
         String appId = (String) StpKit.USER.getExtra("applicationId");
         String userId = StpKit.USER.getLoginIdAsString();
-        return R.data(chatService.chatOpen(appId, false, userId));
+        return R.data(chatApi.chatOpen(appId, false, userId));
     }
 
     @Operation(summary = "聊天对话", description = "聊天对话")
@@ -107,11 +107,11 @@ public class ChatApiController {
                 .source(ChatSource.ONLINE)
                 .ipAddress(clientIpResolver.getIp())
                 .build();
-        chatService.checkChatAccess(params, chatState);
+        chatApi.checkChatAccess(params, chatState);
         if (Boolean.TRUE.equals(params.getStream())) {
-            return ChatSseStream.of(params, callback -> chatService.chatMessageAsync(params, chatState, callback));
+            return ChatSseStream.of(params, callback -> chatApi.chatMessageAsync(params, chatState, callback));
         }
-        ChatResponse chatResponse = chatService.chatMessage(params, chatState, null);
+        ChatResponse chatResponse = chatApi.chatMessage(params, chatState, null);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .body(R.data(chatResponse));
@@ -122,7 +122,7 @@ public class ChatApiController {
     public ResponseBodyEmitter handleMcpRequest(@RequestBody McpRequest req) {
         ResponseBodyEmitter emitter = new ResponseBodyEmitter();
         String secretKey = WebUtil.getTokenValue();
-        ApplicationApiKeyDTO apiKey = apiKeyService.getBySecretKey(secretKey);
+        ApplicationApiKeyDTO apiKey = applicationApiKeyApi.getBySecretKey(secretKey);
         if (apiKey == null || !apiKey.getIsActive()) {
             emitter.completeWithError(new ApiException("chat.token.invalid.or.disabled"));
         } else {
@@ -147,7 +147,7 @@ public class ChatApiController {
     public R<ChatRecordVO> historicalConversation(@PathVariable String chatId, @PathVariable String chatRecordId) {
         chatApiService.checkChatOwner(chatId);
         String appId = (String) StpKit.USER.getExtra("applicationId");
-        return R.data(chatRecordService.getChatRecordInfo(appId,chatId, chatRecordId));
+        return R.data(chatRecordApi.getChatRecordInfo(appId,chatId, chatRecordId));
     }
 
     @Hidden
@@ -155,14 +155,14 @@ public class ChatApiController {
     public R<Boolean> updateConversation(@PathVariable String chatId, @RequestBody ApplicationChatDTO chatDTO) {
         chatApiService.checkChatOwner(chatId);
         chatDTO.setId(chatId);
-        return R.status(chatService.updateDtoById(chatDTO));
+        return R.status(chatApi.updateDtoById(chatDTO));
     }
 
     @Hidden
     @DeleteMapping("/historical_conversation/{chatId}")
     public R<Boolean> deleteConversation(@PathVariable String chatId) {
         chatApiService.checkChatOwner(chatId);
-        return R.status(chatService.deleteById(chatId));
+        return R.status(chatApi.deleteById(chatId));
     }
 
     @Hidden
@@ -178,7 +178,7 @@ public class ChatApiController {
         int maxSize = 100;
         size = Math.min(size, maxSize);
         chatApiService.checkChatOwner(chatId);
-        return R.data(chatRecordService.chatRecordPage(chatId, current, size));
+        return R.data(chatRecordApi.chatRecordPage(chatId, current, size));
     }
 
     @Hidden
@@ -192,7 +192,7 @@ public class ChatApiController {
     @PostMapping("/speech_to_text")
     public R<String> speechToText(MultipartFile file) throws IOException {
         String appId = (String) StpKit.USER.getExtra("applicationId");
-        return R.data(applicationSpeechService.speechToText(appId, file, false));
+        return R.data(applicationSpeechApi.speechToText(appId, file, false));
     }
 
 
@@ -203,7 +203,7 @@ public class ChatApiController {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("audio/mp3"));
         String appId = (String) StpKit.USER.getExtra("applicationId");
-        return new ResponseEntity<>(applicationSpeechService.textToSpeech(appId, data, false), headers, HttpStatus.OK);
+        return new ResponseEntity<>(applicationSpeechApi.textToSpeech(appId, data, false), headers, HttpStatus.OK);
     }
 
 
@@ -230,13 +230,13 @@ public class ChatApiController {
     public R<Map<String, String>> shareChat(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ShareChatDTO dto) {
         // 仅允许会话属主为当前用户所属应用创建分享链接，防止分享他人会话内容
         chatApiService.checkChatOwner(chatId);
-        return R.data(chatService.shareChat(id, chatId, dto));
+        return R.data(chatApi.shareChat(id, chatId, dto));
     }
 
     @Hidden
     @GetMapping("/share/{id}")
     public R<ShareChatVO> shareChat(@PathVariable String id) {
-        return R.data(chatService.shareChat(id));
+        return R.data(chatApi.shareChat(id));
     }
 
 

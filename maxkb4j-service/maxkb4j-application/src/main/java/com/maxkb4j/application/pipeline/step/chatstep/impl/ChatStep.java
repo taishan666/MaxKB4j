@@ -12,7 +12,7 @@ import com.maxkb4j.common.util.StreamTextAccumulator;
 import com.maxkb4j.core.assistant.Assistant;
 import com.maxkb4j.core.langchain4j.AiChatMemory;
 import com.maxkb4j.core.langchain4j.AiServiceFactory;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import com.maxkb4j.tool.service.IToolFormatterService;
 import com.maxkb4j.tool.service.IToolProviderService;
 import dev.langchain4j.data.message.ChatMessage;
@@ -43,7 +43,7 @@ public class ChatStep extends AbsChatStep {
 
     private static final int LONG_TERM_MEMORY_MESSAGE_LIMIT = 5;
 
-    private final IModelProviderService modelFactory;
+    private final IModelProviderApi modelProviderApi;
     private final IToolProviderService toolProvider;
     private final IToolFormatterService toolFormatterService;
     private final IApplicationLongTermMemoryService longTermMemoryService;
@@ -65,7 +65,7 @@ public class ChatStep extends AbsChatStep {
      * 装配流式 {@link Assistant}：模型、系统消息（含长期记忆）、工具、聊天记忆。
      */
     private Assistant buildAssistant(String chatId, ApplicationVO application, List<ChatMessage> historyMessages, PipelineManage manage) {
-        StreamingChatModel chatModel = modelFactory.buildStreamingChatModel(
+        StreamingChatModel chatModel = modelProviderApi.buildStreamingChatModel(
                 application.getModelId(), application.getModelParamsSetting());
         AiServices<Assistant> builder = AiServiceFactory.builder(Assistant.class);
         applySystemMessage(builder, application, manage.chatState.getChatUserId());

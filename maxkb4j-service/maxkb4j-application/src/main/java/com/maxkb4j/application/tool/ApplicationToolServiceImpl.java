@@ -2,8 +2,8 @@ package com.maxkb4j.application.tool;
 
 import com.maxkb4j.application.dto.ApplicationSimple;
 import com.maxkb4j.application.executor.AgentExecutor;
-import com.maxkb4j.application.service.IApplicationChatService;
-import com.maxkb4j.application.service.IApplicationInternalService;
+import com.maxkb4j.application.service.IApplicationChatApi;
+import com.maxkb4j.application.service.IApplicationService;
 import com.maxkb4j.tool.service.IAgentToolService;
 import com.maxkb4j.tool.util.ToolNaming;
 import dev.langchain4j.agent.tool.ToolSpecification;
@@ -33,11 +33,11 @@ import java.util.List;
 @Service
 public class ApplicationToolServiceImpl implements IAgentToolService {
 
-    private final IApplicationInternalService applicationService;
-    private final IApplicationChatService chatService;
+    private final IApplicationService applicationService;
+    private final IApplicationChatApi chatService;
 
-    public ApplicationToolServiceImpl(IApplicationInternalService applicationService,
-                                      @Lazy IApplicationChatService chatService) {
+    public ApplicationToolServiceImpl(IApplicationService applicationService,
+                                      @Lazy IApplicationChatApi chatService) {
         this.applicationService = applicationService;
         this.chatService = chatService;
     }

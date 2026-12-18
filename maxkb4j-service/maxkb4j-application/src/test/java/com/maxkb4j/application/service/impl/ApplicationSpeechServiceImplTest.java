@@ -1,10 +1,10 @@
 package com.maxkb4j.application.service.impl;
 
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.application.service.IApplicationInternalService;
+import com.maxkb4j.application.service.IApplicationService;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.model.base.STTModel;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,9 +30,9 @@ class ApplicationSpeechServiceImplTest {
     private static final String STT_MODEL_ID = "stt-1";
 
     @Mock
-    private IModelProviderService modelFactory;
+    private IModelProviderApi modelProviderApi;
     @Mock
-    private IApplicationInternalService applicationService;
+    private IApplicationService applicationService;
     @Mock
     private STTModel sttModel;
 
@@ -40,11 +40,11 @@ class ApplicationSpeechServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        speechService = new ApplicationSpeechServiceImpl(modelFactory, applicationService);
+        speechService = new ApplicationSpeechServiceImpl(modelProviderApi, applicationService);
         ApplicationVO app = new ApplicationVO();
         app.setSttModelId(STT_MODEL_ID);
         when(applicationService.getAppDetail(APP_ID, false)).thenReturn(app);
-        when(modelFactory.buildSTTModel(org.mockito.ArgumentMatchers.eq(STT_MODEL_ID), any(JSONObject.class)))
+        when(modelProviderApi.buildSTTModel(org.mockito.ArgumentMatchers.eq(STT_MODEL_ID), any(JSONObject.class)))
                 .thenReturn(sttModel);
         when(sttModel.speechToText(any(), nullable(String.class))).thenReturn("recognized");
     }

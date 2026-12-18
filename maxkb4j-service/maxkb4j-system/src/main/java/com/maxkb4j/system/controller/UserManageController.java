@@ -13,7 +13,7 @@ import com.maxkb4j.common.util.I18nUtil;
 import com.maxkb4j.system.dto.UserCreateDTO;
 import com.maxkb4j.system.dto.UserUpdateDTO;
 import com.maxkb4j.system.entity.UserEntity;
-import com.maxkb4j.system.service.IUserInternalService;
+import com.maxkb4j.system.service.IUserService;
 import com.maxkb4j.system.vo.UserVO;
 import com.maxkb4j.system.dto.PasswordDTO;
 import com.maxkb4j.user.dto.UserQuery;
@@ -33,7 +33,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class UserManageController {
 
-    private final IUserInternalService userService;
+    private final IUserService userService;
     private final SystemProperties systemProperties;
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)

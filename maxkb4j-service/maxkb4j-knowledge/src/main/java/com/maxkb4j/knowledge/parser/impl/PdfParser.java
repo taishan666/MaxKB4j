@@ -3,7 +3,7 @@ package com.maxkb4j.knowledge.parser.impl;
 import com.benjaminwan.ocrlibrary.OcrResult;
 import com.maxkb4j.common.exception.FileLimitExceededException;
 import com.maxkb4j.knowledge.parser.DocumentParser;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.oss.service.IOssFileApi;
 import io.github.mymonstercat.Model;
 import io.github.mymonstercat.ocr.InferenceEngine;
 import lombok.RequiredArgsConstructor;
@@ -75,7 +75,7 @@ public class PdfParser implements DocumentParser {
         return thread;
     });
 
-    private final IOssService ossService;
+    private final IOssFileApi ossFileApi;
 
     /**
      * 单个 PDF 允许的最大尺寸（MB），超限立即拒绝解析，避免超大文件耗尽内存。
@@ -259,7 +259,7 @@ public class PdfParser implements DocumentParser {
 
     private String uploadImage(Path imagePath, String fileName) {
         try {
-            return ossService.uploadAndGetFileUrl(fileName, Files.readAllBytes(imagePath));
+            return ossFileApi.uploadAndGetFileUrl(fileName, Files.readAllBytes(imagePath));
         } catch (IOException e) {
             log.warn("PDF 图片上传失败，保留原始链接: {}", fileName, e);
             return null;

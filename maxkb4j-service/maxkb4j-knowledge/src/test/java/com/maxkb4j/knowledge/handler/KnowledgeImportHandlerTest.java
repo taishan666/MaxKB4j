@@ -10,8 +10,8 @@ import com.maxkb4j.knowledge.dto.ParagraphSimple;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.excel.KnowledgeExcel;
 import com.maxkb4j.knowledge.service.DocumentWriteService;
-import com.maxkb4j.knowledge.service.IKnowledgeInternalService;
-import com.maxkb4j.model.service.IModelService;
+import com.maxkb4j.knowledge.service.IKnowledgeService;
+import com.maxkb4j.model.service.IModelApi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,11 +59,11 @@ import static org.mockito.Mockito.when;
 class KnowledgeImportHandlerTest {
 
     @Mock
-    private IKnowledgeInternalService knowledgeService;
+    private IKnowledgeService knowledgeService;
     @Mock
     private DocumentWriteService documentWriteService;
     @Mock
-    private IModelService modelService;
+    private IModelApi iModelApi;
     @Mock
     private UserContext userContext;
     @Mock

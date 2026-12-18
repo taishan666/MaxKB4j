@@ -44,8 +44,8 @@ import java.util.List;
 public class ParagraphIndexBatchExecutor {
 
 
-    private final IDocumentInternalService documentService;
-    private final IParagraphInternalService paragraphService;
+    private final IDocumentService documentService;
+    private final IParagraphService paragraphService;
     private final IDataStore compositeStore;
 
     /**

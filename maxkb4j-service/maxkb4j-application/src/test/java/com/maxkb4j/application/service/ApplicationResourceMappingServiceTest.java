@@ -5,7 +5,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.application.entity.ApplicationEntity;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.system.dto.TargetResource;
-import com.maxkb4j.system.service.IResourceMappingService;
+import com.maxkb4j.system.service.IResourceMappingApi;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -29,13 +29,13 @@ class ApplicationResourceMappingServiceTest {
     private static final String APP_ID = "app-1";
 
     @Mock
-    private IResourceMappingService resourceMappingService;
+    private IResourceMappingApi resourceMappingApi;
 
     @Captor
     private ArgumentCaptor<List<TargetResource>> targetsCaptor;
 
     private ApplicationResourceMappingService mappingService() {
-        return new ApplicationResourceMappingService(resourceMappingService);
+        return new ApplicationResourceMappingService(resourceMappingApi);
     }
 
     private ApplicationEntity appWithNodeResources() {
@@ -87,7 +87,7 @@ class ApplicationResourceMappingServiceTest {
         service.saveResourceMappings(app);
         service.saveResourceMappings(app);
 
-        verify(resourceMappingService, times(2))
+        verify(resourceMappingApi, times(2))
                 .relation(eq(ResourceType.APPLICATION), eq(APP_ID), targetsCaptor.capture());
 
         List<List<TargetResource>> invocations = targetsCaptor.getAllValues();

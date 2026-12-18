@@ -27,7 +27,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DocumentExportService {
 
-    private final IDocumentInternalService documentService;
+    private final IDocumentService documentService;
     private final KnowledgeMapper knowledgeMapper;
     private final KnowledgeExcelDataBuilder excelDataBuilder;
 

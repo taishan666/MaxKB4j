@@ -13,7 +13,7 @@ import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
 import com.maxkb4j.knowledge.excel.KnowledgeExcel;
 import com.maxkb4j.knowledge.listener.ExcelDataListener;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.oss.service.IOssFileApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.ArchiveEntry;
@@ -41,7 +41,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class DocumentHandler {
 
-    private final IOssService ossService;
+    private final IOssFileApi ossFileApi;
 
     /** ZIP 条目数量上限 */
     private static final int ZIP_ENTRY_COUNT_LIMIT = 1000;
@@ -139,7 +139,7 @@ public class DocumentHandler {
         List<DocumentSimple> docs = new ArrayList<>();
         // 判断是否为 CSV 文件（不区分大小写）
         boolean isCsv = fileName.toLowerCase().endsWith(".csv");
-        String fileId = ossService.storeFile(bytes, fileName, null);
+        String fileId = ossFileApi.storeFile(bytes, fileName, null);
         if (isCsv) {
             DocumentSimple docSimple = new DocumentSimple();
             docSimple.setName(fileName);
@@ -230,7 +230,7 @@ public class DocumentHandler {
         List<DocumentSimple> docs = new ArrayList<>();
         // 判断是否为 CSV 文件（不区分大小写）
         boolean isCsv = fileName.toLowerCase().endsWith(".csv");
-        String fileId = ossService.storeFile(bytes, fileName, null);
+        String fileId = ossFileApi.storeFile(bytes, fileName, null);
         DocumentSimple docSimple = new DocumentSimple();
         docSimple.setName(fileName);
         docSimple.setSourceFileId(fileId);

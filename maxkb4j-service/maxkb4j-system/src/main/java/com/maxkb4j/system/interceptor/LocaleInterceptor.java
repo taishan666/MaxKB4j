@@ -1,7 +1,7 @@
 package com.maxkb4j.system.interceptor;
 
 import com.maxkb4j.common.util.StpKit;
-import com.maxkb4j.user.service.IUserService;
+import com.maxkb4j.user.service.IUserApi;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +33,7 @@ public class LocaleInterceptor implements HandlerInterceptor {
 
     private static final Locale DEFAULT_LOCALE = Locale.SIMPLIFIED_CHINESE;
 
-    private final IUserService userService;
+    private final IUserApi userApi;
 
     @Override
     public boolean preHandle(@NotNull HttpServletRequest request,
@@ -58,7 +58,7 @@ public class LocaleInterceptor implements HandlerInterceptor {
         try {
             if (StpKit.ADMIN.isLogin()) {
                 String userId = StpKit.ADMIN.getLoginIdAsString();
-                Locale locale = parseLocale(userService.getLanguage(userId));
+                Locale locale = parseLocale(userApi.getLanguage(userId));
                 return locale == null ? DEFAULT_LOCALE : locale;
             }
         } catch (Exception e) {

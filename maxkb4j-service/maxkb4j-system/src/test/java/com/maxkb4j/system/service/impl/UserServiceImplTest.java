@@ -13,7 +13,7 @@ import com.maxkb4j.system.mapper.UserMapper;
 import com.maxkb4j.system.security.LoginAttemptLimiter;
 import com.maxkb4j.system.security.PasswordService;
 import com.maxkb4j.system.service.EmailService;
-import com.maxkb4j.system.service.IUserResourcePermissionInternalService;
+import com.maxkb4j.system.service.IUserResourcePermissionService;
 import com.maxkb4j.system.dto.PasswordDTO;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
@@ -45,7 +45,7 @@ class UserServiceImplTest {
 
     private EmailService emailService;
     private PasswordService passwordService;
-    private IUserResourcePermissionInternalService userResourcePermissionService;
+    private IUserResourcePermissionService userResourcePermissionService;
     private UserTokenRevokeCache tokenRevokeCache;
     private UserMapper userMapper;
     private UserServiceImpl userService;
@@ -63,7 +63,7 @@ class UserServiceImplTest {
     void setUp() {
         emailService = mock(EmailService.class);
         passwordService = mock(PasswordService.class);
-        userResourcePermissionService = mock(IUserResourcePermissionInternalService.class);
+        userResourcePermissionService = mock(IUserResourcePermissionService.class);
         tokenRevokeCache = mock(UserTokenRevokeCache.class);
         userMapper = mock(UserMapper.class);
         userService = new UserServiceImpl(

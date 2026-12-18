@@ -8,7 +8,7 @@ import com.maxkb4j.common.util.MessageConverter;
 import com.maxkb4j.core.assistant.IntentClassifyAssistant;
 import com.maxkb4j.core.langchain4j.AiServiceFactory;
 import com.maxkb4j.core.util.MessageUtils;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import com.maxkb4j.workflow.context.HistoryResolver;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.enums.DialogueType;
@@ -40,18 +40,18 @@ import static com.maxkb4j.workflow.consts.WorkflowConstants.MessageCode;
  */
 public class IntentClassifyNode extends WorkflowNode {
 
-    private final IModelProviderService modelFactory;
+    private final IModelProviderApi modelProviderApi;
 
-    public IntentClassifyNode(LfNode definition, NodeScope scope, IModelProviderService modelFactory) {
+    public IntentClassifyNode(LfNode definition, NodeScope scope, IModelProviderApi modelProviderApi) {
         super(definition, scope);
-        this.modelFactory = modelFactory;
+        this.modelProviderApi = modelProviderApi;
     }
 
     @Override
     protected void execute() {
         Params params = scope().params(Params.class);
         ModelConfig modelConfig = ModelConfigResolver.resolve(scope(), params);
-        ChatModel chatModel = modelFactory.buildChatModel(
+        ChatModel chatModel = modelProviderApi.buildChatModel(
                 modelConfig.getModelId(), modelConfig.getModelParamsSetting());
 
         Object query = scope().resolve(params.getContentList());

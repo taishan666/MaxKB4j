@@ -1,7 +1,7 @@
 package com.maxkb4j.chat.handler.impl;
 
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
-import com.maxkb4j.application.service.IApplicationAccessTokenService;
+import com.maxkb4j.application.service.IApplicationAccessTokenApi;
 import com.maxkb4j.chat.handler.AuthHandler;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.chat.util.ResponseProvider;
@@ -21,13 +21,13 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class ChatAnonymousTokenHandler implements AuthHandler {
 
-    private final IApplicationAccessTokenService accessTokenService;
+    private final IApplicationAccessTokenApi applicationAccessTokenApi;
     private final ClientIpResolver clientIpResolver;
 
     @Override
     public boolean handle(HttpServletResponse response) {
         String accessToken = (String) StpKit.USER.getExtra("accessToken");
-        ApplicationAccessTokenDTO token = accessTokenService.getByAccessToken(accessToken);
+        ApplicationAccessTokenDTO token = applicationAccessTokenApi.getByAccessToken(accessToken);
         if (token == null || !token.getIsActive()) {
             log.warn("accessToken不合法或被禁用");
             ResponseProvider.write(response);

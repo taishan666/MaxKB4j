@@ -3,7 +3,7 @@ package com.maxkb4j.knowledge.retriever;
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
 import com.maxkb4j.knowledge.dto.DataSearchDTO;
 import com.maxkb4j.knowledge.mapper.ParagraphMapper;
-import com.maxkb4j.knowledge.service.IRetrieveService;
+import com.maxkb4j.knowledge.service.IRetrieveApi;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
 import com.maxkb4j.knowledge.vo.TextChunkVO;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class ParagraphRetriever implements IRetrieveService {
+public class ParagraphRetriever implements IRetrieveApi {
 
     /**
      * similarity/topNumber 未传时的兜底值，与前端 hit_test 默认配置保持一致。

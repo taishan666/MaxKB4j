@@ -25,8 +25,8 @@ import com.maxkb4j.system.security.CaptchaSessionStore;
 import com.maxkb4j.system.security.LoginAttemptLimiter;
 import com.maxkb4j.system.security.PasswordService;
 import com.maxkb4j.system.service.EmailService;
-import com.maxkb4j.system.service.IUserInternalService;
-import com.maxkb4j.system.service.IUserResourcePermissionInternalService;
+import com.maxkb4j.system.service.IUserService;
+import com.maxkb4j.system.service.IUserResourcePermissionService;
 import com.maxkb4j.system.vo.UserNameVO;
 import com.maxkb4j.system.vo.UserProfileVO;
 import com.maxkb4j.system.vo.UserVO;
@@ -61,7 +61,7 @@ import java.util.*;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> implements IUserInternalService {
+public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> implements IUserService {
 
     private final EmailService emailService;
     private final StpInterface stpInterface;
@@ -71,14 +71,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     private final PasswordService passwordService;
     private final LoginAttemptLimiter loginAttemptLimiter;
     private final AuthCodeCache authCodeCache;
-    private final IUserResourcePermissionInternalService userResourcePermissionService;
+    private final IUserResourcePermissionService userResourcePermissionService;
     private final UserTokenRevokeCache tokenRevokeCache;
     private final SystemSettingStore systemSettingStore;
 
-    @Override
-    public IPage<UserVO> selectUserPage(int page, int size, UserQuery dto) {
-        return pageList(new Page<>(page, size), dto);
-    }
 
     @Override
     public IPage<UserVO> pageList(Page<UserEntity> userPage, UserQuery query) {

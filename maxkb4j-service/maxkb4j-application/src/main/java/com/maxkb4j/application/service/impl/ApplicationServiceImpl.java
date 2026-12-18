@@ -25,8 +25,8 @@ import com.maxkb4j.core.support.permission.DataPermissionSupport;
 import com.maxkb4j.system.constant.AuthTargetType;
 import com.maxkb4j.tool.consts.ToolConstants;
 import com.maxkb4j.tool.dto.ToolDTO;
-import com.maxkb4j.user.service.IUserResourcePermissionService;
-import com.maxkb4j.user.service.IUserService;
+import com.maxkb4j.user.service.IUserResourcePermissionApi;
+import com.maxkb4j.user.service.IUserApi;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -47,13 +47,13 @@ import java.util.*;
  */
 @Service
 @RequiredArgsConstructor
-public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, ApplicationEntity> implements IApplicationInternalService {
+public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, ApplicationEntity> implements IApplicationService {
 
     private final UserContext userContext;
-    private final IUserService userService;
-    private final IApplicationAccessTokenInternalService accessTokenService;
+    private final IUserApi userApi;
+    private final IApplicationAccessTokenService accessTokenService;
     private final ApplicationVersionService applicationVersionService;
-    private final IUserResourcePermissionService userResourcePermissionService;
+    private final IUserResourcePermissionApi userResourcePermissionApi;
     private final DataPermissionSupport dataPermissionSupport;
     private final ApplicationResourceMappingService applicationResourceMappingService;
     private final ApplicationMkImportService mkImportService;
@@ -180,9 +180,9 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
             this.save(application);
             ApplicationAccessTokenEntity accessToken = ApplicationAccessTokenEntity.createDefault();
             accessToken.setApplicationId(application.getId());
-            accessToken.setLanguage(userService.getLanguage(application.getUserId()));
+            accessToken.setLanguage(userApi.getLanguage(application.getUserId()));
             accessTokenService.save(accessToken);
-            return userResourcePermissionService.ownerSave(AuthTargetType.APPLICATION, application.getId(), application.getUserId());
+            return userResourcePermissionApi.ownerSave(AuthTargetType.APPLICATION, application.getId(), application.getUserId());
         }
         return this.updateById(application);
     }
@@ -321,7 +321,7 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
         entity.setName(DateTimeUtil.now());
         String userId = userContext.getUserId();
         entity.setPublishUserId(userId);
-        entity.setPublishUserName(userService.getUsername(userId));
+        entity.setPublishUserName(userApi.getUsername(userId));
         return entity;
     }
 

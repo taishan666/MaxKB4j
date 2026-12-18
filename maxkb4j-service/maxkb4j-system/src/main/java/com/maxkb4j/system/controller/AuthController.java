@@ -13,7 +13,7 @@ import com.maxkb4j.system.dto.UserLoginDTO;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.security.CaptchaSessionStore;
 import com.maxkb4j.system.security.PasswordService;
-import com.maxkb4j.system.service.IUserInternalService;
+import com.maxkb4j.system.service.IUserService;
 import com.wf.captcha.SpecCaptcha;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -32,7 +32,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class AuthController {
 
-    private final IUserInternalService userService;
+    private final IUserService userService;
     private final PasswordService passwordService;
     private final UserContext userContext;
     private final UserTokenRevokeCache tokenRevokeCache;

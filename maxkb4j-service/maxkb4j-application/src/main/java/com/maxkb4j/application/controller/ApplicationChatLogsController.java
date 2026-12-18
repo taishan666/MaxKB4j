@@ -5,7 +5,7 @@ import com.maxkb4j.application.dto.ChatQueryDTO;
 import com.maxkb4j.application.dto.ChatUpdateDTO;
 import com.maxkb4j.application.entity.ApplicationChatEntity;
 import com.maxkb4j.application.vo.ApplicationChatVO;
-import com.maxkb4j.application.service.IApplicationChatInternalService;
+import com.maxkb4j.application.service.IApplicationChatService;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.util.BeanUtil;
@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 public class ApplicationChatLogsController {
 
-    private final IApplicationChatInternalService chatService;
+    private final IApplicationChatService chatService;
 
     @SaCheckPerm(PermissionEnum.APPLICATION_EDIT)
     @PutMapping("/application/{id}/chat/client/{chatId}")

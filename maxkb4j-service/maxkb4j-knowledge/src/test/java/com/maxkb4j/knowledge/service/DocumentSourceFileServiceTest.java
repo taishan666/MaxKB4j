@@ -2,7 +2,7 @@ package com.maxkb4j.knowledge.service;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.oss.service.IOssFileApi;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,9 +32,9 @@ class DocumentSourceFileServiceTest {
     private static final String DOC_ID = "doc-1";
 
     @Mock
-    private IDocumentInternalService documentService;
+    private IDocumentService documentService;
     @Mock
-    private IOssService ossService;
+    private IOssFileApi ossFileApi;
     @Mock
     private HttpServletResponse response;
     @InjectMocks
@@ -52,7 +52,7 @@ class DocumentSourceFileServiceTest {
     void replaceShouldFailFastWhenStoreFileReturnsNull() throws IOException {
         when(documentService.getByKnowledgeIdAndId(KNOWLEDGE_ID, DOC_ID))
                 .thenReturn(docWithMeta(new JSONObject()));
-        when(ossService.storeFile(any(), anyString(), anyString())).thenReturn(null);
+        when(ossFileApi.storeFile(any(), anyString(), anyString())).thenReturn(null);
         MockMultipartFile file = new MockMultipartFile("file", "a.pdf", "application/pdf", new byte[]{1});
 
         boolean result = service.replace(KNOWLEDGE_ID, DOC_ID, file);
@@ -68,7 +68,7 @@ class DocumentSourceFileServiceTest {
         webMeta.put("selector", "body");
         DocumentEntity doc = docWithMeta(webMeta);
         when(documentService.getByKnowledgeIdAndId(KNOWLEDGE_ID, DOC_ID)).thenReturn(doc);
-        when(ossService.storeFile(any(), anyString(), anyString())).thenReturn("oss-file-id");
+        when(ossFileApi.storeFile(any(), anyString(), anyString())).thenReturn("oss-file-id");
         when(documentService.updateById(doc)).thenReturn(true);
         MockMultipartFile file = new MockMultipartFile("file", "a.pdf", "application/pdf", new byte[]{1});
 
@@ -87,7 +87,7 @@ class DocumentSourceFileServiceTest {
     void replaceShouldInitMetaWhenDocHasNone() throws IOException {
         DocumentEntity doc = docWithMeta(null);
         when(documentService.getByKnowledgeIdAndId(KNOWLEDGE_ID, DOC_ID)).thenReturn(doc);
-        when(ossService.storeFile(any(), anyString(), anyString())).thenReturn("oss-file-id");
+        when(ossFileApi.storeFile(any(), anyString(), anyString())).thenReturn("oss-file-id");
         when(documentService.updateById(doc)).thenReturn(true);
         MockMultipartFile file = new MockMultipartFile("file", "a.pdf", "application/pdf", new byte[]{1});
 

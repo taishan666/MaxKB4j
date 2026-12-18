@@ -2,7 +2,7 @@ package com.maxkb4j.knowledge.executor;
 
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
 import com.maxkb4j.core.support.RagContentInjector;
-import com.maxkb4j.knowledge.service.IRetrieveService;
+import com.maxkb4j.knowledge.service.IRetrieveApi;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
 import com.maxkb4j.tool.executor.AbsToolExecutor;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
@@ -18,12 +18,12 @@ public class KnowledgeExecutor extends AbsToolExecutor {
     public final RagContentInjector contentInjector;
     private final String knowledgeId;
     private final KnowledgeSetting knowledgeSetting;
-    private final IRetrieveService retrieveService;
+    private final IRetrieveApi retrieveApi;
 
-    public KnowledgeExecutor(String knowledgeId, KnowledgeSetting knowledgeSetting, IRetrieveService retrieveService) {
+    public KnowledgeExecutor(String knowledgeId, KnowledgeSetting knowledgeSetting, IRetrieveApi retrieveApi) {
         this.knowledgeId = knowledgeId;
         this.knowledgeSetting = knowledgeSetting;
-        this.retrieveService = retrieveService;
+        this.retrieveApi = retrieveApi;
         this.contentInjector = new RagContentInjector();
 
     }
@@ -37,7 +37,7 @@ public class KnowledgeExecutor extends AbsToolExecutor {
         // 并行检索每个 query
         List<CompletableFuture<List<ParagraphRagVO>>> futures = queries.stream()
                 .map(query -> CompletableFuture.supplyAsync(() ->
-                        retrieveService.paragraphSearch(
+                        retrieveApi.paragraphSearch(
                                 query,
                                 List.of(knowledgeId),
                                 List.of(),

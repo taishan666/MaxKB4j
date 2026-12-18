@@ -6,7 +6,7 @@ import com.maxkb4j.application.pipeline.step.resetproblemstep.AbsResetProblemSte
 import com.maxkb4j.core.assistant.CompressingQueryAssistant;
 import com.maxkb4j.core.langchain4j.AiServiceFactory;
 import com.maxkb4j.core.util.MessageUtils;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.output.TokenUsage;
@@ -23,12 +23,12 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ResetProblemStep extends AbsResetProblemStep {
 
-    private final IModelProviderService modelFactory;
+    private final IModelProviderApi modelProviderApi;
 
     @Override
     protected String execute(String modelId, JSONObject modelParams, String question, List<ChatMessage> chatMemory, PipelineManage manage) {
         long startTime = System.currentTimeMillis();
-        ChatModel chatModel = modelFactory.buildChatModel(modelId, modelParams);
+        ChatModel chatModel = modelProviderApi.buildChatModel(modelId, modelParams);
         CompressingQueryAssistant queryAssistant = AiServiceFactory.builder(CompressingQueryAssistant.class)
                 .chatModel(chatModel)
                 .build();

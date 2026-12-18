@@ -4,7 +4,7 @@ import com.maxkb4j.knowledge.event.CreateWebDocsEvent;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.service.DocumentWriteService;
-import com.maxkb4j.knowledge.service.IDocumentWebService;
+import com.maxkb4j.knowledge.service.IDocumentWebApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -25,7 +25,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class WebDocsListener {
 
-    private final IDocumentWebService documentWebService;
+    private final IDocumentWebApi documentWebApi;
     private final DocumentWriteService documentWriteService;
 
     @Async
@@ -34,7 +34,7 @@ public class WebDocsListener {
     public void handleEvent(CreateWebDocsEvent event) {
         log.info("收到Web文档创建事件: knowledgeId={}, sourceUrl={}", event.getKnowledgeId(), event.getSourceUrl());
         try {
-            List<DocumentSimple> docs = documentWebService.getWebDocuments(
+            List<DocumentSimple> docs = documentWebApi.getWebDocuments(
                     event.getSourceUrl(),
                     event.getSelector(),
                     true

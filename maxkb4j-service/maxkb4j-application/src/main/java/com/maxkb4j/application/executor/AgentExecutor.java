@@ -1,7 +1,7 @@
 package com.maxkb4j.application.executor;
 
 import com.maxkb4j.application.dto.ChatResponse;
-import com.maxkb4j.application.service.IApplicationChatService;
+import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.common.constant.MessageType;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
@@ -22,9 +22,9 @@ public class AgentExecutor extends AbsToolExecutor {
     private static final String AGENT_CHAT_PREFIX = "agent_";
 
     private final String appId;
-    private final IApplicationChatService chatService;
+    private final IApplicationChatApi chatService;
 
-    public AgentExecutor(String appId, IApplicationChatService chatService) {
+    public AgentExecutor(String appId, IApplicationChatApi chatService) {
         this.appId = appId;
         this.chatService = chatService;
     }

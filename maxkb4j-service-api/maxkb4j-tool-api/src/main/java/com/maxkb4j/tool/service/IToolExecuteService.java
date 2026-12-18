@@ -9,7 +9,7 @@ import java.util.Map;
 
 /**
  * 工具执行跨模块契约：仅包含工具运行（HTTP / 自定义脚本 / MCP）能力，
- * 与 {@link IToolService}（工具管理查询契约）分离。
+ * 与 {@link IToolApi}（工具管理查询契约）分离。
  */
 public interface IToolExecuteService {
 

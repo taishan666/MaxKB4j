@@ -26,7 +26,7 @@ import java.io.InputStream;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class MongoFileService implements IOssService {
+public class MongoFileService implements IOssFileApi {
 
     /**
      * 文件访问 URL 前缀。

@@ -11,17 +11,17 @@ import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.core.support.permission.DataPermissionSupport;
 import com.maxkb4j.system.constant.AuthTargetType;
-import com.maxkb4j.system.service.IResourceMappingService;
+import com.maxkb4j.system.service.IResourceMappingApi;
 import com.maxkb4j.tool.consts.ToolConstants;
 import com.maxkb4j.tool.dto.ToolDTO;
 import com.maxkb4j.tool.dto.ToolQuery;
 import com.maxkb4j.tool.entity.ToolEntity;
 import com.maxkb4j.tool.handler.*;
 import com.maxkb4j.tool.mapper.ToolMapper;
-import com.maxkb4j.tool.service.IToolInternalService;
+import com.maxkb4j.tool.service.ITooService;
 import com.maxkb4j.tool.util.McpToolUtil;
 import com.maxkb4j.tool.vo.*;
-import com.maxkb4j.user.service.IUserResourcePermissionService;
+import com.maxkb4j.user.service.IUserResourcePermissionApi;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,16 +44,16 @@ import java.util.Map;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class ToolServiceImpl extends ServiceImpl<ToolMapper, ToolEntity> implements IToolInternalService {
+public class ToolServiceImpl extends ServiceImpl<ToolMapper, ToolEntity> implements ITooService {
 
-    private final IUserResourcePermissionService userResourcePermissionService;
+    private final IUserResourcePermissionApi userResourcePermissionApi;
     private final ToolValidationHandler validationHandler;
     private final ToolImportExportHandler importExportHandler;
     private final ToolConnectionHandler connectionHandler;
     private final ToolPermissionHandler permissionHandler;
     private final ToolSkillHandler skillHandler;
     private final ToolAssembleHandler assembleHandler;
-    private final IResourceMappingService resourceMappingService;
+    private final IResourceMappingApi resourceMappingApi;
     private final DataPermissionSupport dataPermissionSupport;
 
     public IPage<ToolCardVO> pageList(int current, int size, ToolQuery query) {
@@ -66,7 +66,7 @@ public class ToolServiceImpl extends ServiceImpl<ToolMapper, ToolEntity> impleme
     public boolean saveTool(ToolEntity entity) {
         this.save(entity);
         skillHandler.onCreate(entity);
-        return userResourcePermissionService.ownerSave(AuthTargetType.TOOL, entity.getId(), entity.getUserId());
+        return userResourcePermissionApi.ownerSave(AuthTargetType.TOOL, entity.getId(), entity.getUserId());
     }
 
     public boolean mcpServerConfigValid(ToolEntity entity) {
@@ -103,8 +103,8 @@ public class ToolServiceImpl extends ServiceImpl<ToolMapper, ToolEntity> impleme
             throw new ApiException("tool.not.found");
         }
         skillHandler.onDelete(entity);
-        resourceMappingService.deleteBySourceId(ResourceType.TOOL, id);
-        userResourcePermissionService.remove(AuthTargetType.TOOL, id);
+        resourceMappingApi.deleteBySourceId(ResourceType.TOOL, id);
+        userResourcePermissionApi.remove(AuthTargetType.TOOL, id);
         return this.removeById(id);
     }
 
@@ -197,8 +197,8 @@ public class ToolServiceImpl extends ServiceImpl<ToolMapper, ToolEntity> impleme
         });
         this.saveOrUpdateBatch(toolEntities);
         List<String> toolIds = toolEntities.stream().map(ToolEntity::getId).toList();
-        userResourcePermissionService.remove(AuthTargetType.TOOL, toolIds);
-        userResourcePermissionService.ownerSave(AuthTargetType.TOOL, toolIds, userId);
+        userResourcePermissionApi.remove(AuthTargetType.TOOL, toolIds);
+        userResourcePermissionApi.ownerSave(AuthTargetType.TOOL, toolIds, userId);
     }
 
     @Override

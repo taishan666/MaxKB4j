@@ -11,7 +11,7 @@ import com.maxkb4j.system.entity.ChatUserEntity;
 import com.maxkb4j.system.entity.ChatUserGroupEntity;
 import com.maxkb4j.system.service.IChatUserGroupRelationService;
 import com.maxkb4j.system.service.IChatUserGroupService;
-import com.maxkb4j.system.service.IChatUserInternalService;
+import com.maxkb4j.system.service.IChatUserService;
 import com.maxkb4j.system.vo.ChatUserSimpleVO;
 import com.maxkb4j.user.dto.UserQuery;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +30,7 @@ public class ChatUserGroupController {
 
     private final IChatUserGroupService chatUserGroupService;
     private final IChatUserGroupRelationService chatUserGroupRelationService;
-    private final IChatUserInternalService chatUserService;
+    private final IChatUserService chatUserService;
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
     @GetMapping("/system/group")

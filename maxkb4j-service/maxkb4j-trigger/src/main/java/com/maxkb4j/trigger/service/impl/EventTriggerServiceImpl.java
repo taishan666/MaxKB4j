@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.maxkb4j.application.service.IApplicationService;
+import com.maxkb4j.application.service.IApplicationApi;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.ResourceType;
@@ -15,7 +15,7 @@ import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.tool.dto.ToolDTO;
-import com.maxkb4j.tool.service.IToolService;
+import com.maxkb4j.tool.service.IToolApi;
 import com.maxkb4j.trigger.dto.EventQuery;
 import com.maxkb4j.trigger.dto.EventTriggerDTO;
 import com.maxkb4j.trigger.entity.EventTriggerEntity;
@@ -25,7 +25,7 @@ import com.maxkb4j.trigger.enums.TriggerType;
 import com.maxkb4j.trigger.mapper.EventTriggerMapper;
 import com.maxkb4j.trigger.service.*;
 import com.maxkb4j.trigger.vo.*;
-import com.maxkb4j.user.service.IUserService;
+import com.maxkb4j.user.service.IUserApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -42,9 +42,9 @@ import java.util.stream.Collectors;
 public class EventTriggerServiceImpl extends ServiceImpl<EventTriggerMapper, EventTriggerEntity> implements IEventTriggerService {
 
     private final IEventTriggerTaskService eventTriggerTaskService;
-    private final IUserService userService;
-    private final IApplicationService applicationService;
-    private final IToolService toolService;
+    private final IUserApi userApi;
+    private final IApplicationApi applicationApi;
+    private final IToolApi toolApi;
     private final NextRunTimeCalculator nextRunTimeCalculator;
     private final EventTriggerTaskProcessor taskProcessor;
     private final ObjectProvider<TriggerScheduler> triggerSchedulerProvider;
@@ -54,7 +54,7 @@ public class EventTriggerServiceImpl extends ServiceImpl<EventTriggerMapper, Eve
     public IPage<EventTriggerVO> pageList(int current, int size, EventQuery query) {
         Page<EventTriggerVO> page = new Page<>(current, size);
         IPage<EventTriggerVO> pageList = this.baseMapper.selectEventTriggerPage(page, query);
-        Map<String, String> nicknameMap = userService.getNicknameMap();
+        Map<String, String> nicknameMap = userApi.getNicknameMap();
         List<EventTriggerVO> records = pageList.getRecords();
         if (records == null || records.isEmpty()) {
             return pageList;
@@ -296,10 +296,10 @@ public class EventTriggerServiceImpl extends ServiceImpl<EventTriggerMapper, Eve
         }
         SourceEventTriggerVO vo = BeanUtil.copy(entity, SourceEventTriggerVO.class);
         if (ResourceType.APPLICATION.equals(sourceType)) {
-            ApplicationVO app = applicationService.getDtoById(sourceId);
+            ApplicationVO app = applicationApi.getDtoById(sourceId);
             vo.setApplicationTask(BeanUtil.copy(app, ApplicationTaskVO.class));
         } else {
-            ToolDTO tool = toolService.getDtoById(sourceId);
+            ToolDTO tool = toolApi.getDtoById(sourceId);
             vo.setToolTask(BeanUtil.copy(tool, ToolTaskVO.class));
         }
         vo.setTriggerTask(sourceTask.get());

@@ -4,7 +4,7 @@ import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.context.SaTokenContext;
 import cn.dev33.satoken.spring.SaTokenContextForSpringInJakartaServlet;
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
-import com.maxkb4j.application.service.IApplicationAccessTokenService;
+import com.maxkb4j.application.service.IApplicationAccessTokenApi;
 import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.StpKit;
 import org.junit.jupiter.api.AfterEach;
@@ -28,7 +28,7 @@ class ChatAnonymousTokenHandlerTest {
     private static final String CLIENT_IP = "203.0.113.10";
     private static final String ACCESS_TOKEN = "access-token";
 
-    private IApplicationAccessTokenService accessTokenService;
+    private IApplicationAccessTokenApi applicationAccessTokenApi;
     private ClientIpResolver clientIpResolver;
     private ChatAnonymousTokenHandler handler;
     private String originalJwtSecretKey;
@@ -40,10 +40,10 @@ class ChatAnonymousTokenHandlerTest {
         originalSaTokenContext = SaManager.getSaTokenContext();
         SaManager.getConfig().setJwtSecretKey("test-jwt-secret-key");
         SaManager.setSaTokenContext(new SaTokenContextForSpringInJakartaServlet());
-        accessTokenService = mock(IApplicationAccessTokenService.class);
+        applicationAccessTokenApi = mock(IApplicationAccessTokenApi.class);
         clientIpResolver = mock(ClientIpResolver.class);
         when(clientIpResolver.getIp()).thenReturn(CLIENT_IP);
-        handler = new ChatAnonymousTokenHandler(accessTokenService, clientIpResolver);
+        handler = new ChatAnonymousTokenHandler(applicationAccessTokenApi, clientIpResolver);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr(CLIENT_IP);
         RequestContextHolder.setRequestAttributes(
@@ -62,7 +62,7 @@ class ChatAnonymousTokenHandlerTest {
 
     @Test
     void handleRejectsIpOutsideWhitelist() {
-        when(accessTokenService.getByAccessToken(ACCESS_TOKEN))
+        when(applicationAccessTokenApi.getByAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessToken(List.of("198.51.100.1")));
 
         assertFalse(handler.handle(new MockHttpServletResponse()));
@@ -70,7 +70,7 @@ class ChatAnonymousTokenHandlerTest {
 
     @Test
     void handleAllowsIpInsideWhitelist() {
-        when(accessTokenService.getByAccessToken(ACCESS_TOKEN))
+        when(applicationAccessTokenApi.getByAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessToken(List.of(CLIENT_IP)));
 
         assertTrue(handler.handle(new MockHttpServletResponse()));

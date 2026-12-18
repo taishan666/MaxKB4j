@@ -1,10 +1,10 @@
 package com.maxkb4j.trigger.service;
 
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
-import com.maxkb4j.application.service.IApplicationService;
+import com.maxkb4j.application.service.IApplicationApi;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.util.BeanUtil;
-import com.maxkb4j.tool.service.IToolService;
+import com.maxkb4j.tool.service.IToolApi;
 import com.maxkb4j.trigger.vo.ApplicationTaskVO;
 import com.maxkb4j.trigger.vo.EventTriggerTaskVO;
 import com.maxkb4j.trigger.vo.ToolTaskVO;
@@ -25,8 +25,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class EventTriggerTaskProcessor {
 
-    private final IApplicationService applicationService;
-    private final IToolService toolService;
+    private final IApplicationApi applicationApi;
+    private final IToolApi toolApi;
 
     public PageResult processForPage(List<EventTriggerTaskVO> tasks) {
         if (CollectionUtils.isEmpty(tasks)) {
@@ -46,8 +46,8 @@ public class EventTriggerTaskProcessor {
         List<String> appIds = extractIds(tasks, ResourceType.APPLICATION);
         List<String> toolIds = extractIds(tasks, ResourceType.TOOL);
 
-        List<ApplicationTaskVO> appsList = appIds.isEmpty() ? List.of() : BeanUtil.copyList(applicationService.listDtoByIds(appIds), ApplicationTaskVO.class);
-        List<ToolTaskVO> toolsList = toolIds.isEmpty() ? List.of() : BeanUtil.copyList(toolService.listDtoByIds(toolIds), ToolTaskVO.class);
+        List<ApplicationTaskVO> appsList = appIds.isEmpty() ? List.of() : BeanUtil.copyList(applicationApi.listDtoByIds(appIds), ApplicationTaskVO.class);
+        List<ToolTaskVO> toolsList = toolIds.isEmpty() ? List.of() : BeanUtil.copyList(toolApi.listDtoByIds(toolIds), ToolTaskVO.class);
 
         Map<String, ApplicationTaskVO> appMap = appsList.stream()
                 .collect(Collectors.toMap(ApplicationTaskVO::getId, Function.identity()));
@@ -87,8 +87,8 @@ public class EventTriggerTaskProcessor {
         if (ids.isEmpty()) return Map.of();
 
         List<Map<String, Object>> results = Objects.equals(type, ResourceType.APPLICATION)
-                ? applicationService.listMapsByIds(ids)
-                : toolService.listMapsByIds(ids);
+                ? applicationApi.listMapsByIds(ids)
+                : toolApi.listMapsByIds(ids);
 
         if (results == null || results.isEmpty()) return Map.of();
 

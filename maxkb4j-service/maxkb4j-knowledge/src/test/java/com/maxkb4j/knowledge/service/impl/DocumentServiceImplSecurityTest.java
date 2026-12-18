@@ -15,7 +15,7 @@ import com.maxkb4j.knowledge.mapper.DocumentTagMapper;
 import com.maxkb4j.knowledge.mapper.ParagraphMapper;
 import com.maxkb4j.knowledge.mapper.ProblemParagraphMapper;
 import com.maxkb4j.knowledge.service.IDocumentTagService;
-import com.maxkb4j.knowledge.service.IParagraphInternalService;
+import com.maxkb4j.knowledge.service.IParagraphService;
 import com.maxkb4j.knowledge.service.IProblemParagraphService;
 import com.maxkb4j.knowledge.store.IDataStore;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -48,7 +48,7 @@ class DocumentServiceImplSecurityTest {
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private IDocumentTagService documentTagService;
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
-    private IParagraphInternalService paragraphInternalService;
+    private IParagraphService paragraphInternalService;
     @Mock
     private ApplicationEventPublisher eventPublisher;
     @Mock

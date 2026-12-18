@@ -1,6 +1,6 @@
 package com.maxkb4j.tool.provider;
 
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.tool.annotation.ToolHandlerType;
 import com.maxkb4j.tool.consts.ToolConstants;
 import com.maxkb4j.tool.entity.ToolEntity;
@@ -18,15 +18,15 @@ import java.util.Map;
 @ToolHandlerType(ToolConstants.ToolType.CUSTOM)
 public class CustomToolHandler extends ExecutorToolHandler {
 
-    private final IOssService ossService;
+    private final IOssFileApi ossFileApi;
 
-    public CustomToolHandler(ToolSpecificationBuilder toolSpecificationBuilder, IOssService ossService) {
+    public CustomToolHandler(ToolSpecificationBuilder toolSpecificationBuilder, IOssFileApi ossFileApi) {
         super(toolSpecificationBuilder);
-        this.ossService = ossService;
+        this.ossFileApi = ossFileApi;
     }
 
     @Override
     protected ToolExecutor createExecutor(ToolEntity tool) {
-        return new GroovyScriptExecutor(tool.getCode(), tool.getInitParams(), Map.of("ossService", ossService));
+        return new GroovyScriptExecutor(tool.getCode(), tool.getInitParams(), Map.of("ossFileApi", ossFileApi));
     }
 }

@@ -1,7 +1,7 @@
 package com.maxkb4j.knowledge.parser.impl;
 
 import com.maxkb4j.knowledge.parser.DocumentParser;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.oss.service.IOssFileApi;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.text.StringEscapeUtils;
 import org.apache.tika.exception.TikaException;
@@ -37,7 +37,7 @@ import static org.jsoup.parser.Parser.xmlParser;
 @Component
 public class DocParser implements DocumentParser {
 
-    private final IOssService ossService;
+    private final IOssFileApi ossFileApi;
 
     @Override
     public List<String> getExtensions() {
@@ -173,7 +173,7 @@ public class DocParser implements DocumentParser {
                             String resourceName = src.split(":")[1];
                             byte[] imageData = embeddedImages.get(resourceName);
                             if (imageData != null && imageData.length > 0) {
-                                String imageUrl = ossService.uploadAndGetFileUrl(resourceName, imageData);
+                                String imageUrl = ossFileApi.uploadAndGetFileUrl(resourceName, imageData);
                                 md.append("![](").append(imageUrl).append(")");
                             } else {
                                 md.append("![Embedded image not found](").append(src).append(")");

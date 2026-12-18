@@ -4,7 +4,7 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
 import com.maxkb4j.core.support.RagContentInjector;
-import com.maxkb4j.knowledge.service.IRetrieveService;
+import com.maxkb4j.knowledge.service.IRetrieveApi;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.enums.ValueType;
@@ -24,11 +24,11 @@ public class SearchKnowledgeNode extends WorkflowNode {
 
     private static final RagContentInjector CONTENT_INJECTOR = new RagContentInjector();
 
-    private final IRetrieveService retrieveService;
+    private final IRetrieveApi retrieveApi;
 
-    public SearchKnowledgeNode(LfNode definition, NodeScope scope, IRetrieveService retrieveService) {
+    public SearchKnowledgeNode(LfNode definition, NodeScope scope, IRetrieveApi retrieveApi) {
         super(definition, scope);
-        this.retrieveService = retrieveService;
+        this.retrieveApi = retrieveApi;
     }
 
     @Override
@@ -40,7 +40,7 @@ public class SearchKnowledgeNode extends WorkflowNode {
         Object rawQuestion = scope().resolve(params.getQuestionReferenceAddress());
         String question = rawQuestion == null ? null : rawQuestion.toString();
 
-        List<ParagraphRagVO> paragraphList = retrieveService.paragraphSearch(
+        List<ParagraphRagVO> paragraphList = retrieveApi.paragraphSearch(
                 question, knowledgeIds, List.of(), knowledgeSetting);
         List<ParagraphRagVO> hitList = paragraphList.stream()
                 .filter(ParagraphRagVO::returnIfSatisfied)

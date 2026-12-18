@@ -4,7 +4,7 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
-import com.maxkb4j.knowledge.service.IDocumentSplitService;
+import com.maxkb4j.knowledge.service.IDocumentSplitApi;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.ValueCoercion;
 import com.maxkb4j.workflow.logic.LfNode;
@@ -24,11 +24,11 @@ public class DocumentSplitNode extends WorkflowNode {
     /** 问答对分段策略。 */
     private static final String STRATEGY_QA = "qa";
 
-    private final IDocumentSplitService documentSplitService;
+    private final IDocumentSplitApi documentSplitApi;
 
-    public DocumentSplitNode(LfNode definition, NodeScope scope, IDocumentSplitService documentSplitService) {
+    public DocumentSplitNode(LfNode definition, NodeScope scope, IDocumentSplitApi documentSplitApi) {
         super(definition, scope);
-        this.documentSplitService = documentSplitService;
+        this.documentSplitApi = documentSplitApi;
     }
 
     @Override
@@ -42,7 +42,7 @@ public class DocumentSplitNode extends WorkflowNode {
             if (STRATEGY_QA.equals(params.getSplitStrategy())) {
                 document.setParagraphs(qaSplit(document.getContent()));
             } else {
-                document.setParagraphs(documentSplitService.split(
+                document.setParagraphs(documentSplitApi.split(
                         document.getContent(), params.getPatterns(),
                         params.getChunkSize(), Boolean.TRUE.equals(params.getWithFilter())));
             }

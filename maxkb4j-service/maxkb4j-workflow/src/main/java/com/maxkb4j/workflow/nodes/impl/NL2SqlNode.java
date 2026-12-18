@@ -7,7 +7,7 @@ import com.maxkb4j.core.assistant.NL2SqlAssistant;
 import com.maxkb4j.core.langchain4j.AiChatMemory;
 import com.maxkb4j.core.langchain4j.AiServiceFactory;
 import com.maxkb4j.core.util.DatabaseUtil;
-import com.maxkb4j.model.service.IModelProviderService;
+import com.maxkb4j.model.service.IModelProviderApi;
 import com.maxkb4j.workflow.context.HistoryResolver;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.WorkflowContext;
@@ -35,11 +35,11 @@ public class NL2SqlNode extends WorkflowNode {
     /** 全局作用域中会话 id 的键。 */
     private static final String CHAT_ID = ChatField.CHAT_ID;
 
-    private final IModelProviderService modelFactory;
+    private final IModelProviderApi modelProviderApi;
 
-    public NL2SqlNode(LfNode definition, NodeScope scope, IModelProviderService modelFactory) {
+    public NL2SqlNode(LfNode definition, NodeScope scope, IModelProviderApi modelProviderApi) {
         super(definition, scope);
-        this.modelFactory = modelFactory;
+        this.modelProviderApi = modelProviderApi;
     }
 
     @Override
@@ -50,7 +50,7 @@ public class NL2SqlNode extends WorkflowNode {
         String question = rawQuestion == null ? null : rawQuestion.toString();
 
         ModelConfig modelConfig = ModelConfigResolver.resolve(scope(), params);
-        ChatModel chatModel = modelFactory.buildChatModel(
+        ChatModel chatModel = modelProviderApi.buildChatModel(
                 modelConfig.getModelId(), modelConfig.getModelParamsSetting());
 
         DataSource dataSource = DatabaseUtil.getDataSource(

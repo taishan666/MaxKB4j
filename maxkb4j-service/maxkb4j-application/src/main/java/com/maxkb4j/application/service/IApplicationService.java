@@ -1,0 +1,50 @@
+package com.maxkb4j.application.service;
+
+import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.maxkb4j.application.dto.ApplicationBatchEditDTO;
+import com.maxkb4j.application.dto.ApplicationDTO;
+import com.maxkb4j.application.dto.ApplicationQuery;
+import com.maxkb4j.application.dto.ApplicationSimple;
+import com.maxkb4j.application.entity.ApplicationEntity;
+import com.maxkb4j.application.vo.ApplicationListVO;
+import com.maxkb4j.application.vo.ApplicationVO;
+import com.maxkb4j.tool.dto.ToolDTO;
+import jakarta.validation.Valid;
+
+import java.util.List;
+
+/**
+ * 应用服务「对内」接口：供 Controller 使用的完整服务契约。
+ * 与 {@link IApplicationApi}（对外跨模块契约，位于 maxkb4j-application-api）区分。
+ */
+public interface IApplicationService extends IApplicationApi, IService<ApplicationEntity> {
+
+    IPage<ApplicationListVO> selectAppPage(int page, int size, ApplicationQuery query);
+
+    boolean deleteByAppId(String appId);
+
+    ApplicationVO createApp(ApplicationDTO application);
+
+    /**
+     * 导入/更新 .mk 文件解析出的应用与工具。
+     */
+    boolean upsertMk(ApplicationEntity app, List<ToolDTO> toolList);
+
+    ApplicationVO getDetail(String id);
+
+    ApplicationVO getAppDetail(String appId, boolean debug);
+
+    void updateAppById(ApplicationDTO appDTO);
+
+    ApplicationEntity publish(String id, JSONObject params);
+
+    List<ApplicationListVO> listApps(String folderId);
+
+    boolean deleteBatch(List<String> idList);
+
+    boolean batchCleanTime(@Valid ApplicationBatchEditDTO dto);
+
+    List<ApplicationSimple> listAppSimpleByIds(List<String> applicationIds);
+}

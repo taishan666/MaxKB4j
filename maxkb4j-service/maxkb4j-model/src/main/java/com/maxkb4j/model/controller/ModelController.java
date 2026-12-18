@@ -13,7 +13,7 @@ import com.maxkb4j.model.dto.ModelCreateDTO;
 import com.maxkb4j.model.dto.ModelUpdateDTO;
 import com.maxkb4j.model.dto.ModelQuery;
 import com.maxkb4j.model.entity.ModelEntity;
-import com.maxkb4j.model.service.IModelInternalService;
+import com.maxkb4j.model.service.IModelService;
 import com.maxkb4j.model.vo.ModelListVO;
 import com.maxkb4j.model.vo.ModelVO;
 import com.maxkb4j.system.constant.AuthTargetType;
@@ -35,7 +35,7 @@ import static com.maxkb4j.model.consts.ModelConstants.*;
 @RequiredArgsConstructor
 public class ModelController {
 
-    private final IModelInternalService modelService;
+    private final IModelService modelService;
     private final DataPermissionSupport dataPermissionSupport;
 
     @RateLimit(limit = 5, window = 10, keyType = RateLimitKeyType.USER)

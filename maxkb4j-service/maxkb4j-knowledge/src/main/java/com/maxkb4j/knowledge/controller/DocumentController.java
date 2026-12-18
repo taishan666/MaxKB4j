@@ -4,17 +4,15 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
-import com.maxkb4j.common.constant.RoleConst;
 import com.maxkb4j.common.domain.dto.KeyAndValue;
 import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.common.util.BeanUtil;
-import com.maxkb4j.common.util.StpKit;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.*;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.service.DocumentWriteService;
-import com.maxkb4j.knowledge.service.IDocumentInternalService;
-import com.maxkb4j.knowledge.service.IDocumentSplitService;
+import com.maxkb4j.knowledge.service.IDocumentService;
+import com.maxkb4j.knowledge.service.IDocumentSplitApi;
 import com.maxkb4j.knowledge.service.impl.DocumentImportService;
 import com.maxkb4j.knowledge.service.impl.DocumentMigrationService;
 import com.maxkb4j.knowledge.vo.DocumentVO;
@@ -36,10 +34,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DocumentController {
 
-    private final IDocumentInternalService documentService;
+    private final IDocumentService documentService;
     private final DocumentImportService documentImportService;
     private final DocumentMigrationService documentMigrationService;
-    private final IDocumentSplitService documentSplitService;
+    private final IDocumentSplitApi documentSplitApi;
     private final DocumentWriteService documentWriteService;
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
@@ -82,7 +80,7 @@ public class DocumentController {
 
     @GetMapping("/knowledge/{id}/document/split_pattern")
     public R<List<KeyAndValue>> splitPattern(@PathVariable("id") String id) {
-        return R.data(documentSplitService.splitPattern());
+        return R.data(documentSplitApi.splitPattern());
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_READ)

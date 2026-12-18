@@ -2,7 +2,7 @@ package com.maxkb4j.application.controller;
 
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
 import com.maxkb4j.application.entity.ApplicationAccessTokenEntity;
-import com.maxkb4j.application.service.IApplicationAccessTokenInternalService;
+import com.maxkb4j.application.service.IApplicationAccessTokenService;
 import com.maxkb4j.application.vo.ApplicationAccessTokenVO;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class ApplicationAccessController {
 
-    private final IApplicationAccessTokenInternalService accessTokenService;
+    private final IApplicationAccessTokenService accessTokenService;
 
     @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_ACCESS)
     @GetMapping("/application/{id}/access_token")

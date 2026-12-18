@@ -3,7 +3,7 @@ package com.maxkb4j.start;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.application.dto.ChatResponse;
-import com.maxkb4j.application.service.IApplicationChatService;
+import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.dto.InputMessage;
@@ -35,7 +35,7 @@ class WorkflowEngineEndToEndTest {
     private static final String APP_ID = "8ffd3611a605bdb61504844e00865588";
 
     @Autowired
-    private IApplicationChatService chatService;
+    private IApplicationChatApi chatService;
 
     @Test
     void 已发布应用经新引擎完成一次对话() {

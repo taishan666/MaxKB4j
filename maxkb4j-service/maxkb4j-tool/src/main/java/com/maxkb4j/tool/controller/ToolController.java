@@ -18,7 +18,7 @@ import com.maxkb4j.tool.consts.ToolConstants;
 import com.maxkb4j.tool.dto.*;
 import com.maxkb4j.tool.entity.ToolEntity;
 import com.maxkb4j.tool.service.IToolExecuteService;
-import com.maxkb4j.tool.service.IToolInternalService;
+import com.maxkb4j.tool.service.ITooService;
 import com.maxkb4j.tool.service.ToolCodeGenerateService;
 import com.maxkb4j.tool.vo.*;
 import jakarta.servlet.http.HttpServletResponse;
@@ -48,7 +48,7 @@ import java.util.*;
 @Slf4j
 public class ToolController {
 
-    private final IToolInternalService toolService;
+    private final ITooService toolService;
     private final IToolExecuteService toolExecuteService;
     private final ToolCodeGenerateService toolCodeGenerateService;
     private final UserContext userContext;

@@ -3,8 +3,8 @@ package com.maxkb4j.knowledge.tool;
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
 import com.maxkb4j.knowledge.dto.KnowledgeSimple;
 import com.maxkb4j.knowledge.executor.KnowledgeExecutor;
-import com.maxkb4j.knowledge.service.IKnowledgeService;
-import com.maxkb4j.knowledge.service.IRetrieveService;
+import com.maxkb4j.knowledge.service.IKnowledgeApi;
+import com.maxkb4j.knowledge.service.IRetrieveApi;
 import com.maxkb4j.tool.service.IAgentToolService;
 import com.maxkb4j.tool.service.IKnowledgeToolService;
 import com.maxkb4j.tool.util.ToolNaming;
@@ -32,8 +32,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class KnowledgeToolServiceImpl implements IKnowledgeToolService {
-    private final IRetrieveService retrieveService;
-    private final IKnowledgeService knowledgeService;
+    private final IRetrieveApi retrieveApi;
+    private final IKnowledgeApi knowledgeApi;
 
 
     @Override
@@ -41,7 +41,7 @@ public class KnowledgeToolServiceImpl implements IKnowledgeToolService {
         if (KnowledgeIds == null || KnowledgeIds.isEmpty()) {
             return Collections.emptyList();
         }
-        List<KnowledgeSimple> knowledgeList = knowledgeService.listSimpleKnowledgeByIds(KnowledgeIds);
+        List<KnowledgeSimple> knowledgeList = knowledgeApi.listSimpleKnowledgeByIds(KnowledgeIds);
         if (knowledgeList.isEmpty()) {
             return Collections.emptyList();
         }
@@ -66,7 +66,7 @@ public class KnowledgeToolServiceImpl implements IKnowledgeToolService {
      */
     private AiServiceTool toAiServiceTool(KnowledgeSimple knowledge, KnowledgeSetting knowledgeSetting) {
         ToolSpecification spec = buildKnowledgeSpecification(knowledge);
-        KnowledgeExecutor executor = new KnowledgeExecutor(knowledge.getId(), knowledgeSetting, retrieveService);
+        KnowledgeExecutor executor = new KnowledgeExecutor(knowledge.getId(), knowledgeSetting, retrieveApi);
         return AiServiceTool.builder()
                 .toolSpecification(spec)
                 .toolExecutor(executor)

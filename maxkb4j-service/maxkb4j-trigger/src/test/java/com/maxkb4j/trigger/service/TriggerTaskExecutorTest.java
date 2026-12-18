@@ -3,7 +3,7 @@ package com.maxkb4j.trigger.service;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.maxkb4j.application.dto.ChatResponse;
-import com.maxkb4j.application.service.IApplicationChatService;
+import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.vo.Answer;
@@ -12,7 +12,7 @@ import com.maxkb4j.common.domain.vo.ResultCallback;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.tool.service.IToolExecuteService;
-import com.maxkb4j.tool.service.IToolService;
+import com.maxkb4j.tool.service.IToolApi;
 import com.maxkb4j.trigger.entity.EventTriggerTaskEntity;
 import com.maxkb4j.trigger.entity.EventTriggerTaskRecordEntity;
 import com.maxkb4j.trigger.enums.TaskState;
@@ -39,19 +39,19 @@ class TriggerTaskExecutorTest {
 
     private IEventTriggerTaskService taskService;
     private IEventTriggerTaskRecordService recordService;
-    private IApplicationChatService applicationChatService;
+    private IApplicationChatApi applicationChatService;
     private TriggerTaskExecutor executor;
 
     @BeforeEach
     void setUp() {
         taskService = mock(IEventTriggerTaskService.class);
         recordService = mock(IEventTriggerTaskRecordService.class);
-        applicationChatService = mock(IApplicationChatService.class);
+        applicationChatService = mock(IApplicationChatApi.class);
         executor = new TriggerTaskExecutor(
                 taskService,
                 recordService,
                 applicationChatService,
-                mock(IToolService.class),
+                mock(IToolApi.class),
                 mock(IToolExecuteService.class));
     }
 

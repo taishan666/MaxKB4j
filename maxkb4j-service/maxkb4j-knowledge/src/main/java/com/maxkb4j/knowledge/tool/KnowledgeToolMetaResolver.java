@@ -1,7 +1,7 @@
 package com.maxkb4j.knowledge.tool;
 
 import com.maxkb4j.knowledge.dto.KnowledgeSimple;
-import com.maxkb4j.knowledge.service.IKnowledgeService;
+import com.maxkb4j.knowledge.service.IKnowledgeApi;
 import com.maxkb4j.tool.service.IKnowledgeToolMetaResolver;
 import com.maxkb4j.tool.vo.ToolRenderMeta;
 import lombok.RequiredArgsConstructor;
@@ -19,11 +19,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class KnowledgeToolMetaResolver implements IKnowledgeToolMetaResolver {
 
-    private final IKnowledgeService knowledgeService;
+    private final IKnowledgeApi knowledgeApi;
 
     @Override
     public ToolRenderMeta resolve(String knowledgeId) {
-        KnowledgeSimple knowledge = knowledgeService.getSimpleKnowledgeById(knowledgeId);
+        KnowledgeSimple knowledge = knowledgeApi.getSimpleKnowledgeById(knowledgeId);
         return knowledge == null ? null : new ToolRenderMeta(String.valueOf(knowledge.getType()), knowledge.getName());
     }
 }

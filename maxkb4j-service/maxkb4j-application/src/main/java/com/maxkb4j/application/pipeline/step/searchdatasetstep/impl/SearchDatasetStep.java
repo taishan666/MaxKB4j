@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.maxkb4j.application.pipeline.PipelineManage;
 import com.maxkb4j.application.pipeline.step.searchdatasetstep.AbsSearchDatasetStep;
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
-import com.maxkb4j.knowledge.service.IRetrieveService;
+import com.maxkb4j.knowledge.service.IRetrieveApi;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +30,7 @@ public class SearchDatasetStep extends AbsSearchDatasetStep {
      */
     private static final int RERANK_RECALL_MULTIPLIER = 3;
 
-    private final IRetrieveService retrieveService;
+    private final IRetrieveApi retrieveApi;
     private final TaskExecutor taskExecutor;
 
     @Override
@@ -52,11 +52,11 @@ public class SearchDatasetStep extends AbsSearchDatasetStep {
         int recallN = resolveRecallNumber(datasetSetting);
         List<CompletableFuture<List<ParagraphRagVO>>> futureList = new ArrayList<>();
         futureList.add(CompletableFuture.supplyAsync(
-                () -> retrieveService.paragraphSearch(problemText, knowledgeIds, excludeParagraphIds, datasetSetting, recallN), taskExecutor));
+                () -> retrieveApi.paragraphSearch(problemText, knowledgeIds, excludeParagraphIds, datasetSetting, recallN), taskExecutor));
         // 问题优化（改写）结果与原文并行召回
         if (StringUtils.isNotBlank(paddingProblemText) && !problemText.equals(paddingProblemText)) {
             futureList.add(CompletableFuture.supplyAsync(
-                    () -> retrieveService.paragraphSearch(paddingProblemText, knowledgeIds, excludeParagraphIds, datasetSetting, recallN), taskExecutor));
+                    () -> retrieveApi.paragraphSearch(paddingProblemText, knowledgeIds, excludeParagraphIds, datasetSetting, recallN), taskExecutor));
         }
         // 多路查询结果融合：同一 paragraphId 保留最高 similarity，避免重复段落挤占名额
         Comparator<ParagraphRagVO> bySimilarity = Comparator.comparing(ParagraphRagVO::getSimilarity,

@@ -6,8 +6,8 @@ import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.domain.dto.OssFile;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.model.base.TTSModel;
-import com.maxkb4j.model.service.IModelProviderService;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.model.service.IModelProviderApi;
+import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.model.ModelAwareParams;
@@ -31,21 +31,21 @@ public class TextToSpeechNode extends WorkflowNode {
     /** 生成音频的文件扩展名。 */
     private static final String AUDIO_SUFFIX = AudioField.MP3_SUFFIX;
 
-    private final IOssService ossService;
-    private final IModelProviderService modelFactory;
+    private final IOssFileApi ossFileApi;
+    private final IModelProviderApi modelProviderApi;
 
     public TextToSpeechNode(LfNode definition, NodeScope scope,
-                            IOssService ossService, IModelProviderService modelFactory) {
+                            IOssFileApi ossFileApi, IModelProviderApi modelProviderApi) {
         super(definition, scope);
-        this.ossService = ossService;
-        this.modelFactory = modelFactory;
+        this.ossFileApi = ossFileApi;
+        this.modelProviderApi = modelProviderApi;
     }
 
     @Override
     protected void execute() {
         Params params = scope().params(Params.class);
         ModelConfig modelConfig = ModelConfigResolver.resolve(scope(), params);
-        TTSModel ttsModel = modelFactory.buildTTSModel(
+        TTSModel ttsModel = modelProviderApi.buildTTSModel(
                 modelConfig.getModelId(), modelConfig.getModelParamsSetting());
 
         Object content = scope().resolve(params.getContentList());
@@ -55,7 +55,7 @@ public class TextToSpeechNode extends WorkflowNode {
         }
 
         byte[] audioData = ttsModel.textToSpeech(content.toString());
-        OssFile ossFile = ossService.uploadFile(
+        OssFile ossFile = ossFileApi.uploadFile(
                 AUDIO_PREFIX + UUID.randomUUID() + AUDIO_SUFFIX, audioData);
 
         detail().put(NodeField.CONTENT, content);

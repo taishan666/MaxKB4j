@@ -5,8 +5,8 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.util.MessageConverter;
 import com.maxkb4j.core.assistant.Assistant;
-import com.maxkb4j.model.service.IModelProviderService;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.model.service.IModelProviderApi;
+import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.tool.service.IToolFormatterService;
 import com.maxkb4j.workflow.context.HistoryResolver;
 import com.maxkb4j.workflow.context.NodeScope;
@@ -27,10 +27,10 @@ import java.util.List;
 public class ImageUnderstandNode extends StreamingModelNode {
 
     public ImageUnderstandNode(LfNode definition, NodeScope scope,
-                               IModelProviderService modelFactory,
+                               IModelProviderApi modelProviderApi,
                                IToolFormatterService toolFormatterService,
-                               IOssService ossService) {
-        super(definition, scope, modelFactory, toolFormatterService, ossService);
+                               IOssFileApi ossFileApi) {
+        super(definition, scope, modelProviderApi, toolFormatterService, ossFileApi);
     }
 
     @Override

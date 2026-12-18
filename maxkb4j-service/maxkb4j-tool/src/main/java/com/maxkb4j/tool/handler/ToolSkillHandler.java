@@ -3,7 +3,7 @@ package com.maxkb4j.tool.handler;
 import com.maxkb4j.common.domain.dto.OssFile;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.util.BeanUtil;
-import com.maxkb4j.oss.service.IOssService;
+import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.tool.consts.ToolConstants;
 import com.maxkb4j.tool.entity.ToolEntity;
 import com.maxkb4j.tool.util.SkillsToolUtil;
@@ -27,7 +27,7 @@ import java.util.Objects;
 /**
  * 工具 Skill 文件生命周期处理器：负责 SKILL 类型工具的解压、替换、删除及关联文件查询。
  *
- * <p>统一封装 {@link SkillsToolUtil} 与 {@link IOssService} 的协作，非 SKILL 类型为 no-op。
+ * <p>统一封装 {@link SkillsToolUtil} 与 {@link IOssFileApi} 的协作，非 SKILL 类型为 no-op。
  *
  * @author tarzan
  */
@@ -35,7 +35,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class ToolSkillHandler {
 
-    private final IOssService ossService;
+    private final IOssFileApi ossFileApi;
 
     /**
      * 工具创建时：若为 SKILL，将 oss 压缩包解压到工具目录。
@@ -83,7 +83,7 @@ public class ToolSkillHandler {
         if (StringUtils.isEmpty(toolId) || StringUtils.isEmpty(fileId)) {
             return;
         }
-        try (InputStream is = ossService.getStream(fileId)) {
+        try (InputStream is = ossFileApi.getStream(fileId)) {
             SkillsToolUtil.unzipSkill(is, toolId);
         } catch (IOException e) {
             throw new ApiException("tool.skill.file.extract.failed");
@@ -107,7 +107,7 @@ public class ToolSkillHandler {
         if (isNotSkill(entity) || StringUtils.isEmpty(entity.getCode())) {
             return List.of();
         }
-        OssFile file = ossService.getFile(entity.getCode());
+        OssFile file = ossFileApi.getFile(entity.getCode());
         if (file == null) {
             return List.of();
         }
@@ -132,7 +132,7 @@ public class ToolSkillHandler {
     public SkillFileVO uploadSkillFile(MultipartFile file) throws IOException {
         byte[] zipBytes = file.getBytes();
         Map<String, String> meta = SkillsToolUtil.parseSkillMeta(zipBytes);
-        String fileId = ossService.storeFile(zipBytes, file.getOriginalFilename(), file.getContentType());
+        String fileId = ossFileApi.storeFile(zipBytes, file.getOriginalFilename(), file.getContentType());
         SkillFileVO vo = new SkillFileVO();
         vo.setFileId(fileId);
         vo.setName(meta.get("name"));
