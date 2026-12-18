@@ -14,6 +14,7 @@ public class ChatRecordDTO {
     private String answerText;
     private JSONArray details;
     private JSONArray answerTextList;
+    private InputMessage question;
     private JSONArray messages;
     private Integer index;
     private Float runTime;

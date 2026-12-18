@@ -1,18 +1,19 @@
 package com.maxkb4j.workflow.service;
 
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.common.domain.vo.Answer;
+import com.maxkb4j.common.domain.vo.MessageContent;
+import com.maxkb4j.common.util.AggregationManager;
+import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.execution.Execution;
+import com.maxkb4j.workflow.message.Content;
 import com.maxkb4j.workflow.model.IWorkflowOutputManager;
-import com.maxkb4j.workflow.nodes.WorkflowNode;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 /**
- * 工作流输出：把执行结果整理成应用层需要的答案列表与运行时详情。
+ * 工作流输出：把执行结果整理成应用层需要的消息列表与运行时详情。
  */
 public final class KernelOutputManager implements IWorkflowOutputManager {
 
@@ -24,12 +25,18 @@ public final class KernelOutputManager implements IWorkflowOutputManager {
     }
 
     @Override
-    public List<Answer> getAnswers(String chatRecordId) {
-        List<Answer> answers = new ArrayList<>();
-        for (WorkflowNode node : execution.executedNodes()) {
-            answers.addAll(node.answers(chatRecordId));
+    public JSONArray messages(String chatId, String chatRecordId) {
+        AggregationManager aggregation = new AggregationManager();
+        for (Content content : execution.contents()) {
+            aggregation.aggregate(ChatMessageAdapter.toContent(content));
         }
-        return answers;
+        JSONArray messages = new JSONArray();
+        for (MessageContent message : aggregation.getContents()) {
+            if (NodeStatus.SUCCESS.name().equals(message.getStatus())) {
+                messages.add(JSON.parseObject(JSON.toJSONString(message)));
+            }
+        }
+        return messages;
     }
 
     @Override

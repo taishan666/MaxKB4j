@@ -1,6 +1,5 @@
 package com.maxkb4j.workflow.nodes;
 
-import com.maxkb4j.common.domain.vo.Answer;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.execution.CancelledException;
@@ -26,7 +25,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 import static com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
-import static com.maxkb4j.workflow.consts.WorkflowConstants.ViewType;
 
 /**
  * 工作流节点基类，对应 Python 版 {@code i_node.INode}。
@@ -323,24 +321,6 @@ public abstract class WorkflowNode {
         result.put(RuntimeDetailField.STATUS, status.name());
         result.put(RuntimeDetailField.ERR_MESSAGE, errMessage);
         return result;
-    }
-
-    /**
-     * 节点产出的回答列表；非结果节点返回空列表。
-     */
-    public List<Answer> answers(String chatRecordId) {
-        if (!Boolean.TRUE.equals(detail.get(NodeField.IS_RESULT))) {
-            return List.of();
-        }
-        boolean reasoningEnabled = Boolean.TRUE.equals(detail.get(NodeField.REASONING_CONTENT_ENABLE));
-        return List.of(Answer.builder()
-                .content(String.valueOf(detail.getOrDefault(NodeField.ANSWER, "")))
-                .reasoningContent(reasoningEnabled
-                        ? String.valueOf(detail.getOrDefault(NodeField.REASONING_CONTENT, ""))
-                        : "")
-                .chatRecordId(chatRecordId)
-                .viewType(ViewType.MANY_VIEW)
-                .build());
     }
 
     /**

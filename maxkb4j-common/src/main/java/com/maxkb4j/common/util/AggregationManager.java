@@ -1,4 +1,4 @@
-package com.maxkb4j.application.util;
+package com.maxkb4j.common.util;
 
 import com.alibaba.fastjson.JSON;
 import com.maxkb4j.common.domain.vo.MessageContent;
@@ -33,12 +33,16 @@ public class AggregationManager {
     }
 
     /**
-     * 聚合内容块。
+     * 聚合内容块：可聚合的类型按 id + 类型合并分片，不可聚合的类型（表单等）本身就是完整块，原样保留。
      *
      * @param chunk 内容块
      */
     public void aggregate(MessageContent chunk) {
+        if (chunk == null) {
+            return;
+        }
         if (!AggregatorFactory.isAggregatable(chunk)) {
+            contents.add(chunk);
             return;
         }
         String key = buildKey(chunk);
@@ -56,8 +60,7 @@ public class AggregationManager {
     }
 
     /**
-     * 聚合字典形式的内容块（如消息队列里的数据），规则与 {@link #aggregate(MessageContent)} 相同；
-     * 不可聚合的类型跳过。
+     * 聚合字典形式的内容块（如消息队列里的数据），规则与 {@link #aggregate(MessageContent)} 相同。
      *
      * @param data 内容块的字典形式
      */

@@ -4,6 +4,7 @@ import cn.hutool.core.util.IdUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.TypeReference;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.maxkb4j.application.dto.ChatResponse;
 import com.maxkb4j.application.service.IApplicationChatApi;
@@ -123,7 +124,7 @@ public class TriggerTaskExecutor {
         if (StringUtils.isNotBlank(question)) {
             try {
                 // 触发器是正式执行而非调试：只能跑已发布版本，未发布应用在此直接抛 application.not.published
-                String chatId = applicationChatApi.chatOpen(appId, false,"123456789");
+                String chatId = IdWorker.get32UUID();
                 ChatParams chatParams = ChatParams.builder()
                         .message(InputMessage.builder().type(MessageType.QUESTION).content(question).build())
                         .chatId(chatId)

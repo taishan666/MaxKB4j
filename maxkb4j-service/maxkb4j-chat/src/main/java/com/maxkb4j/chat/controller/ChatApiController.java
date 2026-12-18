@@ -147,7 +147,7 @@ public class ChatApiController {
     public R<ChatRecordVO> historicalConversation(@PathVariable String chatId, @PathVariable String chatRecordId) {
         chatApiService.checkChatOwner(chatId);
         String appId = (String) StpKit.USER.getExtra("applicationId");
-        return R.data(chatRecordApi.getChatRecordInfo(appId,chatId, chatRecordId));
+        return R.data(chatRecordApi.getChatRecordVO(appId,chatId, chatRecordId));
     }
 
     @Hidden

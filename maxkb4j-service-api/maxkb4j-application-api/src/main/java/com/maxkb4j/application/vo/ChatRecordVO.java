@@ -2,6 +2,7 @@ package com.maxkb4j.application.vo;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.maxkb4j.common.domain.dto.InputMessage;
 import lombok.Data;
 
 import java.util.Date;
@@ -23,6 +24,7 @@ public class ChatRecordVO {
     private Integer index;
     private String chatId;
     private JSONArray answerTextList;
+    private InputMessage question;
     private JSONArray messages;
     private List<ParagraphRecordVO> paragraphList;
     private String paddingProblemText;

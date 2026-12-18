@@ -52,7 +52,9 @@ public class ChatFlowServiceImpl implements IChatService {
 
         IWorkflow workflow = workflowFactory.create(spec.build());
         workFlowActuator.execute(workflow);
-        return new ChatResponse(workflow.output().contextSnapshot(),new JSONArray(),workflow.output().runtimeDetails());
+        return new ChatResponse(workflow.output().contextSnapshot(),
+                workflow.output().messages(chatParams.getChatId(), chatParams.getChatRecordId()),
+                workflow.output().runtimeDetails());
     }
 
     /**

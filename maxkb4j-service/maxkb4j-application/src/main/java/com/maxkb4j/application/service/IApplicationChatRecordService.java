@@ -8,7 +8,6 @@ import com.maxkb4j.application.dto.AddChatImproveDTO;
 import com.maxkb4j.application.dto.ChatImproveDTO;
 import com.maxkb4j.application.entity.ApplicationChatRecordEntity;
 import com.maxkb4j.application.vo.ChatRecordVO;
-import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.knowledge.dto.ParagraphDTO;
 
 import java.util.List;
@@ -17,8 +16,6 @@ import java.util.List;
  * 应用对话记录服务「对内」接口。
  */
 public interface IApplicationChatRecordService extends IApplicationChatRecordApi, IService<ApplicationChatRecordEntity> {
-
-    List<ChatRecordDTO> getChatRecords(String chatId);
 
     /**
      * 读取上一轮持久化的工作流上下文快照，用于断点续跑；记录不存在或未持久化时返回 null。
@@ -30,9 +27,6 @@ public interface IApplicationChatRecordService extends IApplicationChatRecordApi
      */
     JSONArray getRunDetails(String chatId, String chatRecordId);
 
-    ChatRecordDTO getChatRecord(String appId, String chatId, String chatRecordId);
-
-    ChatRecordVO getChatRecordInfo(String appId, String chatId, String chatRecordId);
 
     IPage<ChatRecordVO> chatRecordPage(String appId, String chatId, int current, int size);
 

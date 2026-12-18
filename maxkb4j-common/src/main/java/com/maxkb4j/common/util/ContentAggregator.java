@@ -1,4 +1,4 @@
-package com.maxkb4j.application.util;
+package com.maxkb4j.common.util;
 
 import com.maxkb4j.common.domain.vo.MessageContent;
 

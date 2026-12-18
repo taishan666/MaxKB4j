@@ -21,7 +21,6 @@ import com.maxkb4j.application.service.IApplicationChatRecordService;
 import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ParagraphRecordVO;
 import com.maxkb4j.common.constant.ResourceType;
-import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.knowledge.dto.ParagraphDTO;
 import com.maxkb4j.knowledge.service.IDocumentApi;
@@ -33,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -85,29 +83,14 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
                         && Objects.equals(docId, paragraph.getDocumentId()));
     }
 
-    @Override
-    public List<ChatRecordDTO> getChatRecords(String chatId) {
-        // 缓存冷启动时由 DB 回填历史上下文：取“最近 100 条”再反转为时间正序（旧→新），
-        // 与缓存内 addChatRecord 的追加顺序保持一致；无 ORDER BY 时取行与顺序均不确定
-        List<ApplicationChatRecordEntity> chatRecordList = this.lambdaQuery()
-                .eq(ApplicationChatRecordEntity::getChatId, chatId)
-                .orderByDesc(ApplicationChatRecordEntity::getCreateTime)
-                .last("limit 100")
-                .list();
-        if (CollectionUtils.isEmpty(chatRecordList)) {
-            return Collections.emptyList();
-        }
-        Collections.reverse(chatRecordList);
-        return BeanUtil.copyList(chatRecordList, ChatRecordDTO.class);
-    }
 
     @Override
-    public ChatRecordDTO getChatRecord(String appId, String chatId, String chatRecordId) {
+    public ChatRecordVO getChatRecordVO(String appId, String chatId, String chatRecordId) {
         // 缓存冷启动（会话过期/淘汰）：回退查库，但必须校验会话归属该应用
         if (!chatBelongsToApp(appId, chatId)) {
             return null;
         }
-        return getChatRecordFromDb(chatId, chatRecordId);
+        return convert(getChatRecordFromDb(chatId, chatRecordId));
     }
 
     @Override
@@ -137,31 +120,21 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
         return entity == null ? null : entity.getDetails();
     }
 
-    private ChatRecordDTO getChatRecordFromDb(String chatId, String chatRecordId) {
-        ApplicationChatRecordEntity chatRecordEntity = baseMapper.selectOne(
+    private ApplicationChatRecordEntity getChatRecordFromDb(String chatId, String chatRecordId) {
+        return baseMapper.selectOne(
                 Wrappers.<ApplicationChatRecordEntity>lambdaQuery()
                         .eq(ApplicationChatRecordEntity::getId, chatRecordId)
                         .eq(ApplicationChatRecordEntity::getChatId, chatId));
-        return chatRecordEntity == null ? null : BeanUtil.copy(chatRecordEntity, ChatRecordDTO.class);
     }
 
-    @Override
-    public ChatRecordVO getChatRecordInfo(String appId, String chatId, String chatRecordId) {
-        return convert(getChatRecord(appId,chatId, chatRecordId));
-    }
 
     private ChatRecordVO convert(ApplicationChatRecordEntity chatRecordEntity) {
-        ChatRecordDTO chatRecord = BeanUtil.copy(chatRecordEntity, ChatRecordDTO.class);
-        return convert(chatRecord);
-    }
-
-    private ChatRecordVO convert(ChatRecordDTO chatRecord) {
-        if (Objects.isNull(chatRecord)) {
+        if (Objects.isNull(chatRecordEntity)) {
             return null;
         }
-        ChatRecordVO chatRecordVO = BeanUtil.copy(chatRecord, ChatRecordVO.class);
+        ChatRecordVO chatRecordVO = BeanUtil.copy(chatRecordEntity, ChatRecordVO.class);
         chatRecordVO.setParagraphList(new ArrayList<>());
-        JSONArray details = chatRecord.getDetails();
+        JSONArray details = chatRecordEntity.getDetails();
         if (details != null && !details.isEmpty()) {
             List<JSONObject> executionDetails = new ArrayList<>(details.size());
             for (int i = 0; i < details.size(); i++) {

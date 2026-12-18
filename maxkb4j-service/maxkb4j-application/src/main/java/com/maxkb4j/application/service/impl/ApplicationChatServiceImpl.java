@@ -15,7 +15,6 @@ import com.maxkb4j.application.dto.*;
 import com.maxkb4j.application.entity.*;
 import com.maxkb4j.application.enums.ShareLinkType;
 import com.maxkb4j.application.excel.ChatRecordDetailExcel;
-import com.maxkb4j.application.handler.PostResponseHandler;
 import com.maxkb4j.application.mapper.ApplicationChatMapper;
 import com.maxkb4j.application.mapper.ApplicationChatShareLinkMapper;
 import com.maxkb4j.application.service.*;
@@ -63,7 +62,6 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     private final ApplicationChatUserStatsService chatUserStatsService;
     private final IApplicationAccessTokenService accessTokenService;
     private final ApplicationVersionService applicationVersionService;
-    private final PostResponseHandler postResponseHandler;
     private final TaskExecutor chatTaskExecutor;
     private final ApplicationChatShareLinkMapper chatShareLinkMapper;
     private final ChatHistory chatHistory;
@@ -156,7 +154,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         chatRecordEntity.setCost(0);
         chatRecordEntity.setIndex(0);
         chatRecordEntity.setRunTime(0f);
-        chatRecordEntity.setVoteStatus("");
+        chatRecordEntity.setVoteStatus("-1");
         chatRecordService.save(chatRecordEntity);
     }
 
@@ -207,7 +205,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         chatRecordEntity.setDetails(chatResponse.getRunDetails());
         chatRecordEntity.setMessages(chatResponse.getMessages());
         chatRecordEntity.setWorkflowContext(new JSONObject(chatResponse.getWorkflowContext()));
-        chatRecordEntity.setMessages(new JSONArray());
+        chatRecordEntity.setMessages(chatResponse.getMessages());
         chatRecordService.updateById(chatRecordEntity);
     }
 

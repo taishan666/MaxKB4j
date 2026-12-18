@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface IApplicationChatRecordApi {
 
-    ChatRecordVO getChatRecordInfo(String appId, String chatId, String chatRecordId);
+    ChatRecordVO getChatRecordVO(String appId, String chatId, String chatRecordId);
 
     IPage<ChatRecordVO> chatRecordPage(String chatId, int current, int size);
 

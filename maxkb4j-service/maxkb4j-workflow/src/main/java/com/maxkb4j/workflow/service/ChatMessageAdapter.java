@@ -26,19 +26,28 @@ public final class ChatMessageAdapter {
     }
 
     public static ChatMessageVO toMessage(Content content, String chatId, String chatRecordId) {
+        ChatMessageVO message = new ChatMessageVO();
+        message.setChatId(chatId);
+        message.setChatRecordId(chatRecordId);
+        message.setContent(List.of(toContent(content)));
+        return message;
+    }
+
+    /**
+     * 内容块转消息内容块，供汇总输出与实时推送共用同一套字段映射。
+     */
+    public static MessageContent toContent(Content content) {
         Map<String, Object> fields = content.toMap();
         com.maxkb4j.workflow.message.NodeInfo info = content.nodeInfo();
         Position position = content.position();
         String nodeId = position != null ? position.id() : (info == null ? null : info.id());
-        MessageContent segment = MessageContent.builder()
+        return MessageContent.builder()
                 .id(content.id())
                 .type(content.type().name())
                 .status(content.status().name())
                 .content(string(fields, NodeField.CONTENT))
                 .name(string(fields, CommonField.NAME))
                 .arguments(string(fields, CommonField.ARGUMENTS))
-                .chatId(chatId)
-                .chatRecordId(chatRecordId)
                 .nodeInfo(info == null ? null : NodeInfo.builder()
                         .id(info.id())
                         .name(info.name())
@@ -54,12 +63,6 @@ public final class ChatMessageAdapter {
                 .isSubmit(bool(fields.get(FormField.IS_SUBMIT)))
                 .formData(map(fields.get(FormField.FORM_DATA)))
                 .build();
-
-        ChatMessageVO message = new ChatMessageVO();
-        message.setChatId(chatId);
-        message.setChatRecordId(chatRecordId);
-        message.setContent(List.of(segment));
-        return message;
     }
 
     /**

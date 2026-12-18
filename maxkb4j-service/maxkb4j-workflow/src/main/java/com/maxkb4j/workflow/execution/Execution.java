@@ -58,6 +58,7 @@ public final class Execution {
 
     private final Object lock = new Object();
     private final Map<String, WorkflowNode> nodes = new LinkedHashMap<>();
+    private final List<Content> contents = Collections.synchronizedList(new ArrayList<>());
     private final CompletableFuture<Void> completion = new CompletableFuture<>();
 
     private volatile Signal signal = Signal.NONE;
@@ -367,7 +368,17 @@ public final class Execution {
      * 输出一个内容块。
      */
     public void write(Content content) {
+        contents.add(content);
         callback.onNext(this, content);
+    }
+
+    /**
+     * 本执行已输出的内容块，按输出顺序。
+     */
+    public List<Content> contents() {
+        synchronized (contents) {
+            return List.copyOf(contents);
+        }
     }
 
     /**

@@ -71,16 +71,14 @@ class WorkflowEngineEndToEndTest {
             }
         });
 
-        System.out.println("=== 回答数 === " + response.getAnswers().size());
+        System.out.println("=== 回答数 === " + response.getMessages().size());
         System.out.println("=== 回答 ===");
         System.out.println(response.getAnswer());
         System.out.println("=== 详情节点 ===");
-        response.getRunDetails().forEach((nodeId, detail) ->
-                System.out.println(nodeId + " -> " + detail));
         System.out.println("=== 内容块数 === " + events.size());
         events.forEach(event -> System.out.println("  块: " + event));
 
-        assertThat(response.getAnswers())
+        assertThat(response.getMessages())
                 .as("应产出至少一条回答")
                 .isNotEmpty();
         assertThat(response.getAnswer())

@@ -1,4 +1,4 @@
-package com.maxkb4j.application.util;
+package com.maxkb4j.common.util;
 
 import com.alibaba.fastjson.JSON;
 import com.maxkb4j.common.constant.ContentType;
