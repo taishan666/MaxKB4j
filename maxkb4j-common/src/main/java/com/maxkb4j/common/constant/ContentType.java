@@ -5,4 +5,5 @@ public interface ContentType {
     String TEXT = "TEXT";
     String REASONING = "REASONING";
     String PROGRESS="PROGRESS";
+    String FAILURE = "FAILURE";
 }

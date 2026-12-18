@@ -32,7 +32,7 @@ import java.util.Map;
 public class WorkflowFactoryImpl implements WorkflowFactory {
 
     /** 应用工作流的起始节点 id。 */
-    private static final String START_NODE_ID = "start-node";
+    private static final String START_NODE_ID = NodeType.START.getKey();
 
     private final NodeRegistry registry;
 

@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.HttpField;
 
 import cn.hutool.http.HttpResponse;
 import com.alibaba.fastjson.JSON;
@@ -43,8 +44,8 @@ public class HttpNode extends WorkflowNode {
             String body = response.body();
 
             detail().putAll(safeDetails(request));
-            scope().write("status", status);
-            scope().write("body", body);
+            scope().write(HttpField.STATUS, status);
+            scope().write(HttpField.BODY, body);
         }
     }
 
@@ -65,12 +66,12 @@ public class HttpNode extends WorkflowNode {
         safe.setToken(request.getToken() != null ? MASK : null);
 
         Map<String, Object> details = new LinkedHashMap<>();
-        details.put("url", request.getUrl());
-        details.put("method", request.getMethod());
-        details.put("headers", request.getHeaders());
-        details.put("requestBody", safe);
-        details.put("params", request.getParams());
-        details.put("timeout", request.getTimeout());
+        details.put(HttpField.URL, request.getUrl());
+        details.put(HttpField.METHOD, request.getMethod());
+        details.put(HttpField.HEADERS, request.getHeaders());
+        details.put(HttpField.REQUEST_BODY, safe);
+        details.put(HttpField.PARAMS, request.getParams());
+        details.put(HttpField.TIMEOUT, request.getTimeout());
         return details;
     }
 

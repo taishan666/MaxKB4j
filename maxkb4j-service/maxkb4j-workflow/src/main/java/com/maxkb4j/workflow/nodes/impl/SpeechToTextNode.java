@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.domain.dto.OssFile;
@@ -51,13 +52,13 @@ public class SpeechToTextNode extends WorkflowNode {
         }
 
         String answer = String.join("\n", answerTexts);
-        detail().put("content", contents);
-        detail().put("audioList", audioFiles);
+        detail().put(NodeField.CONTENT, contents);
+        detail().put(NodeField.AUDIO_LIST, audioFiles);
         if (Boolean.TRUE.equals(params.getIsResult())) {
-            detail().put("answer", answer);
+            detail().put(NodeField.ANSWER, answer);
         }
 
-        scope().write("result", answer);
+        scope().write(NodeField.RESULT, answer);
     }
 
     private List<OssFile> ossFiles(Object resolved) {

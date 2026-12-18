@@ -74,6 +74,11 @@
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- 对话 SSE 流（ChatSseStream）返回 Flux<ServerSentEvent> -->
+        <dependency>
+            <groupId>io.projectreactor</groupId>
+            <artifactId>reactor-core</artifactId>
+        </dependency>
         <!-- PostgreSQL driver -->
         <dependency>
             <groupId>org.postgresql</groupId>

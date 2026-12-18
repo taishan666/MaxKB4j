@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.core.assistant.NL2SqlAssistant;
@@ -31,7 +33,7 @@ import java.util.List;
 public class NL2SqlNode extends WorkflowNode {
 
     /** 全局作用域中会话 id 的键。 */
-    private static final String CHAT_ID = "chatId";
+    private static final String CHAT_ID = ChatField.CHAT_ID;
 
     private final IModelProviderService modelFactory;
 
@@ -72,10 +74,10 @@ public class NL2SqlNode extends WorkflowNode {
             String sql = DatabaseUtil.cleanSql(result.content());
             String sqlResult = DatabaseUtil.executeSqlQuery(sql, dataSource);
 
-            detail().put("question", question);
+            detail().put(NodeField.QUESTION, question);
             writeUsage(result.tokenUsage());
-            scope().write("sql", sql);
-            scope().write("result", sqlResult);
+            scope().write(NodeField.SQL, sql);
+            scope().write(NodeField.RESULT, sqlResult);
         } finally {
             // 每次调用都会新建带连接池与后台线程的数据源，必须关闭，否则持续泄漏
             if (dataSource instanceof AutoCloseable closeable) {
@@ -93,8 +95,8 @@ public class NL2SqlNode extends WorkflowNode {
             return;
         }
         recordUsage(tokenUsage.inputTokenCount(), tokenUsage.outputTokenCount());
-        detail().put("messageTokens", tokenUsage.inputTokenCount());
-        detail().put("answerTokens", tokenUsage.outputTokenCount());
+        detail().put(NodeField.MESSAGE_TOKENS, tokenUsage.inputTokenCount());
+        detail().put(NodeField.ANSWER_TOKENS, tokenUsage.outputTokenCount());
     }
 
     /**

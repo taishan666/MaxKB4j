@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 import static com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
+import static com.maxkb4j.workflow.consts.WorkflowConstants.ViewType;
 
 /**
  * 工作流节点基类，对应 Python 版 {@code i_node.INode}。
@@ -48,7 +49,7 @@ import static com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
 public abstract class WorkflowNode {
 
     /** 节点上下文中承载异常信息的键，下游异常分支与详情统一从这里读。 */
-    protected static final String EXCEPTION_MESSAGE_KEY = "exception_message";
+    protected static final String EXCEPTION_MESSAGE_KEY = RuntimeDetailField.EXCEPTION_MESSAGE_SNAKE;
 
     private final LfNode definition;
     private final NodeScope scope;
@@ -348,7 +349,7 @@ public abstract class WorkflowNode {
                         ? String.valueOf(detail.getOrDefault(NodeField.REASONING_CONTENT, ""))
                         : "")
                 .chatRecordId(chatRecordId)
-                .viewType("many_view")
+                .viewType(ViewType.MANY_VIEW)
                 .build());
     }
 

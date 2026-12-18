@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.workflow.compare.ConditionEvaluator;
@@ -33,9 +34,9 @@ public class ConditionNode extends WorkflowNode {
             throw new ApiException(MessageCode.CONDITION_NO_MATCH);
         }
 
-        scope().write("branch_name", hit.getType());
-        detail().put("branch_id", hit.getId());
-        detail().put("branch_name", hit.getType());
+        scope().write(NodeField.BRANCH_NAME_SNAKE, hit.getType());
+        detail().put(NodeField.BRANCH_ID_SNAKE, hit.getId());
+        detail().put(NodeField.BRANCH_NAME_SNAKE, hit.getType());
 
         complete(NodeStatus.SUCCESS, List.of(branchAnchor(hit.getId())), null, null);
     }

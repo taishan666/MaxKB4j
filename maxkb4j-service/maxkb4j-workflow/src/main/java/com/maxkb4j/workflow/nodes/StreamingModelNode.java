@@ -1,4 +1,7 @@
 package com.maxkb4j.workflow.nodes;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
@@ -52,7 +55,7 @@ import static org.springframework.web.util.UriUtils.extractFileExtension;
 public abstract class StreamingModelNode extends WorkflowNode {
 
     /** 全局作用域中会话 id 的键。 */
-    private static final String CHAT_ID = "chatId";
+    private static final String CHAT_ID = ChatField.CHAT_ID;
 
     protected final IModelProviderService modelFactory;
     protected final IToolFormatterService toolFormatterService;
@@ -140,7 +143,7 @@ public abstract class StreamingModelNode extends WorkflowNode {
      * 解析模型设置里的推理内容开关。
      */
     protected boolean resolveReasoningContentEnable(JSONObject modelSetting) {
-        return modelSetting != null && modelSetting.getBooleanValue("reasoningContentEnable");
+        return modelSetting != null && modelSetting.getBooleanValue(NodeField.REASONING_CONTENT_ENABLE);
     }
 
     // ==================== 流式消费 ====================
@@ -151,8 +154,8 @@ public abstract class StreamingModelNode extends WorkflowNode {
      * @throws RuntimeException 流式调用失败时抛出，由节点模板方法转为异常收口
      */
     protected StreamOutcome consume(TokenStream tokenStream, StreamOptions options) {
-        detail().put("isResult", options.isResult());
-        detail().put("reasoningContentEnable", options.reasoningContentEnable());
+        detail().put(NodeField.IS_RESULT, options.isResult());
+        detail().put(NodeField.REASONING_CONTENT_ENABLE, options.reasoningContentEnable());
 
         StreamTextAccumulator answerText = new StreamTextAccumulator();
         StreamTextAccumulator reasoningText = new StreamTextAccumulator();
@@ -231,15 +234,15 @@ public abstract class StreamingModelNode extends WorkflowNode {
      * 把流式结果写进上下文与详情。
      */
     protected void writeOutcome(StreamOutcome outcome) {
-        scope().write("answer", outcome.answer());
-        scope().write("reasoning_content", outcome.reasoningContent());
-        scope().write("exception_message", "");
-        detail().put("answer", outcome.answer());
-        detail().put("reasoningContent", outcome.reasoningContent());
+        scope().write(NodeField.ANSWER, outcome.answer());
+        scope().write(NodeField.REASONING_CONTENT_SNAKE, outcome.reasoningContent());
+        scope().write(RuntimeDetailField.EXCEPTION_MESSAGE_SNAKE, "");
+        detail().put(NodeField.ANSWER, outcome.answer());
+        detail().put(NodeField.REASONING_CONTENT, outcome.reasoningContent());
         if (outcome.usage() != null) {
             recordUsage(outcome.usage().inputTokenCount(), outcome.usage().outputTokenCount());
-            detail().put("messageTokens", outcome.usage().inputTokenCount());
-            detail().put("answerTokens", outcome.usage().outputTokenCount());
+            detail().put(NodeField.MESSAGE_TOKENS, outcome.usage().inputTokenCount());
+            detail().put(NodeField.ANSWER_TOKENS, outcome.usage().outputTokenCount());
         }
     }
 

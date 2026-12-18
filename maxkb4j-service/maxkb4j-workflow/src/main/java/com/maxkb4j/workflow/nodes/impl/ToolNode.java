@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.VariableField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.tool.dto.ToolInputField;
 import com.maxkb4j.tool.service.IToolExecuteService;
@@ -20,7 +22,7 @@ import java.util.Map;
 public class ToolNode extends WorkflowNode {
 
     /** 字段取值来源为引用变量。 */
-    private static final String SOURCE_REFERENCE = "reference";
+    private static final String SOURCE_REFERENCE = VariableField.REFERENCE;
 
     private final IToolExecuteService toolExecuteService;
 
@@ -38,9 +40,9 @@ public class ToolNode extends WorkflowNode {
         Object result = toolExecuteService.httpOrCodeExecute(
                 params.getToolType(), params.getCode(), params.getInitParams(), inputParams);
 
-        detail().put("params", inputParams);
+        detail().put(NodeField.PARAMS, inputParams);
         if (Boolean.TRUE.equals(params.getIsResult())) {
-            detail().put("answer", result == null ? "" : result.toString());
+            detail().put(NodeField.ANSWER, result == null ? "" : result.toString());
         }
 
         if (result instanceof Map<?, ?> resultMap) {
@@ -48,7 +50,7 @@ public class ToolNode extends WorkflowNode {
             resultMap.forEach((key, value) -> flattened.put(String.valueOf(key), value));
             scope().writeAll(flattened);
         }
-        scope().write("result", result);
+        scope().write(NodeField.RESULT, result);
     }
 
     /**

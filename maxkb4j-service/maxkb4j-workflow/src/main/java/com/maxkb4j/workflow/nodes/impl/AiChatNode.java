@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.util.MessageConverter;
@@ -72,9 +74,9 @@ public class AiChatNode extends StreamingModelNode {
                                      String userPrompt, List<Content> contents) {
         List<JSONObject> question = new ArrayList<>(MessageConverter.resetContents(contents));
         question.add(new JSONObject(Map.of("type", "text", "text", userPrompt)));
-        detail().put("system", systemPrompt);
-        detail().put("historyMessage", MessageConverter.formatHistoryMessages(historyMessages));
-        detail().put("question", question);
+        detail().put(ChatField.SYSTEM, systemPrompt);
+        detail().put(ChatField.HISTORY_MESSAGE, MessageConverter.formatHistoryMessages(historyMessages));
+        detail().put(NodeField.QUESTION, question);
     }
 
     /**

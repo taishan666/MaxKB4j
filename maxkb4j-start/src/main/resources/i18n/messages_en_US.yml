@@ -136,6 +136,11 @@ chat:
         disabled: Token is invalid or disabled
   message:
     required: The messages field must contain a non-empty message with the user role
+  not:
+    exists: Conversation does not exist
+  record:
+    not:
+      exists: Conversation record does not exist
 
 rate:
   limit:

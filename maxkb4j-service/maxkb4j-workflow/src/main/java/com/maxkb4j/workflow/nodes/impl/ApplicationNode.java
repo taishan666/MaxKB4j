@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.application.dto.ChatResponse;
 import com.maxkb4j.application.service.IApplicationChatService;
@@ -39,9 +41,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class ApplicationNode extends WorkflowNode {
 
     /** 执行参数中父会话参数的键。 */
-    private static final String CHAT_PARAMS_PARAM = "chat_params";
+    private static final String CHAT_PARAMS_PARAM = ParamField.CHAT_PARAMS;
     /** 执行参数中父会话状态的键。 */
-    private static final String CHAT_STATE_PARAM = "chat_state";
+    private static final String CHAT_STATE_PARAM = ParamField.CHAT_STATE;
     /** 表单渲染标签，出现在子应用消息里即代表等待用户提交。 */
     private static final String FORM_RENDER_TAG = "<form_render>";
     /** 卡片选择渲染标签。 */
@@ -60,7 +62,7 @@ public class ApplicationNode extends WorkflowNode {
         ChatParams parentParams = chatParams();
         ChatState parentState = chatState();
         if (parentParams == null || parentState == null) {
-            scope().write("result", "");
+            scope().write(NodeField.RESULT, "");
             return;
         }
 
@@ -114,14 +116,14 @@ public class ApplicationNode extends WorkflowNode {
                     }
                 });
 
-        detail().put("question", question);
-        detail().put("answer", response.getAnswer());
-        detail().put("messageTokens", response.getMessageTokens());
-        detail().put("answerTokens", response.getAnswerTokens());
+        detail().put(NodeField.QUESTION, question);
+        detail().put(NodeField.ANSWER, response.getAnswer());
+        detail().put(NodeField.MESSAGE_TOKENS, response.getMessageTokens());
+        detail().put(NodeField.ANSWER_TOKENS, response.getAnswerTokens());
         recordUsage(response.getMessageTokens(), response.getAnswerTokens());
 
-        scope().write("result", response.getAnswer());
-        scope().write("answer", response.getAnswer());
+        scope().write(NodeField.RESULT, response.getAnswer());
+        scope().write(NodeField.ANSWER, response.getAnswer());
 
         complete(NodeStatus.SUCCESS, null, null, formPending.get() ? Signal.FORM : Signal.NONE);
     }

@@ -1,4 +1,8 @@
 package com.maxkb4j.workflow.context;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.Scope;
 
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
@@ -21,15 +25,15 @@ import java.util.Map;
 public final class HistoryResolver {
 
     /** 执行参数中历史对话的键。 */
-    public static final String HISTORY_PARAM = "history_chat_record";
+    public static final String HISTORY_PARAM = ParamField.HISTORY_CHAT_RECORD;
     /** 只取本节点在每轮里的问答。 */
     private static final String DIALOGUE_TYPE_NODE = "NODE";
     /** 记录中问题文本的键。 */
-    private static final String QUESTION = "question";
+    private static final String QUESTION = NodeField.QUESTION;
     /** 记录中回答文本的键。 */
-    private static final String ANSWER = "answer";
+    private static final String ANSWER = NodeField.ANSWER;
     /** 记录中节点详情的键。 */
-    private static final String NODE_DETAILS = "node_details";
+    private static final String NODE_DETAILS = ChatField.NODE_DETAILS;
 
     private HistoryResolver() {
     }

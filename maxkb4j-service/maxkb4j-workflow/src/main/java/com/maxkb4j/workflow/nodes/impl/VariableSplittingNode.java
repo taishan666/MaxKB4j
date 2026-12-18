@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.Defaults;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONPath;
@@ -22,7 +24,7 @@ import java.util.Map;
 public class VariableSplittingNode extends WorkflowNode {
 
     /** 取不到值时的占位。 */
-    private static final String NONE = "None";
+    private static final String NONE = Defaults.NONE;
 
     public VariableSplittingNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
@@ -49,10 +51,10 @@ public class VariableSplittingNode extends WorkflowNode {
             }
         }
 
-        scope().write("result", result);
+        scope().write(NodeField.RESULT, result);
         scope().writeAll(result);
-        detail().put("request", JSON.toJSONString(input));
-        detail().put("result", result);
+        detail().put(NodeField.REQUEST, JSON.toJSONString(input));
+        detail().put(NodeField.RESULT, result);
     }
 
     /**

@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.message;
+import com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 
 import com.maxkb4j.workflow.enums.NodeStatus;
 
@@ -62,10 +64,10 @@ public abstract class Content {
     public Map<String, Object> toMap() {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", id);
-        map.put("type", type == null ? null : type.name());
-        map.put("status", status == null ? null : status.name());
-        map.put("nodeInfo", nodeInfo == null ? null : nodeInfo.toMap());
-        map.put("position", position == null ? null : position.toMap());
+        map.put(RuntimeDetailField.TYPE, type == null ? null : type.name());
+        map.put(RuntimeDetailField.STATUS, status == null ? null : status.name());
+        map.put(RuntimeDetailField.NODE_INFO, nodeInfo == null ? null : nodeInfo.toMap());
+        map.put(ParamField.POSITION, position == null ? null : position.toMap());
         writeOwnFields(map);
         return map;
     }

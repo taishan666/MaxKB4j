@@ -1,4 +1,7 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.LoopField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.Defaults;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -21,7 +24,7 @@ import java.util.Map;
 public class LoopStartNode extends WorkflowNode {
 
     /** 循环变量未赋值时的占位。 */
-    private static final String NONE = "None";
+    private static final String NONE = Defaults.NONE;
     /** 节点属性中循环变量声明的键名。 */
     private static final String LOOP_INPUT_FIELD_LIST = "loopInputFieldList";
 
@@ -32,12 +35,12 @@ public class LoopStartNode extends WorkflowNode {
     @Override
     protected void execute() {
         Object index = scope().parameter("index");
-        Object item = scope().parameter("item");
+        Object item = scope().parameter(LoopField.ITEM);
 
         scope().write("index", index == null ? 0 : index);
-        scope().write("item", item == null ? NONE : item);
-        detail().put("current_index", index == null ? 0 : index);
-        detail().put("current_item", item == null ? NONE : item);
+        scope().write(LoopField.ITEM, item == null ? NONE : item);
+        detail().put(LoopField.CURRENT_INDEX, index == null ? 0 : index);
+        detail().put(LoopField.CURRENT_ITEM, item == null ? NONE : item);
 
         List<Map<String, Object>> declared = declareLoopVariables();
         if (!declared.isEmpty()) {
@@ -68,7 +71,7 @@ public class LoopStartNode extends WorkflowNode {
                     scope().writeTo(WorkflowContext.LOOP, key, NONE);
                     current = NONE;
                 }
-                copy.put("value", current);
+                copy.put(CommonField.VALUE, current);
             }
             resolved.add(copy);
         }

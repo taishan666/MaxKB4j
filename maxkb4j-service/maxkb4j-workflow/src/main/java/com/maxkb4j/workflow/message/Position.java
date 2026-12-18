@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.message;
+import com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -18,8 +20,8 @@ public record Position(String id, Integer index, Position children) {
     public Map<String, Object> toMap() {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", id);
-        map.put("index", index);
-        map.put("children", children == null ? null : children.toMap());
+        map.put(RuntimeDetailField.INDEX, index);
+        map.put(CommonField.CHILDREN, children == null ? null : children.toMap());
         return map;
     }
 }

@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.model.service.IModelProviderService;
@@ -26,7 +27,7 @@ public class ImageGenerateNode extends WorkflowNode {
     /** 单次生成的图片张数在模型参数里的键。 */
     private static final String N = "n";
     /** 反向提示词在模型参数里的键。 */
-    private static final String NEGATIVE_PROMPT = "negative_prompt";
+    private static final String NEGATIVE_PROMPT = NodeField.NEGATIVE_PROMPT;
 
     private final IModelProviderService modelFactory;
 
@@ -65,13 +66,13 @@ public class ImageGenerateNode extends WorkflowNode {
         }
 
         String answer = String.join(" ", answerTexts);
-        detail().put("question", prompt);
+        detail().put(NodeField.QUESTION, prompt);
         if (Boolean.TRUE.equals(params.getIsResult())) {
-            detail().put("answer", answer);
+            detail().put(NodeField.ANSWER, answer);
         }
 
-        scope().write("answer", answer);
-        scope().write("image", imageUrls);
+        scope().write(NodeField.ANSWER, answer);
+        scope().write(NodeField.IMAGE, imageUrls);
     }
 
     /**

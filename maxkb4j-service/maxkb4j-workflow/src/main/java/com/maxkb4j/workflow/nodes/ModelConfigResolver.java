@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.nodes;
+import com.maxkb4j.workflow.consts.WorkflowConstants.VariableField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.workflow.context.NodeScope;
@@ -11,7 +12,7 @@ import com.maxkb4j.workflow.model.ModelConfig;
 public final class ModelConfigResolver {
 
     /** 模型 id 取自引用变量时的取值类型标记。 */
-    private static final String MODEL_ID_TYPE_REFERENCE = "reference";
+    private static final String MODEL_ID_TYPE_REFERENCE = VariableField.REFERENCE;
 
     private ModelConfigResolver() {
     }

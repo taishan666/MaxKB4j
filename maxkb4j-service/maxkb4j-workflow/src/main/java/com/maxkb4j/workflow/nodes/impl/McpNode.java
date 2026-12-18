@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ToolField;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -32,10 +34,10 @@ public class McpNode extends WorkflowNode {
         String resultText = toolExecuteService.mcpToolExecute(
                 params.getMcpServers(), params.getMcpTool(), execParams);
 
-        detail().put("toolParams", execParams);
-        detail().put("mcpTool", params.getMcpTool());
+        detail().put(ToolField.TOOL_PARAMS, execParams);
+        detail().put(ToolField.MCP_TOOL, params.getMcpTool());
 
-        scope().write("result", List.of(resultText));
+        scope().write(NodeField.RESULT, List.of(resultText));
     }
 
     /**

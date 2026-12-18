@@ -1,4 +1,7 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.Defaults;
 
 import com.alibaba.fastjson.JSON;
 import com.maxkb4j.common.util.ObjectUtil;
@@ -20,9 +23,9 @@ import java.util.List;
 public class DirectReplyNode extends WorkflowNode {
 
     /** 引用模式：回答取自 {@code fields} 指向的变量。 */
-    private static final String REPLY_TYPE_REFERENCING = "referencing";
+    private static final String REPLY_TYPE_REFERENCING = FormField.FORM_FIELD_TYPE_REFERENCING;
     /** 引用变量解析不到时的占位值。 */
-    private static final String NONE = "None";
+    private static final String NONE = Defaults.NONE;
 
     public DirectReplyNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
@@ -36,10 +39,10 @@ public class DirectReplyNode extends WorkflowNode {
                 : scope().renderPrompt(params.getContent());
 
         boolean isResult = Boolean.TRUE.equals(params.getIsResult());
-        scope().write("answer", answer);
-        detail().put("isResult", isResult);
+        scope().write(NodeField.ANSWER, answer);
+        detail().put(NodeField.IS_RESULT, isResult);
         if (isResult) {
-            detail().put("answer", answer);
+            detail().put(NodeField.ANSWER, answer);
             emit(new TextContent(id(), answer, NodeStatus.SUCCESS, nodeInfo(), Position.of(id())));
         }
     }

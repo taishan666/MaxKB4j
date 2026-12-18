@@ -136,6 +136,11 @@ chat:
         disabled: token不合法或被禁用
   message:
     required: 请求的 messages 中必须包含一条内容非空的 user 角色消息
+  not:
+    exists: 会话不存在
+  record:
+    not:
+      exists: 对话记录不存在
 
 rate:
   limit:

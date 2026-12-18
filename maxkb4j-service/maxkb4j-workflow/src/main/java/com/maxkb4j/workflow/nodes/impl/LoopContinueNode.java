@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.LoopField;
 
 import com.maxkb4j.workflow.compare.ConditionEvaluator;
 import com.maxkb4j.workflow.context.NodeScope;
@@ -27,8 +28,8 @@ public class LoopContinueNode extends WorkflowNode {
         Params params = scope().params(Params.class);
         boolean isContinue = ConditionEvaluator.assertion(scope(), params.getCondition(), params.getConditionList());
 
-        scope().write("is_continue", isContinue);
-        detail().put("is_continue", isContinue);
+        scope().write(LoopField.IS_CONTINUE, isContinue);
+        detail().put(LoopField.IS_CONTINUE, isContinue);
 
         complete(NodeStatus.SUCCESS, null, null, isContinue ? Signal.CONTINUE : Signal.NONE);
     }

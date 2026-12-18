@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.util.MessageConverter;
@@ -29,7 +31,7 @@ import java.util.List;
 public class QuestionNode extends WorkflowNode {
 
     /** 全局作用域中会话 id 的键。 */
-    private static final String CHAT_ID = "chatId";
+    private static final String CHAT_ID = ChatField.CHAT_ID;
 
     private final IModelProviderService modelFactory;
 
@@ -63,16 +65,16 @@ public class QuestionNode extends WorkflowNode {
 
         Result<String> result = assistant.chat(question);
 
-        detail().put("historyMessage", MessageConverter.formatHistoryMessages(historyMessages));
-        detail().put("system", systemPrompt);
-        detail().put("question", question);
-        detail().put("isResult", Boolean.TRUE.equals(params.getIsResult()));
+        detail().put(ChatField.HISTORY_MESSAGE, MessageConverter.formatHistoryMessages(historyMessages));
+        detail().put(ChatField.SYSTEM, systemPrompt);
+        detail().put(NodeField.QUESTION, question);
+        detail().put(NodeField.IS_RESULT, Boolean.TRUE.equals(params.getIsResult()));
         if (Boolean.TRUE.equals(params.getIsResult())) {
-            detail().put("answer", result.content());
+            detail().put(NodeField.ANSWER, result.content());
         }
         writeUsage(result.tokenUsage());
 
-        scope().write("answer", result.content());
+        scope().write(NodeField.ANSWER, result.content());
     }
 
     private void writeUsage(TokenUsage tokenUsage) {
@@ -80,8 +82,8 @@ public class QuestionNode extends WorkflowNode {
             return;
         }
         recordUsage(tokenUsage.inputTokenCount(), tokenUsage.outputTokenCount());
-        detail().put("messageTokens", tokenUsage.inputTokenCount());
-        detail().put("answerTokens", tokenUsage.outputTokenCount());
+        detail().put(NodeField.MESSAGE_TOKENS, tokenUsage.inputTokenCount());
+        detail().put(NodeField.ANSWER_TOKENS, tokenUsage.outputTokenCount());
     }
 
     /**

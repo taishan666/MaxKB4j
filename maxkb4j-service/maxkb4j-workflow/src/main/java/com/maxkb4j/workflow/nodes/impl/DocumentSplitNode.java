@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.KnowledgeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
@@ -48,11 +50,11 @@ public class DocumentSplitNode extends WorkflowNode {
 
         relateProblems(documents, params);
 
-        detail().put("splitStrategy", params.getSplitStrategy());
-        detail().put("chunkSize", params.getChunkSize());
-        detail().put("documentList", documents);
+        detail().put(KnowledgeField.SPLIT_STRATEGY, params.getSplitStrategy());
+        detail().put(KnowledgeField.CHUNK_SIZE, params.getChunkSize());
+        detail().put(NodeField.DOCUMENT_LIST, documents);
 
-        scope().write("paragraphList", documents);
+        scope().write(NodeField.PARAGRAPH_LIST, documents);
     }
 
     /**

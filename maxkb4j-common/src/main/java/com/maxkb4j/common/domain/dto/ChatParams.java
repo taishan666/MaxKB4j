@@ -54,9 +54,8 @@ public class ChatParams {
     private List<OssFile> imageList;
     @Schema(description = "其他列表")
     private List<OssFile> otherList;
-    @Schema(description = "是否流式响应,默认为false")
-    @Builder.Default
-    private Boolean stream = false;
+    @Schema(description = "是否流式响应；未传时由入口决定（开放接口按非流式，管理端调试按流式）")
+    private Boolean stream;
     @Schema(description = "是否重新回答,默认为false")
     @Builder.Default
     private Boolean reChat = false;

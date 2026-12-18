@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.KnowledgeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
 import com.maxkb4j.core.support.RagContentInjector;
@@ -49,13 +51,13 @@ public class SearchKnowledgeNode extends WorkflowNode {
                 ? knowledgeSetting.getMaxParagraphCharNumber()
                 : DEFAULT_MAX_PARAGRAPH_CHAR_NUMBER;
 
-        detail().put("question", question);
-        detail().put("showKnowledge", params.getShowKnowledge());
+        detail().put(NodeField.QUESTION, question);
+        detail().put(KnowledgeField.SHOW_KNOWLEDGE, params.getShowKnowledge());
 
-        scope().write("paragraphList", paragraphList);
-        scope().write("isHitHandlingMethodList", hitList);
-        scope().write("data", CONTENT_INJECTOR.format(paragraphList, maxParagraphCharNumber));
-        scope().write("directlyReturn", joinHitContent(hitList));
+        scope().write(NodeField.PARAGRAPH_LIST, paragraphList);
+        scope().write(NodeField.IS_HIT_HANDLING_METHOD_LIST, hitList);
+        scope().write(NodeField.DATA, CONTENT_INJECTOR.format(paragraphList, maxParagraphCharNumber));
+        scope().write(NodeField.DIRECTLY_RETURN, joinHitContent(hitList));
     }
 
     /**

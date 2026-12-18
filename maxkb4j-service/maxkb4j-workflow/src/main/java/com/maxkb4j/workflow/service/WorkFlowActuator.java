@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.service;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 
 import com.maxkb4j.workflow.enums.ActionStatus;
 import com.maxkb4j.workflow.enums.WorkflowMode;
@@ -58,7 +59,7 @@ public class WorkFlowActuator implements IWorkFlowActuator {
     }
 
     private void notifyState(KernelWorkflow workflow, ActionStatus status) {
-        Object actionId = workflow.execution().parameters().get("action_id");
+        Object actionId = workflow.execution().parameters().get(ParamField.ACTION_ID);
         if (actionId == null) {
             return;
         }

@@ -1,7 +1,5 @@
 package com.maxkb4j.application.controller;
 
-import cn.dev33.satoken.annotation.SaCheckLogin;
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.ChatDTO;
@@ -12,22 +10,16 @@ import com.maxkb4j.application.service.IApplicationChatRecordInternalService;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
-import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
-import com.maxkb4j.common.domain.vo.ChatMessageVO;
-import com.maxkb4j.common.domain.vo.ResultCallback;
-import com.maxkb4j.common.enums.ChatSource;
-import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.enums.PermissionEnum;
-import com.maxkb4j.common.util.ClientIpResolver;
-import com.maxkb4j.system.service.IChatUserService;
+import com.maxkb4j.common.sse.ChatSseStream;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
-import org.springframework.http.codec.ServerSentEvent;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import reactor.core.publisher.Flux;
 
 
 /**
@@ -39,13 +31,9 @@ import reactor.core.publisher.Flux;
 @RequestMapping(AppConst.ADMIN_WORKSPACE_API)
 public class ApplicationChatMessageController {
 
-    private static final String DONE_SIGNAL = "[DONE]";
-
     private final IApplicationChatRecordInternalService chatRecordService;
     private final IApplicationChatInternalService chatService;
-    private final IChatUserService chatUserService;
     private final UserContext userContext;
-    private final ClientIpResolver clientIpResolver;
 
     @SaCheckPerm(PermissionEnum.APPLICATION_READ)
     @GetMapping("/application/{id}/open")
@@ -91,44 +79,18 @@ public class ApplicationChatMessageController {
     }
 
 
-    @SaCheckLogin(type = LoginType.ADMIN)
+    @SaCheckPerm(PermissionEnum.APPLICATION_READ)
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<String>> chatMessage(@PathVariable String id, @PathVariable String chatId, @RequestBody ChatParams chatParams) {
+    public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
         chatParams.setChatId(chatId);
-        String chatUserId=userContext.getUserId();
-        ChatState chatState = ChatState.builder()
-                .appId(id)
-                .chatUserId(chatUserId)
-                .chatUserType(ChatUserType.SYSTEM_USER)
-                .chatUser(chatUserService.resolveChatUser(ChatUserType.SYSTEM_USER,chatUserId,chatParams.getFormData()))
-                .chatUserGroup(new JSONObject())
-                .source(ChatSource.ONLINE)
-                .ipAddress(clientIpResolver.getIp())
-                .build();
-        return Flux.<ServerSentEvent<String>>create(sink -> {
-            ResultCallback<ChatMessageVO> callback= new ResultCallback<>() {
-                @Override
-                public void onEvent(ChatMessageVO message) {
-                    sink.next(sse(JSON.toJSONString(message)));
-                }
+        ChatState chatState = chatService.debugChatState(id, chatParams);
+        chatService.checkChatAccess(chatParams, chatState);
+        if (Boolean.FALSE.equals(chatParams.getStream())) {
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(R.data(chatService.chatMessage(chatParams, chatState, null)));
 
-                @Override
-                public void onComplete() {
-                    sink.complete();
-                }
-
-                @Override
-                public void onError(Throwable e) {
-                    sink.error(e);
-                }
-            };
-            // 异步执行业务逻辑
-            chatService.chatMessageAsync(chatParams, chatState, callback);
-        }).concatWithValues(sse(DONE_SIGNAL));
+        }
+        return ChatSseStream.of(chatParams, callback -> chatService.chatMessageAsync(chatParams, chatState, callback));
     }
-
-    private ServerSentEvent<String> sse(String data) {
-        return ServerSentEvent.<String>builder().data(data).build();
-    }
-
 }

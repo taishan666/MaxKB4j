@@ -1,4 +1,7 @@
 package com.maxkb4j.workflow.service;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 
 import com.maxkb4j.common.domain.vo.*;
 import com.maxkb4j.workflow.message.Content;
@@ -31,9 +34,9 @@ public final class ChatMessageAdapter {
                 .id(content.id())
                 .type(content.type().name())
                 .status(content.status().name())
-                .content(string(fields, "content"))
-                .name(string(fields, "name"))
-                .arguments(string(fields, "arguments"))
+                .content(string(fields, NodeField.CONTENT))
+                .name(string(fields, CommonField.NAME))
+                .arguments(string(fields, CommonField.ARGUMENTS))
                 .chatId(chatId)
                 .chatRecordId(chatRecordId)
                 .nodeInfo(info == null ? null : NodeInfo.builder()
@@ -46,10 +49,10 @@ public final class ChatMessageAdapter {
                         .index(position == null ? null : position.index())
                         .children(toChildNode(position == null ? null : position.children()))
                         .build())
-                .formFieldList(mapList(fields.get("formFieldList")))
-                .formContentFormat(string(fields, "formContentFormat"))
-                .isSubmit(bool(fields.get("isSubmit")))
-                .formData(map(fields.get("formData")))
+                .formFieldList(mapList(fields.get(FormField.FORM_FIELD_LIST)))
+                .formContentFormat(string(fields, FormField.FORM_CONTENT_FORMAT))
+                .isSubmit(bool(fields.get(FormField.IS_SUBMIT)))
+                .formData(map(fields.get(FormField.FORM_DATA)))
                 .build();
 
         ChatMessageVO message = new ChatMessageVO();

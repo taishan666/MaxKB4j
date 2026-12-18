@@ -19,10 +19,15 @@ public interface WorkflowConstants {
         String RESULT = "result";
         String IS_RESULT = "isResult";
         String REASONING_CONTENT = "reasoningContent";
+        /** 写入上下文时使用下划线风格的推理内容键，与详情键区分。 */
+        String REASONING_CONTENT_SNAKE = "reasoning_content";
         String REASONING_CONTENT_ENABLE = "reasoningContentEnable";
         String CONTENT = "content";
         String BRANCH_ID = "branchId";
         String BRANCH_NAME = "branchName";
+        /** 分支节点使用下划线风格，值需保持兼容。 */
+        String BRANCH_ID_SNAKE = "branch_id";
+        String BRANCH_NAME_SNAKE = "branch_name";
         String RESULT_LIST = "resultList";
         String OTHER_LIST = "otherList";
         String PARAGRAPH_LIST = "paragraphList";
@@ -75,6 +80,7 @@ public interface WorkflowConstants {
         String NODE_DATA = "nodeData";
         String UP_NODE_ID_LIST = "upNodeIdList";
         String RUNTIME_NODE_ID = "runtimeNodeId";
+        String NODE_INFO = "nodeInfo";
         String TYPE = "type";
         String STATUS = "status";
         String ERR_MESSAGE = "errMessage";
@@ -83,6 +89,35 @@ public interface WorkflowConstants {
         String ERROR_TIME = "errorTime";
         String ERROR_CLASS = "errorClass";
         String EXCEPTION_MESSAGE = "exceptionMessage";
+        /** 部分节点上下文使用下划线风格的异常信息键，值需保持兼容。 */
+        String EXCEPTION_MESSAGE_SNAKE = "exception_message";
+    }
+
+    /**
+     * 工作流入参键名（应用层 DTO 摊平到引擎参数表时使用）。
+     */
+    interface ParamField {
+        String IMAGE_LIST = "image_list";
+        String DOCUMENT_LIST = "document_list";
+        String AUDIO_LIST = "audio_list";
+        String OTHER_LIST = "other_list";
+        String CHAT_ID = "chat_id";
+        String CHAT_RECORD_ID = "chat_record_id";
+        String CHUNK_ID = "chunk_id";
+        String CHUNK_ID_CAMEL = "chunkId";
+        String CHAT_USER_ID = "chat_user_id";
+        String CHAT_USER_TYPE = "chat_user_type";
+        String CHAT_USER = "chat_user";
+        String CHAT_USER_GROUP = "chat_user_group";
+        String HISTORY_CHAT_RECORD = "history_chat_record";
+        String POSITION = "position";
+        String CHAT_PARAMS = "chat_params";
+        String CHAT_STATE = "chat_state";
+        String ACTION_ID = "action_id";
+        String KNOWLEDGE_ID = "knowledge_id";
+        String DATA_SOURCE = "data_source";
+        String DEBUG = "debug";
+        String NODE_DETAILS = "node_details";
     }
 
     /**
@@ -181,6 +216,18 @@ public interface WorkflowConstants {
         String IS_SUBMIT = "isSubmit";
         String FORM_RENDER_TAG = "form_render";
         String CARD_SELECTION_RENDER_TAG = "card_selection_render";
+        String ASSIGNMENT_METHOD_REF = "ref_variables";
+        String FORM_FIELD_TYPE_REFERENCING = "referencing";
+
+        /** 表单字段输入类型（值与前端配置保持一致，使用 PascalCase）。 */
+        interface InputType {
+            String SINGLE_SELECT = "SingleSelect";
+            String MULTI_SELECT = "MultiSelect";
+            String RADIO_CARD = "RadioCard";
+            String RADIO_ROW = "RadioRow";
+            String MULTI_ROW = "MultiRow";
+            String JSON_INPUT = "JsonInput";
+        }
     }
 
     /**
@@ -229,6 +276,7 @@ public interface WorkflowConstants {
         String CHAT_ID = "chatId";
         String CHAT_RECORD_ID = "chatRecordId";
         String HISTORY_MESSAGE = "historyMessage";
+        String NODE_DETAILS = "node_details";
         String CHAT_FIELDS = "chatFields";
         String GLOBAL_FIELDS = "globalFields";
         String SYSTEM = "system";
@@ -278,6 +326,21 @@ public interface WorkflowConstants {
         String GLOBAL_PREFIX = "global.";
         String CHAT_PREFIX = "chat.";
         String LOOP_PREFIX = "loop.";
+    }
+
+    /**
+     * 其它在多个节点间复用的通用字段键名
+     */
+    interface CommonField {
+        String CHILDREN = "children";
+        String VALUE = "value";
+        String NAME = "name";
+        String KEY = "key";
+        String DEFAULT_VALUE = "default_value";
+        String AND = "AND";
+        String ARGUMENTS = "arguments";
+        String ERROR_MESSAGE = "error_message";
+        String LAST_CONTEXT = "last_context";
     }
 
     /**

@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.message;
+import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
 
 import com.maxkb4j.workflow.enums.NodeStatus;
 
@@ -46,9 +47,9 @@ public final class FormContent extends Content {
 
     @Override
     protected void writeOwnFields(Map<String, Object> target) {
-        target.put("formFieldList", formFieldList);
-        target.put("formContentFormat", formContentFormat);
-        target.put("isSubmit", submitted);
-        target.put("formData", formData);
+        target.put(FormField.FORM_FIELD_LIST, formFieldList);
+        target.put(FormField.FORM_CONTENT_FORMAT, formContentFormat);
+        target.put(FormField.IS_SUBMIT, submitted);
+        target.put(FormField.FORM_DATA, formData);
     }
 }

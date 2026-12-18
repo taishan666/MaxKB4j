@@ -1,10 +1,14 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.LoopField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.WorkflowContext;
 import com.maxkb4j.workflow.enums.NodeStatus;
+import com.maxkb4j.workflow.enums.NodeType;
 import com.maxkb4j.workflow.execution.Execution;
 import com.maxkb4j.workflow.execution.ExecutionCallback;
 import com.maxkb4j.workflow.graph.WorkflowGraph;
@@ -41,15 +45,15 @@ public class LoopNode extends WorkflowNode {
     /** 无限循环的轮数上限，防止配置错误导致无限执行。 */
     private static final int MAX_LOOP_COUNT = 1000;
     /** 数组遍历模式。 */
-    private static final String LOOP_TYPE_ARRAY = "ARRAY";
+    private static final String LOOP_TYPE_ARRAY = LoopField.LOOP_TYPE_ARRAY;
     /** 无限循环模式。 */
-    private static final String LOOP_TYPE_INFINITE = "LOOP";
+    private static final String LOOP_TYPE_INFINITE = LoopField.LOOP_TYPE_INFINITE;
     /** 循环体起始节点 id。 */
-    private static final String LOOP_START_NODE_ID = "loop-start-node";
+    private static final String LOOP_START_NODE_ID = NodeType.LOOP_START.getKey();
     /** 单轮子执行的超时时间。 */
     private static final long ITERATION_TIMEOUT_MINUTES = 30;
     /** 执行参数中暂停位置的键。 */
-    private static final String POSITION_PARAM = "position";
+    private static final String POSITION_PARAM = ParamField.POSITION;
     /** 执行参数中内容块 id 的键。 */
     private static final String CHUNK_ID_PARAM = "chunk_id";
 
@@ -101,7 +105,7 @@ public class LoopNode extends WorkflowNode {
                 return;
             }
             if (outcome.error() != null) {
-                scope().write("error_message", String.valueOf(outcome.error().getMessage()));
+                scope().write(CommonField.ERROR_MESSAGE, String.valueOf(outcome.error().getMessage()));
                 complete(NodeStatus.FAIL, null, outcome.error(), null);
                 return;
             }
@@ -131,8 +135,8 @@ public class LoopNode extends WorkflowNode {
 
         Map<String, Object> parameters = new LinkedHashMap<>(scope().parameters());
         parameters.put("index", index);
-        parameters.put("item", item);
-        parameters.put("position", childPosition);
+        parameters.put(LoopField.ITEM, item);
+        parameters.put(ParamField.POSITION, childPosition);
         if (childPosition == null) {
             // 非续跑轮次不能沿用上一轮的块 id，否则多轮表单的块会互相覆盖
             parameters.remove("chunk_id");
@@ -167,7 +171,7 @@ public class LoopNode extends WorkflowNode {
         if (childPosition != null && childPosition.id() != null && bodyGraph.contains(childPosition.id())) {
             return childPosition.id();
         }
-        return bodyGraph.contains(LOOP_START_NODE_ID) ? LOOP_START_NODE_ID : "start-node";
+        return bodyGraph.contains(LOOP_START_NODE_ID) ? LOOP_START_NODE_ID : NodeType.START.getKey();
     }
 
     private Position positionParam() {
@@ -224,17 +228,17 @@ public class LoopNode extends WorkflowNode {
     private void writeLoopState(int index, Object item, Map<String, Object> lastContext,
                                 List<List<Map<String, Object>>> iterationDetails, int startIndex) {
         scope().write("index", index);
-        scope().write("item", item);
+        scope().write(LoopField.ITEM, item);
         // 循环变量在循环体内写入父层的 loop 作用域，这里再镜像到本节点作用域，
         // 使循环结束后的下游也能用 [循环节点id, 变量名] 引用
         scope().writeAll(scope().context().scope(WorkflowContext.LOOP));
         if (lastContext != null) {
-            scope().write("last_context", lastContext);
+            scope().write(CommonField.LAST_CONTEXT, lastContext);
         }
 
-        detail().put("children", mergeChildren(iterationDetails, startIndex));
-        detail().put("current_index", index);
-        detail().put("current_item", item);
+        detail().put(CommonField.CHILDREN, mergeChildren(iterationDetails, startIndex));
+        detail().put(LoopField.CURRENT_INDEX, index);
+        detail().put(LoopField.CURRENT_ITEM, item);
     }
 
     /**
@@ -244,7 +248,7 @@ public class LoopNode extends WorkflowNode {
     private List<List<Map<String, Object>>> mergeChildren(List<List<Map<String, Object>>> current, int startIndex) {
         List<List<Map<String, Object>>> merged = new ArrayList<>();
         Map<String, Object> prior = priorDetail();
-        Object priorChildren = prior == null ? null : prior.get("children");
+        Object priorChildren = prior == null ? null : prior.get(CommonField.CHILDREN);
         if (priorChildren instanceof List<?> children) {
             // 只保留续跑起点之前的迭代：起点那一轮会被本轮重跑并覆盖
             for (int i = 0; i < Math.min(startIndex, children.size()); i++) {

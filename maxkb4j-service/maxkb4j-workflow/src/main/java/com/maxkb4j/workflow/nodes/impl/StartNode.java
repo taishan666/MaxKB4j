@@ -1,4 +1,10 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.Defaults;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.WorkflowContext;
@@ -22,15 +28,15 @@ import java.util.Map;
 public class StartNode extends WorkflowNode {
 
     /** 全局变量中当前时间的键。 */
-    private static final String TIME = "time";
+    private static final String TIME = ChatField.TIME;
     /** 全局变量中历史上下文的键。 */
-    private static final String HISTORY_CONTEXT = "historyContext";
+    private static final String HISTORY_CONTEXT = ChatField.HISTORY_CONTEXT;
     /** 节点配置中全局变量声明的键。 */
-    private static final String GLOBAL_FIELDS = "globalFields";
+    private static final String GLOBAL_FIELDS = ChatField.GLOBAL_FIELDS;
     /** 节点配置中会话变量声明的键。 */
-    private static final String CHAT_FIELDS = "chatFields";
+    private static final String CHAT_FIELDS = ChatField.CHAT_FIELDS;
     /** 声明的变量缺省值。 */
-    private static final String NONE = "None";
+    private static final String NONE = Defaults.NONE;
 
     public StartNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
@@ -40,17 +46,17 @@ public class StartNode extends WorkflowNode {
     protected void execute() {
         Map<String, Object> parameters = scope().parameters();
 
-        scope().write("question", parameters.get("question"));
-        scope().write("image", parameters.get("image_list"));
-        scope().write("document", parameters.get("document_list"));
-        scope().write("audio", parameters.get("audio_list"));
-        scope().write("other", parameters.get("other_list"));
+        scope().write(NodeField.QUESTION, parameters.get(NodeField.QUESTION));
+        scope().write(NodeField.IMAGE, parameters.get(ParamField.IMAGE_LIST));
+        scope().write(NodeField.DOCUMENT, parameters.get(ParamField.DOCUMENT_LIST));
+        scope().write(NodeField.AUDIO, parameters.get(ParamField.AUDIO_LIST));
+        scope().write(NodeField.OTHER, parameters.get(ParamField.OTHER_LIST));
 
-        detail().put("question", parameters.get("question"));
-        detail().put("imageList", parameters.get("image_list"));
-        detail().put("documentList", parameters.get("document_list"));
-        detail().put("audioList", parameters.get("audio_list"));
-        detail().put("otherList", parameters.get("other_list"));
+        detail().put(NodeField.QUESTION, parameters.get(NodeField.QUESTION));
+        detail().put(NodeField.IMAGE_LIST, parameters.get(ParamField.IMAGE_LIST));
+        detail().put(NodeField.DOCUMENT_LIST, parameters.get(ParamField.DOCUMENT_LIST));
+        detail().put(NodeField.AUDIO_LIST, parameters.get(ParamField.AUDIO_LIST));
+        detail().put(NodeField.OTHER_LIST, parameters.get(ParamField.OTHER_LIST));
 
         writeStandardGlobals(parameters);
         echoDeclaredFields(GLOBAL_FIELDS, WorkflowContext.GLOBAL);
@@ -60,14 +66,14 @@ public class StartNode extends WorkflowNode {
     private void writeStandardGlobals(Map<String, Object> parameters) {
         scope().writeTo(WorkflowContext.GLOBAL, TIME,
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-        scope().writeTo(WorkflowContext.GLOBAL, HISTORY_CONTEXT, parameters.get("history_chat_record"));
-        scope().writeTo(WorkflowContext.GLOBAL, "chatId", parameters.get("chat_id"));
-        scope().writeTo(WorkflowContext.GLOBAL, "chatUserId", parameters.get("chat_user_id"));
-        scope().writeTo(WorkflowContext.GLOBAL, "chatUserType", parameters.get("chat_user_type"));
-        scope().writeTo(WorkflowContext.GLOBAL, "chatUser", parameters.get("chat_user"));
-        scope().writeTo(WorkflowContext.GLOBAL, "chatUserGroup", parameters.get("chat_user_group"));
+        scope().writeTo(WorkflowContext.GLOBAL, HISTORY_CONTEXT, parameters.get(ParamField.HISTORY_CHAT_RECORD));
+        scope().writeTo(WorkflowContext.GLOBAL, ChatField.CHAT_ID, parameters.get(ParamField.CHAT_ID));
+        scope().writeTo(WorkflowContext.GLOBAL, ChatField.CHAT_USER_ID, parameters.get(ParamField.CHAT_USER_ID));
+        scope().writeTo(WorkflowContext.GLOBAL, ChatField.CHAT_USER_TYPE, parameters.get(ParamField.CHAT_USER_TYPE));
+        scope().writeTo(WorkflowContext.GLOBAL, ChatField.CHAT_USER, parameters.get(ParamField.CHAT_USER));
+        scope().writeTo(WorkflowContext.GLOBAL, ChatField.CHAT_USER_GROUP, parameters.get(ParamField.CHAT_USER_GROUP));
 
-        Object formData = parameters.get("formData");
+        Object formData = parameters.get(FormField.FORM_DATA);
         if (formData instanceof Map<?, ?> formDataMap) {
             formDataMap.forEach((key, value) ->
                     scope().writeTo(WorkflowContext.GLOBAL, String.valueOf(key), value));
@@ -86,11 +92,11 @@ public class StartNode extends WorkflowNode {
         List<Map<String, Object>> resolved = new ArrayList<>(declared.size());
         for (Map<String, Object> field : declared) {
             Map<String, Object> copy = new LinkedHashMap<>(field);
-            Object key = copy.get("value");
+            Object key = copy.get(CommonField.VALUE);
             if (key != null) {
                 Object value = scope().readFrom(scopeName, key.toString());
-                copy.put("key", key);
-                copy.put("value", value == null ? NONE : value);
+                copy.put(CommonField.KEY, key);
+                copy.put(CommonField.VALUE, value == null ? NONE : value);
             }
             resolved.add(copy);
         }
@@ -99,7 +105,7 @@ public class StartNode extends WorkflowNode {
 
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> declaredFields(String configKey) {
-        Object config = scope().properties().get("config");
+        Object config = scope().properties().get(NodeField.CONFIG);
         if (!(config instanceof Map<?, ?> configMap)) {
             return List.of();
         }

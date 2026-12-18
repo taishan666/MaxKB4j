@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.LoopField;
 
 import com.maxkb4j.workflow.compare.ConditionEvaluator;
 import com.maxkb4j.workflow.context.NodeScope;
@@ -28,8 +29,8 @@ public class LoopBreakNode extends WorkflowNode {
         Params params = scope().params(Params.class);
         boolean isBreak = ConditionEvaluator.assertion(scope(), params.getCondition(), params.getConditionList());
 
-        scope().write("is_break", isBreak);
-        detail().put("is_break", isBreak);
+        scope().write(LoopField.IS_BREAK, isBreak);
+        detail().put(LoopField.IS_BREAK, isBreak);
 
         complete(NodeStatus.SUCCESS, null, null, isBreak ? Signal.BREAK : Signal.NONE);
     }

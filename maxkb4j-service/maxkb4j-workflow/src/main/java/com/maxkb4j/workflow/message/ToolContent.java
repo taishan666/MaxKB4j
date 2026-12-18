@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.message;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 
 import com.maxkb4j.workflow.enums.NodeStatus;
 
@@ -35,8 +37,8 @@ public final class ToolContent extends Content {
 
     @Override
     protected void writeOwnFields(Map<String, Object> target) {
-        target.put("name", name);
-        target.put("arguments", arguments);
-        target.put("content", content);
+        target.put(CommonField.NAME, name);
+        target.put(CommonField.ARGUMENTS, arguments);
+        target.put(NodeField.CONTENT, content);
     }
 }

@@ -13,13 +13,12 @@ import com.maxkb4j.chat.service.ChatApiService;
 import com.maxkb4j.chat.service.ChatEmbedService;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
-import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
-import com.maxkb4j.common.domain.vo.ResultCallback;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.ApiException;
+import com.maxkb4j.common.sse.ChatSseStream;
 import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.I18nUtil;
 import com.maxkb4j.common.util.StpKit;
@@ -37,7 +36,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter;
-import reactor.core.publisher.Flux;
 
 import java.io.IOException;
 import java.util.Map;
@@ -98,7 +96,6 @@ public class ChatApiController {
 
     @Operation(summary = "聊天对话", description = "聊天对话")
     @PostMapping(path = "/chat_message/{chatId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    @SuppressWarnings("ReactiveStreamsUnusedPublisher")
     public Object chatMessage(@PathVariable String chatId, @Valid @RequestBody ChatParams params) {
         String userId = StpKit.USER.getLoginIdAsString();
         String appId = (String) StpKit.USER.getExtra("applicationId");
@@ -110,33 +107,14 @@ public class ChatApiController {
                 .source(ChatSource.ONLINE)
                 .ipAddress(clientIpResolver.getIp())
                 .build();
+        chatService.checkChatAccess(params, chatState);
         if (Boolean.TRUE.equals(params.getStream())) {
-            return Flux.create(sink -> {
-                ResultCallback<ChatMessageVO> callback= new ResultCallback<>() {
-                    @Override
-                    public void onEvent(ChatMessageVO message) {
-                        sink.next(message);
-                    }
-
-                    @Override
-                    public void onComplete() {
-                        sink.complete();
-                    }
-
-                    @Override
-                    public void onError(Throwable e) {
-                        sink.error(e);
-                    }
-                };
-                // 异步执行业务逻辑
-                chatService.chatMessageAsync(params, chatState, callback);
-            });
-        } else {
-            ChatResponse chatResponse = chatService.chatMessage(params, chatState, null);
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                    .body(R.data(chatResponse));
+            return ChatSseStream.of(params, callback -> chatService.chatMessageAsync(params, chatState, callback));
         }
+        ChatResponse chatResponse = chatService.chatMessage(params, chatState, null);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .body(R.data(chatResponse));
     }
 
     @Hidden

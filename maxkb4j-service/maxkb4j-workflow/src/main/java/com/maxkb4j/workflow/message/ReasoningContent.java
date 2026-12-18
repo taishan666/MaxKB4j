@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.message;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.workflow.enums.NodeStatus;
 
@@ -22,6 +23,6 @@ public final class ReasoningContent extends Content {
 
     @Override
     protected void writeOwnFields(Map<String, Object> target) {
-        target.put("content", content);
+        target.put(NodeField.CONTENT, content);
     }
 }

@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.core.assistant.ParameterExtractionAssistant;
@@ -50,10 +51,10 @@ public class ParameterExtractionNode extends WorkflowNode {
         // 模型未返回有效内容时以空结果兜底，避免下游 NPE
         Map<String, Object> arguments = result.content() == null ? new HashMap<>() : result.content();
 
-        detail().put("request", request);
+        detail().put(NodeField.REQUEST, request);
         writeUsage(result.tokenUsage());
 
-        scope().write("result", new JSONObject(arguments));
+        scope().write(NodeField.RESULT, new JSONObject(arguments));
         scope().writeAll(arguments);
     }
 
@@ -73,8 +74,8 @@ public class ParameterExtractionNode extends WorkflowNode {
             return;
         }
         recordUsage(tokenUsage.inputTokenCount(), tokenUsage.outputTokenCount());
-        detail().put("messageTokens", tokenUsage.inputTokenCount());
-        detail().put("answerTokens", tokenUsage.outputTokenCount());
+        detail().put(NodeField.MESSAGE_TOKENS, tokenUsage.inputTokenCount());
+        detail().put(NodeField.ANSWER_TOKENS, tokenUsage.outputTokenCount());
     }
 
     /**

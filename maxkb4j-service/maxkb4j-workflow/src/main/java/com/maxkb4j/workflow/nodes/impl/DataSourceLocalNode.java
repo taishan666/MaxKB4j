@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 
 import com.maxkb4j.common.domain.dto.OssFile;
 import com.maxkb4j.workflow.context.NodeScope;
@@ -15,7 +17,7 @@ import java.util.List;
 public class DataSourceLocalNode extends WorkflowNode {
 
     /** 执行参数中数据源的键。 */
-    private static final String DATA_SOURCE_PARAM = "data_source";
+    private static final String DATA_SOURCE_PARAM = ParamField.DATA_SOURCE;
 
     public DataSourceLocalNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
@@ -27,7 +29,7 @@ public class DataSourceLocalNode extends WorkflowNode {
         List<OssFile> fileList = dataSource == null || dataSource.getFileList() == null
                 ? List.of()
                 : dataSource.getFileList();
-        scope().write("fileList", fileList);
+        scope().write(NodeField.FILE_LIST, fileList);
     }
 
     private DataSource dataSource() {

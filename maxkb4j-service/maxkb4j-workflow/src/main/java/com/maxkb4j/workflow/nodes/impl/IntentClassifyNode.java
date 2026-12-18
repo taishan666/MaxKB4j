@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.exception.ApiException;
@@ -61,7 +63,7 @@ public class IntentClassifyNode extends WorkflowNode {
 
         List<ChatMessage> historyMessages = HistoryResolver.resolve(
                 scope(), params.getDialogueNumber(), DialogueType.WORK_FLOW.name(), id());
-        detail().put("historyMessage", MessageConverter.formatHistoryMessages(historyMessages));
+        detail().put(ChatField.HISTORY_MESSAGE, MessageConverter.formatHistoryMessages(historyMessages));
 
         IntentClassifyAssistant assistant = AiServiceFactory.builder(IntentClassifyAssistant.class)
                 .chatModel(chatModel)
@@ -75,14 +77,14 @@ public class IntentClassifyNode extends WorkflowNode {
                 .findFirst()
                 .orElse("");
 
-        detail().put("system", IntentClassifyAssistant.SYSTEM_MESSAGE);
-        detail().put("question", queryText);
-        detail().put("answer", category);
+        detail().put(ChatField.SYSTEM, IntentClassifyAssistant.SYSTEM_MESSAGE);
+        detail().put(NodeField.QUESTION, queryText);
+        detail().put(NodeField.ANSWER, category);
         writeUsage(result.tokenUsage());
 
-        scope().write("branch_id", branchId);
-        scope().write("category", category);
-        scope().write("reason", "");
+        scope().write(NodeField.BRANCH_ID_SNAKE, branchId);
+        scope().write(NodeField.CATEGORY, category);
+        scope().write(NodeField.REASON, "");
 
         complete(NodeStatus.SUCCESS, List.of(branchAnchor(branchId)), null, null);
     }
@@ -142,8 +144,8 @@ public class IntentClassifyNode extends WorkflowNode {
             return;
         }
         recordUsage(tokenUsage.inputTokenCount(), tokenUsage.outputTokenCount());
-        detail().put("messageTokens", tokenUsage.inputTokenCount());
-        detail().put("answerTokens", tokenUsage.outputTokenCount());
+        detail().put(NodeField.MESSAGE_TOKENS, tokenUsage.inputTokenCount());
+        detail().put(NodeField.ANSWER_TOKENS, tokenUsage.outputTokenCount());
     }
 
     /**

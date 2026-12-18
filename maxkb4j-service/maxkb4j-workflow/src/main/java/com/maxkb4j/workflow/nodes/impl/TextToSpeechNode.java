@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.AudioField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.domain.dto.OssFile;
@@ -25,9 +27,9 @@ import static com.maxkb4j.workflow.consts.WorkflowConstants.MessageCode;
 public class TextToSpeechNode extends WorkflowNode {
 
     /** 生成音频的文件名前缀。 */
-    private static final String AUDIO_PREFIX = "generated_audio_";
+    private static final String AUDIO_PREFIX = AudioField.GENERATED_AUDIO_PREFIX;
     /** 生成音频的文件扩展名。 */
-    private static final String AUDIO_SUFFIX = ".mp3";
+    private static final String AUDIO_SUFFIX = AudioField.MP3_SUFFIX;
 
     private final IOssService ossService;
     private final IModelProviderService modelFactory;
@@ -56,13 +58,13 @@ public class TextToSpeechNode extends WorkflowNode {
         OssFile ossFile = ossService.uploadFile(
                 AUDIO_PREFIX + UUID.randomUUID() + AUDIO_SUFFIX, audioData);
 
-        detail().put("content", content);
+        detail().put(NodeField.CONTENT, content);
         if (Boolean.TRUE.equals(params.getIsResult())) {
-            detail().put("answer", "<audio src=\"" + ossFile.getUrl()
+            detail().put(NodeField.ANSWER, "<audio src=\"" + ossFile.getUrl()
                     + "\" controls style=\"width: 300px; height: 43px\"></audio>");
         }
 
-        scope().write("result", List.of(ossFile));
+        scope().write(NodeField.RESULT, List.of(ossFile));
     }
 
     /**

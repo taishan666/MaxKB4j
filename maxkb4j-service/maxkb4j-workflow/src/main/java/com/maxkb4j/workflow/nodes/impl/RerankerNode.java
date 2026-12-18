@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.MetadataField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
@@ -94,12 +96,12 @@ public class RerankerNode extends WorkflowNode {
                     continue;
                 }
                 Map<String, Object> metadata = new HashMap<>();
-                metadata.put("title", nullToEmpty(paragraph.getTitle()));
-                metadata.put("similarity", paragraph.getSimilarity() == null ? 0D : paragraph.getSimilarity());
-                metadata.put("knowledgeType", nullToEmpty(paragraph.getKnowledgeType()));
-                metadata.put("knowledgeName", nullToEmpty(paragraph.getKnowledgeName()));
-                metadata.put("documentName", nullToEmpty(paragraph.getDocumentName()));
-                metadata.put("isActive", String.valueOf(paragraph.getIsActive() != null && paragraph.getIsActive()));
+                metadata.put(MetadataField.TITLE, nullToEmpty(paragraph.getTitle()));
+                metadata.put(MetadataField.SIMILARITY, paragraph.getSimilarity() == null ? 0D : paragraph.getSimilarity());
+                metadata.put(MetadataField.KNOWLEDGE_TYPE, nullToEmpty(paragraph.getKnowledgeType()));
+                metadata.put(MetadataField.KNOWLEDGE_NAME, nullToEmpty(paragraph.getKnowledgeName()));
+                metadata.put(MetadataField.DOCUMENT_NAME, nullToEmpty(paragraph.getDocumentName()));
+                metadata.put(MetadataField.IS_ACTIVE, String.valueOf(paragraph.getIsActive() != null && paragraph.getIsActive()));
                 segments.add(TextSegment.from(paragraph.getContent(), Metadata.from(metadata)));
             }
         }
@@ -111,7 +113,7 @@ public class RerankerNode extends WorkflowNode {
         for (int i = 0; i < segments.size() && i < scores.size(); i++) {
             TextSegment segment = segments.get(i);
             Map<String, Object> metadata = segment.metadata().toMap();
-            metadata.put("relevanceScore", scores.get(i));
+            metadata.put(NodeField.RELEVANCE_SCORE, scores.get(i));
             results.add(new RerankResult(segment.text(), metadata));
         }
         return results;
@@ -124,12 +126,12 @@ public class RerankerNode extends WorkflowNode {
         double similarity = setting.getSimilarity() == null ? 0 : setting.getSimilarity();
         List<RerankResult> filtered = documentList.stream()
                 .filter(result -> {
-                    Object score = result.getMetadata().get("relevanceScore");
+                    Object score = result.getMetadata().get(NodeField.RELEVANCE_SCORE);
                     return score instanceof Double value && value > similarity;
                 })
                 .sorted((left, right) -> Double.compare(
-                        (Double) right.getMetadata().get("relevanceScore"),
-                        (Double) left.getMetadata().get("relevanceScore")))
+                        (Double) right.getMetadata().get(NodeField.RELEVANCE_SCORE),
+                        (Double) left.getMetadata().get(NodeField.RELEVANCE_SCORE)))
                 .toList();
 
         Integer topN = setting.getTopN();
@@ -147,10 +149,10 @@ public class RerankerNode extends WorkflowNode {
 
     private void writeResults(String question, List<RerankResult> documentList,
                               List<RerankResult> resultList, String result, RerankerSetting setting) {
-        detail().put("question", question == null ? "" : question);
-        detail().put("documentList", documentList);
-        scope().write("resultList", resultList);
-        scope().write("result", result);
+        detail().put(NodeField.QUESTION, question == null ? "" : question);
+        detail().put(NodeField.DOCUMENT_LIST, documentList);
+        scope().write(NodeField.RESULT_LIST, resultList);
+        scope().write(NodeField.RESULT, result);
     }
 
     private static String nullToEmpty(Object value) {

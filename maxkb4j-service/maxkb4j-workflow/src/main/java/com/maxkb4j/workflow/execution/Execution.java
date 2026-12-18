@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.execution;
+import com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
 
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.WorkflowContext;
@@ -43,7 +44,7 @@ import java.util.concurrent.TimeoutException;
 public final class Execution {
 
     /** 节点详情中承载节点 id 的键，用于在上一轮详情里定位起点节点。 */
-    private static final String NODE_ID_KEY = "nodeId";
+    private static final String NODE_ID_KEY = RuntimeDetailField.NODE_ID;
 
     private final WorkflowGraph graph;
     private final WorkflowContext context;

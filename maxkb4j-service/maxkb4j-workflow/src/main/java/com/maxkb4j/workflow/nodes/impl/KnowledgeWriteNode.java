@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
@@ -19,9 +21,9 @@ import java.util.List;
 public class KnowledgeWriteNode extends WorkflowNode {
 
     /** 执行参数中知识库 id 的键。 */
-    private static final String KNOWLEDGE_ID_PARAM = "knowledge_id";
+    private static final String KNOWLEDGE_ID_PARAM = ParamField.KNOWLEDGE_ID;
     /** 执行参数中调试标记的键。 */
-    private static final String DEBUG_PARAM = "debug";
+    private static final String DEBUG_PARAM = ParamField.DEBUG;
 
     private final IDocumentService documentService;
 
@@ -34,7 +36,7 @@ public class KnowledgeWriteNode extends WorkflowNode {
     protected void execute() {
         Params params = scope().params(Params.class);
         Object value = scope().resolve(params.getDocumentList());
-        detail().put("write_content", value);
+        detail().put(NodeField.WRITE_CONTENT, value);
 
         if (Boolean.TRUE.equals(scope().parameter(DEBUG_PARAM))) {
             return;

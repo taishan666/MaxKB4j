@@ -1,4 +1,9 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.UserSelectField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.model.form.RadioCardField;
@@ -25,13 +30,13 @@ import java.util.Map;
 public class UserSelectNode extends WorkflowNode {
 
     /** 卡片选择渲染标签，前端据此解析出交互组件。 */
-    private static final String CARD_SELECTION_RENDER_TAG = "card_selection_render";
+    private static final String CARD_SELECTION_RENDER_TAG = FormField.CARD_SELECTION_RENDER_TAG;
     /** 表单数据中承载选中分支 id 的键。 */
-    private static final String SELECT_CARD = "select-card";
+    private static final String SELECT_CARD = UserSelectField.SELECT_CARD;
     /** 执行参数中暂停位置的键。 */
-    private static final String POSITION_PARAM = "position";
+    private static final String POSITION_PARAM = ParamField.POSITION;
     /** 执行参数中表单数据的键。 */
-    private static final String FORM_DATA_PARAM = "formData";
+    private static final String FORM_DATA_PARAM = FormField.FORM_DATA;
 
     public UserSelectNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
@@ -56,15 +61,15 @@ public class UserSelectNode extends WorkflowNode {
                     .findFirst()
                     .orElse("");
 
-            scope().write("isSubmit", true);
-            scope().write("formData", formData);
-            scope().write("branch_id", branchId);
-            scope().write("branch_name", branchName);
-            detail().put("formData", formData);
-            detail().put("branch_id", branchId);
-            detail().put("branch_name", branchName);
-            detail().put("isSubmit", true);
-            detail().put("chatRecordId", scope().parameter("chat_record_id"));
+            scope().write(FormField.IS_SUBMIT, true);
+            scope().write(FormField.FORM_DATA, formData);
+            scope().write(NodeField.BRANCH_ID_SNAKE, branchId);
+            scope().write(NodeField.BRANCH_NAME_SNAKE, branchName);
+            detail().put(FormField.FORM_DATA, formData);
+            detail().put(NodeField.BRANCH_ID_SNAKE, branchId);
+            detail().put(NodeField.BRANCH_NAME_SNAKE, branchName);
+            detail().put(FormField.IS_SUBMIT, true);
+            detail().put(ChatField.CHAT_RECORD_ID, scope().parameter(ParamField.CHAT_RECORD_ID));
 
             complete(NodeStatus.SUCCESS, List.of(branchAnchor(branchId)), null, Signal.NONE);
             return;
@@ -78,14 +83,14 @@ public class UserSelectNode extends WorkflowNode {
         List<RadioCardField> formFieldList = List.of(new RadioCardField(labelName, SELECT_CARD, options));
 
         JSONObject formSetting = new JSONObject();
-        formSetting.put("formFieldList", formFieldList);
+        formSetting.put(FormField.FORM_FIELD_LIST, formFieldList);
         String answer = "<" + CARD_SELECTION_RENDER_TAG + ">" + formSetting + "</" + CARD_SELECTION_RENDER_TAG + ">";
 
-        scope().write("formFieldList", formFieldList);
-        scope().write("isSubmit", false);
-        detail().put("answer", answer);
-        detail().put("isSubmit", false);
-        detail().put("chatRecordId", scope().parameter("chat_record_id"));
+        scope().write(FormField.FORM_FIELD_LIST, formFieldList);
+        scope().write(FormField.IS_SUBMIT, false);
+        detail().put(NodeField.ANSWER, answer);
+        detail().put(FormField.IS_SUBMIT, false);
+        detail().put(ChatField.CHAT_RECORD_ID, scope().parameter(ParamField.CHAT_RECORD_ID));
         emit(new TextContent(id(), answer, NodeStatus.SUCCESS, nodeInfo(), Position.of(id())));
 
         complete(NodeStatus.SUCCESS, null, null, Signal.FORM);

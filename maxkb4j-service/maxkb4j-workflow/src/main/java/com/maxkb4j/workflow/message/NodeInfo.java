@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.message;
+import com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 
 import com.maxkb4j.workflow.enums.NodeStatus;
 
@@ -13,8 +15,8 @@ public record NodeInfo(String id, String name, NodeStatus status) {
     public Map<String, Object> toMap() {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", id);
-        map.put("name", name);
-        map.put("status", status == null ? null : status.name());
+        map.put(CommonField.NAME, name);
+        map.put(RuntimeDetailField.STATUS, status == null ? null : status.name());
         return map;
     }
 }

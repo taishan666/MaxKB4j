@@ -1,4 +1,8 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.DataSourceField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.HttpField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 
 import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.service.IDocumentWebService;
@@ -17,9 +21,9 @@ import java.util.Map;
 public class DataSourceWebNode extends WorkflowNode {
 
     /** 执行参数中数据源的键。 */
-    private static final String DATA_SOURCE_PARAM = "data_source";
+    private static final String DATA_SOURCE_PARAM = ParamField.DATA_SOURCE;
     /** 选择器缺省值：抓取整个 body。 */
-    private static final String DEFAULT_SELECTOR = "body";
+    private static final String DEFAULT_SELECTOR = HttpField.BODY;
 
     private final IDocumentWebService documentWebService;
 
@@ -32,7 +36,7 @@ public class DataSourceWebNode extends WorkflowNode {
     protected void execute() {
         Object value = scope().parameter(DATA_SOURCE_PARAM);
         if (!(value instanceof DataSource dataSource) || dataSource.getSourceUrl() == null) {
-            scope().write("documentList", List.of());
+            scope().write(NodeField.DOCUMENT_LIST, List.of());
             return;
         }
 
@@ -41,11 +45,11 @@ public class DataSourceWebNode extends WorkflowNode {
         List<DocumentSimple> documents = documentWebService.getDocumentList(sourceUrl, selector, true);
 
         Map<String, Object> inputParams = new LinkedHashMap<>();
-        inputParams.put("sourceUrl", sourceUrl);
-        inputParams.put("selector", selector);
-        detail().put("inputParams", inputParams);
-        detail().put("outputParams", documents);
+        inputParams.put(DataSourceField.SOURCE_URL, sourceUrl);
+        inputParams.put(DataSourceField.SELECTOR, selector);
+        detail().put(DataSourceField.INPUT_PARAMS, inputParams);
+        detail().put(DataSourceField.OUTPUT_PARAMS, documents);
 
-        scope().write("documentList", documents);
+        scope().write(NodeField.DOCUMENT_LIST, documents);
     }
 }

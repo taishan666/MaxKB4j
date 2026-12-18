@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.common.domain.dto.OssFile;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
@@ -51,11 +52,11 @@ public class DocumentExtractNode extends WorkflowNode {
         }
 
         String content = String.join(SPLITTER, contentList);
-        scope().write("content", content);
-        scope().write("documentList", documents);
+        scope().write(NodeField.CONTENT, content);
+        scope().write(NodeField.DOCUMENT_LIST, documents);
 
-        detail().put("content", content.split(SPLITTER));
-        detail().put("documentList", documents);
+        detail().put(NodeField.CONTENT, content.split(SPLITTER));
+        detail().put(NodeField.DOCUMENT_LIST, documents);
     }
 
     private List<OssFile> ossFiles(Object resolved) {

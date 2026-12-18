@@ -1,4 +1,8 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.VariableField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 
 import com.maxkb4j.common.cache.ChatInfoStore;
 import com.maxkb4j.common.domain.dto.ChatInfo;
@@ -21,14 +25,14 @@ import java.util.Map;
  */
 public class VariableAssignNode extends WorkflowNode {
 
-    private static final String FIELDS = "fields";
-    private static final String SOURCE = "source";
-    private static final String REFERENCE = "reference";
-    private static final String VALUE = "value";
-    private static final String NAME = "name";
-    private static final String INPUT_VALUE = "input_value";
-    private static final String OUTPUT_VALUE = "output_value";
-    private static final String CHAT_ID = "chatId";
+    private static final String FIELDS = NodeField.FIELDS;
+    private static final String SOURCE = NodeField.SOURCE;
+    private static final String REFERENCE = VariableField.REFERENCE;
+    private static final String VALUE = CommonField.VALUE;
+    private static final String NAME = CommonField.NAME;
+    private static final String INPUT_VALUE = VariableField.INPUT_VALUE;
+    private static final String OUTPUT_VALUE = VariableField.OUTPUT_VALUE;
+    private static final String CHAT_ID = ChatField.CHAT_ID;
 
     private final ChatInfoStore chatInfoStore;
 

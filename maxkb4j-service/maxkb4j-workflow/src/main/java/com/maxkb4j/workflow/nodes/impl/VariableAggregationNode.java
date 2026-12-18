@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.VariableStrategy;
 
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.graph.WorkflowGraph;
@@ -17,9 +19,9 @@ import java.util.function.Function;
 public class VariableAggregationNode extends WorkflowNode {
 
     /** 取第一个非空值。 */
-    private static final String STRATEGY_FIRST_NON_NULL = "first_non_null";
+    private static final String STRATEGY_FIRST_NON_NULL = VariableStrategy.FIRST_NON_NULL;
     /** 把所有值收集成列表。 */
-    private static final String STRATEGY_VARIABLE_TO_JSON = "variable_to_json";
+    private static final String STRATEGY_VARIABLE_TO_JSON = VariableStrategy.VARIABLE_TO_JSON;
     /** 引用不完整时展示的节点名。 */
     private static final String UNKNOWN_NODE = "未知节点";
 
@@ -50,8 +52,8 @@ public class VariableAggregationNode extends WorkflowNode {
             }
         }
 
-        detail().put("strategy", strategyName);
-        detail().put("groupList", groupList);
+        detail().put(NodeField.STRATEGY, strategyName);
+        detail().put(NodeField.GROUP_LIST, groupList);
     }
 
     /**

@@ -27,11 +27,15 @@ import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.vo.ResultCallback;
+import com.maxkb4j.common.context.UserContext;
+import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.AccessNumLimitException;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.util.BeanUtil;
+import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.StpKit;
+import com.maxkb4j.system.service.IChatUserService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -63,6 +67,9 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     private final ApplicationChatShareLinkMapper chatShareLinkMapper;
     private final ChatHistory chatHistory;
     private final ChatServiceBuilder chatServiceBuilder;
+    private final UserContext userContext;
+    private final IChatUserService chatUserService;
+    private final ClientIpResolver clientIpResolver;
 
 
     public IPage<ApplicationChatEntity> chatLogs(String appId, int page, int size, ChatQueryDTO query) {
@@ -129,35 +136,56 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     /**
-     * 解析重新回答的目标记录。缓存只保留最近 100 条，未命中时必须按 chatId + recordId 查库；
-     * 不存在的记录直接拒绝，避免被误当作新增记录而覆盖数据并重复增加会话计数。
-     */
-    ChatRecordDTO resolveChatRecord(List<ChatRecordDTO> historyChatRecordList, String chatRecordId) {
-        return historyChatRecordList.stream()
-                .filter(e -> Objects.equals(e.getId(), chatRecordId))
-                .findFirst()
-                .orElse(null);
-    }
-
-    /**
-     * 异步执行对话，并负责 SSE 流的统一收尾。
+     * 异步执行对话，并负责统一收尾。
      * <p>
-     * sink 错误出口唯一：业务抛出异常时由本方法的 whenComplete 统一 tryEmitError；
-     * 业务正常返回时由业务侧自行 emit 终止信号，本方法不再重复 emit。
-     * 约定：下层（pipeline/workflow）不得先向 sink emit 错误再抛异常，否则会重复收尾。
+     * 错误出口唯一：业务抛出异常时由本方法的 whenComplete 统一走 callback.onError；
+     * 业务正常返回时由业务侧自行调用 callback.onComplete，本方法不再重复收尾。
+     * 约定：下层（pipeline/workflow）不得先向 callback 报错再抛异常，否则会重复收尾。
      * </p>
      */
-    public void chatMessageAsync(ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
+    public CompletableFuture<Void> chatMessageAsync(ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
-        CompletableFuture
-                .runAsync(() -> chatMessage(chatParams, chatState, safeCallback), chatTaskExecutor)
-                .whenComplete((ignored, throwable) -> {
-                    if (throwable == null) {
-                        return;
-                    }
-                    log.error("Async chatMessage failed", throwable);
-                    safeCallback.onError(throwable);
-                });
+        CompletableFuture<Void> task = CompletableFuture
+                .runAsync(() -> chatMessage(chatParams, chatState, safeCallback), chatTaskExecutor);
+        task.whenComplete((ignored, throwable) -> {
+            if (throwable == null) {
+                return;
+            }
+            log.error("Async chatMessage failed", throwable);
+            safeCallback.onError(throwable);
+        });
+        return task;
+    }
+
+    @Override
+    public ChatState debugChatState(String appId, ChatParams chatParams) {
+        String chatUserId = userContext.getUserId();
+        return ChatState.builder()
+                .appId(appId)
+                .chatUserId(chatUserId)
+                .chatUserType(ChatUserType.SYSTEM_USER)
+                .chatUser(chatUserService.resolveChatUser(ChatUserType.SYSTEM_USER, chatUserId, chatParams.getFormData()))
+                .chatUserGroup(new JSONObject())
+                .source(ChatSource.ONLINE)
+                .ipAddress(clientIpResolver.getIp())
+                .build();
+    }
+
+    @Override
+    public void checkChatAccess(ChatParams chatParams, ChatState chatState) {
+        String chatId = chatParams.getChatId();
+        ApplicationChatEntity chat = this.getById(chatId);
+        if (chat != null && (!Objects.equals(chat.getApplicationId(), chatState.getAppId())
+                || !Objects.equals(chat.getChatUserId(), chatState.getChatUserId()))) {
+            throw new ApiException("chat.not.exists");
+        }
+        String chatRecordId = chatParams.getChatRecordId();
+        if (StringUtils.isNotBlank(chatRecordId) && !chatRecordService.lambdaQuery()
+                .eq(ApplicationChatRecordEntity::getId, chatRecordId)
+                .eq(ApplicationChatRecordEntity::getChatId, chatId)
+                .exists()) {
+            throw new ApiException("chat.record.not.exists");
+        }
     }
 
     /**

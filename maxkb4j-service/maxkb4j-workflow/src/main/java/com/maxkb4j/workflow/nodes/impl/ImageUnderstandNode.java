@@ -1,4 +1,6 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.util.MessageConverter;
@@ -40,10 +42,10 @@ public class ImageUnderstandNode extends StreamingModelNode {
                 scope(), params.getDialogueNumber(), params.getDialogueType(), id());
         List<Content> contents = buildImageContents(params.getImageList());
 
-        detail().put("system", systemPrompt);
-        detail().put("historyMessage", MessageConverter.formatHistoryMessages(historyMessages));
-        detail().put("question", userPrompt);
-        detail().put("hasImages", !contents.isEmpty());
+        detail().put(ChatField.SYSTEM, systemPrompt);
+        detail().put(ChatField.HISTORY_MESSAGE, MessageConverter.formatHistoryMessages(historyMessages));
+        detail().put(NodeField.QUESTION, userPrompt);
+        detail().put(NodeField.HAS_IMAGES, !contents.isEmpty());
 
         ModelConfig modelConfig = resolveModelConfig(params);
         Assistant assistant = buildAssistant(modelConfig, systemPrompt, historyMessages, List.of());
@@ -58,7 +60,7 @@ public class ImageUnderstandNode extends StreamingModelNode {
 
     @Override
     protected void onImageContentsBuilt(List<?> imageFiles) {
-        detail().put("imageList", imageFiles);
+        detail().put(NodeField.IMAGE_LIST, imageFiles);
     }
 
     /**

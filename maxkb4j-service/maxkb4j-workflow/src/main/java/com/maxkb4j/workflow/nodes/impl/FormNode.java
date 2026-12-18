@@ -1,4 +1,8 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.Defaults;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
@@ -34,30 +38,32 @@ import java.util.regex.Pattern;
 public class FormNode extends WorkflowNode {
 
     /** 表单配置取自引用变量。 */
-    private static final String FORM_FIELD_TYPE_REFERENCING = "referencing";
+    private static final String FORM_FIELD_TYPE_REFERENCING = FormField.FORM_FIELD_TYPE_REFERENCING;
     /** 选项列表取自引用变量。 */
-    private static final String ASSIGNMENT_METHOD_REF = "ref_variables";
+    private static final String ASSIGNMENT_METHOD_REF = FormField.ASSIGNMENT_METHOD_REF;
     /** 默认值取自引用变量。 */
-    private static final String DEFAULT_VALUE_ASSIGNMENT_METHOD_REF = "ref_variables";
+    private static final String DEFAULT_VALUE_ASSIGNMENT_METHOD_REF = FormField.ASSIGNMENT_METHOD_REF;
     /** 需要解析选项列表的选择器类型。 */
-    private static final Set<String> SELECT_INPUT_TYPES =
-            Set.of("SingleSelect", "MultiSelect", "RadioCard", "RadioRow", "MultiRow");
+    private static final Set<String> SELECT_INPUT_TYPES = Set.of(
+            FormField.InputType.SINGLE_SELECT, FormField.InputType.MULTI_SELECT,
+            FormField.InputType.RADIO_CARD, FormField.InputType.RADIO_ROW, FormField.InputType.MULTI_ROW);
     /** 值为多选的类型。 */
-    private static final Set<String> MULTI_SELECT_TYPES = Set.of("MultiSelect", "MultiRow");
+    private static final Set<String> MULTI_SELECT_TYPES =
+            Set.of(FormField.InputType.MULTI_SELECT, FormField.InputType.MULTI_ROW);
     /** JSON 输入类型。 */
-    private static final String JSON_INPUT_TYPE = "JsonInput";
+    private static final String JSON_INPUT_TYPE = FormField.InputType.JSON_INPUT;
     /** 显隐条件值里的 {@code {{节点名.字段}}} 模板。 */
     private static final Pattern CONDITION_TEMPLATE = Pattern.compile("\\{\\{([^.\\s}]+)\\.([^.\\s}]+)\\}\\}");
 
     /** 执行参数中暂停位置的键。 */
-    private static final String POSITION_PARAM = "position";
+    private static final String POSITION_PARAM = ParamField.POSITION;
     /** 执行参数中表单数据的键。 */
-    private static final String FORM_DATA_PARAM = "formData";
+    private static final String FORM_DATA_PARAM = FormField.FORM_DATA;
     /** 执行参数中内容块 id 的键。 */
-    private static final String CHUNK_ID_PARAM = "chunkId";
+    private static final String CHUNK_ID_PARAM = ParamField.CHUNK_ID_CAMEL;
 
     /** 字段中需要渲染的文本键。 */
-    private static final List<String> RENDERABLE_FIELD_KEYS = List.of("field", "label", "default_value");
+    private static final List<String> RENDERABLE_FIELD_KEYS = List.of("field", "label", CommonField.DEFAULT_VALUE);
 
     public FormNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
@@ -93,7 +99,7 @@ public class FormNode extends WorkflowNode {
         }
 
         if (submitted) {
-            scope().write("formData", formData);
+            scope().write(FormField.FORM_DATA, formData);
             scope().writeAll(formData);
         }
 
@@ -102,10 +108,10 @@ public class FormNode extends WorkflowNode {
             resetFields.add(resetField(field));
         }
 
-        detail().put("isSubmit", submitted);
-        detail().put("formContentFormat", formContentFormat);
-        detail().put("formFieldList", resetFields);
-        detail().put("formData", scope().read("formData"));
+        detail().put(FormField.IS_SUBMIT, submitted);
+        detail().put(FormField.FORM_CONTENT_FORMAT, formContentFormat);
+        detail().put(FormField.FORM_FIELD_LIST, resetFields);
+        detail().put(FormField.FORM_DATA, scope().read(FormField.FORM_DATA));
 
         emit(new FormContent(chunkId, resetFields, formContentFormat, submitted,
                 NodeStatus.SUCCESS, nodeInfo(), Position.of(id()), formData));
@@ -182,15 +188,15 @@ public class FormNode extends WorkflowNode {
             if (optionRef != null && optionRef.size() >= 2) {
                 List<Map<String, Object>> options = toFieldList(scope().resolve(optionRef));
                 field.put("option_list", options);
-                field.put("default_value", defaultOption(options, inputType, field.get("value_field")));
+                field.put(CommonField.DEFAULT_VALUE, defaultOption(options, inputType, field.get("value_field")));
             }
         }
 
         if (JSON_INPUT_TYPE.equals(inputType)
                 && DEFAULT_VALUE_ASSIGNMENT_METHOD_REF.equals(field.get("default_value_assignment_method"))) {
-            List<String> defaultRef = stringList(field.get("default_value"));
+            List<String> defaultRef = stringList(field.get(CommonField.DEFAULT_VALUE));
             if (defaultRef != null && defaultRef.size() >= 2) {
-                field.put("default_value", scope().resolve(defaultRef));
+                field.put(CommonField.DEFAULT_VALUE, scope().resolve(defaultRef));
             }
         }
 
@@ -264,9 +270,9 @@ public class FormNode extends WorkflowNode {
                 if (!conditionField.getFirst().equals(id())) {
                     condition.put("_left", scope().resolve(conditionField));
                 }
-                if (condition.get("value") instanceof String text
+                if (condition.get(CommonField.VALUE) instanceof String text
                         && CONDITION_TEMPLATE.matcher(text).find()) {
-                    condition.put("value", renderConditionValue(text));
+                    condition.put(CommonField.VALUE, renderConditionValue(text));
                 }
             }
             resolved.add(condition);

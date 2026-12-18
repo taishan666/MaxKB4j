@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.service;
+import com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
 
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.domain.vo.Answer;
@@ -16,7 +17,7 @@ import java.util.Map;
 public final class KernelOutputManager implements IWorkflowOutputManager {
 
     /** 详情中承载运行时节点 id 的键，详情以它为键存成对象。 */
-    private static final String RUNTIME_NODE_ID = "runtimeNodeId";
+    private static final String RUNTIME_NODE_ID = RuntimeDetailField.RUNTIME_NODE_ID;
 
     private final Execution execution;
 

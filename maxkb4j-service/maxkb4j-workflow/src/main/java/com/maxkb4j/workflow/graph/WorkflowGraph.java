@@ -1,7 +1,13 @@
 package com.maxkb4j.workflow.graph;
+import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.Scope;
+import com.maxkb4j.workflow.consts.WorkflowConstants.VariableField;
 import com.maxkb4j.workflow.logic.LfEdge;
 import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.logic.LogicFlow;
@@ -23,31 +29,31 @@ import java.util.Set;
 public final class WorkflowGraph {
 
     /** 节点属性中 AND 汇聚标记的键名。 */
-    private static final String CONDITION_KEY = "condition";
+    private static final String CONDITION_KEY = NodeField.CONDITION;
     /** 节点属性中禁用标记的键名。 */
-    private static final String DISABLED_KEY = "disabled";
+    private static final String DISABLED_KEY = NodeField.DISABLED;
     /** 节点属性中节点名称的键名。 */
-    private static final String NODE_NAME_KEY = "nodeName";
+    private static final String NODE_NAME_KEY = RuntimeDetailField.NODE_NAME;
     /** 节点属性中节点数据的键名。 */
-    private static final String NODE_DATA_KEY = "nodeData";
+    private static final String NODE_DATA_KEY = RuntimeDetailField.NODE_DATA;
     /** AND 汇聚标记值。 */
-    private static final String AND = "AND";
+    private static final String AND = CommonField.AND;
     /** 节点属性中节点配置的键名。 */
-    private static final String CONFIG_KEY = "config";
+    private static final String CONFIG_KEY = NodeField.CONFIG;
     /** 节点配置中输出字段声明的键名。 */
-    private static final String FIELDS_KEY = "fields";
+    private static final String FIELDS_KEY = NodeField.FIELDS;
     /** 节点配置中全局变量声明的键名。 */
-    private static final String GLOBAL_FIELDS_KEY = "globalFields";
+    private static final String GLOBAL_FIELDS_KEY = ChatField.GLOBAL_FIELDS;
     /** 节点配置中会话变量声明的键名。 */
-    private static final String CHAT_FIELDS_KEY = "chatFields";
+    private static final String CHAT_FIELDS_KEY = ChatField.CHAT_FIELDS;
     /** 字段声明中字段名的键名。 */
-    private static final String FIELD_VALUE_KEY = "value";
+    private static final String FIELD_VALUE_KEY = VariableField.VALUE;
     /** 每个节点都具备的异常信息字段。 */
-    private static final String EXCEPTION_MESSAGE_FIELD = "exception_message";
+    private static final String EXCEPTION_MESSAGE_FIELD = RuntimeDetailField.EXCEPTION_MESSAGE_SNAKE;
     /** 全局变量声明在模板里的显示名。 */
     private static final String GLOBAL_FIELD_DISPLAY_NAME = "全局变量";
     /** 会话变量声明在模板里的显示名。 */
-    private static final String CHAT_FIELD_DISPLAY_NAME = "chat";
+    private static final String CHAT_FIELD_DISPLAY_NAME = Scope.CHAT;
 
     private final List<LfNode> nodes;
     private final List<LfEdge> edges;
@@ -197,7 +203,7 @@ public final class WorkflowGraph {
      */
     public static boolean isExceptionEnabled(LfNode node) {
         JSONObject properties = node == null ? null : node.getProperties();
-        return properties != null && Boolean.TRUE.equals(properties.getBoolean("enableException"));
+        return properties != null && Boolean.TRUE.equals(properties.getBoolean(NodeField.ENABLE_EXCEPTION));
     }
 
     /**
@@ -220,7 +226,7 @@ public final class WorkflowGraph {
         if (GLOBAL_FIELD_DISPLAY_NAME.equals(displayName)) {
             for (LfNode node : nodes) {
                 if (declaredGlobalFields(node).contains(fieldName)) {
-                    return "global";
+                    return Scope.GLOBAL;
                 }
             }
         }

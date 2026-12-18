@@ -5,6 +5,10 @@ import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.vo.ChildNode;
 import com.maxkb4j.common.domain.vo.ContentPosition;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.model.KnowledgeParams;
 
@@ -29,24 +33,24 @@ public final class WorkflowParameters {
      */
     public static Map<String, Object> forChat(ChatParams chatParams, ChatState chatState) {
         Map<String, Object> parameters = new LinkedHashMap<>();
-        parameters.put("question", chatParams.getMessage() == null ? "" : chatParams.getMessage().getContent());
-        parameters.put("image_list", chatParams.getImageList());
-        parameters.put("document_list", chatParams.getDocumentList());
-        parameters.put("audio_list", chatParams.getAudioList());
-        parameters.put("other_list", chatParams.getOtherList());
-        parameters.put("formData", chatParams.getFormData());
-        parameters.put("chat_id", chatParams.getChatId());
-        parameters.put("chat_record_id", chatParams.getChatRecordId());
-        parameters.put("chunkId", chatParams.getChunkId());
-        parameters.put("chat_user_id", chatState == null ? null : chatState.getChatUserId());
-        parameters.put("chat_user_type", chatState == null ? null : chatState.getChatUserType());
-        parameters.put("chat_user", chatState == null ? null : chatState.getChatUser());
-        parameters.put("chat_user_group", chatState == null ? null : chatState.getChatUserGroup());
-        parameters.put("history_chat_record", history(chatState));
-        parameters.put("position", toPosition(chatParams.getPosition()));
-        parameters.put("chunk_id", chatParams.getChunkId());
-        parameters.put("chat_params", chatParams);
-        parameters.put("chat_state", chatState);
+        parameters.put(NodeField.QUESTION, chatParams.getMessage() == null ? "" : chatParams.getMessage().getContent());
+        parameters.put(ParamField.IMAGE_LIST, chatParams.getImageList());
+        parameters.put(ParamField.DOCUMENT_LIST, chatParams.getDocumentList());
+        parameters.put(ParamField.AUDIO_LIST, chatParams.getAudioList());
+        parameters.put(ParamField.OTHER_LIST, chatParams.getOtherList());
+        parameters.put(FormField.FORM_DATA, chatParams.getFormData());
+        parameters.put(ParamField.CHAT_ID, chatParams.getChatId());
+        parameters.put(ParamField.CHAT_RECORD_ID, chatParams.getChatRecordId());
+        parameters.put(ParamField.CHUNK_ID_CAMEL, chatParams.getChunkId());
+        parameters.put(ParamField.CHAT_USER_ID, chatState == null ? null : chatState.getChatUserId());
+        parameters.put(ParamField.CHAT_USER_TYPE, chatState == null ? null : chatState.getChatUserType());
+        parameters.put(ParamField.CHAT_USER, chatState == null ? null : chatState.getChatUser());
+        parameters.put(ParamField.CHAT_USER_GROUP, chatState == null ? null : chatState.getChatUserGroup());
+        parameters.put(ParamField.HISTORY_CHAT_RECORD, history(chatState));
+        parameters.put(ParamField.POSITION, toPosition(chatParams.getPosition()));
+        parameters.put(ParamField.CHUNK_ID, chatParams.getChunkId());
+        parameters.put(ParamField.CHAT_PARAMS, chatParams);
+        parameters.put(ParamField.CHAT_STATE, chatState);
         return parameters;
     }
 
@@ -75,10 +79,10 @@ public final class WorkflowParameters {
      */
     public static Map<String, Object> forKnowledge(KnowledgeParams knowledgeParams) {
         Map<String, Object> parameters = new LinkedHashMap<>();
-        parameters.put("action_id", knowledgeParams.getActionId());
-        parameters.put("knowledge_id", knowledgeParams.getKnowledgeId());
-        parameters.put("data_source", knowledgeParams.getDataSource());
-        parameters.put("debug", knowledgeParams.isDebug());
+        parameters.put(ParamField.ACTION_ID, knowledgeParams.getActionId());
+        parameters.put(ParamField.KNOWLEDGE_ID, knowledgeParams.getKnowledgeId());
+        parameters.put(ParamField.DATA_SOURCE, knowledgeParams.getDataSource());
+        parameters.put(ParamField.DEBUG, knowledgeParams.isDebug());
         if (knowledgeParams.getKnowledgeBase() != null) {
             parameters.putAll(knowledgeParams.getKnowledgeBase());
         }
@@ -96,9 +100,9 @@ public final class WorkflowParameters {
         List<Map<String, Object>> records = new ArrayList<>();
         for (ChatRecordDTO record : chatState.getHistoryChatRecords()) {
             Map<String, Object> item = new LinkedHashMap<>();
-            item.put("question", record.getProblemText());
-            item.put("answer", record.getAnswerText());
-            item.put("node_details", record.getDetails());
+            item.put(NodeField.QUESTION, record.getProblemText());
+            item.put(NodeField.ANSWER, record.getAnswerText());
+            item.put(ChatField.NODE_DETAILS, record.getDetails());
             records.add(item);
         }
         return records;
