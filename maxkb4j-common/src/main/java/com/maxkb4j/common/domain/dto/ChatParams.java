@@ -10,7 +10,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -46,14 +45,6 @@ public class ChatParams {
     private Map<String, Object> nodeData;
     @Schema(description = "子节点对象", implementation = ChildNode.class)
     private ChildNode childNode;
-    @Schema(description = "音频列表")
-    private List<OssFile> audioList;
-    @Schema(description = "文档列表")
-    private List<OssFile> documentList;
-    @Schema(description = "图片列表")
-    private List<OssFile> imageList;
-    @Schema(description = "其他列表")
-    private List<OssFile> otherList;
     @Schema(description = "是否流式响应；未传时由入口决定（开放接口按非流式，管理端调试按流式）")
     private Boolean stream;
     @Schema(description = "是否重新回答,默认为false")

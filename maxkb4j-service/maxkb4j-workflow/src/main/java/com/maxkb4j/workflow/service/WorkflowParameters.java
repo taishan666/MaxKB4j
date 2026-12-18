@@ -34,10 +34,10 @@ public final class WorkflowParameters {
     public static Map<String, Object> forChat(ChatParams chatParams, ChatState chatState) {
         Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put(NodeField.QUESTION, chatParams.getMessage() == null ? "" : chatParams.getMessage().getContent());
-        parameters.put(ParamField.IMAGE_LIST, chatParams.getImageList());
-        parameters.put(ParamField.DOCUMENT_LIST, chatParams.getDocumentList());
-        parameters.put(ParamField.AUDIO_LIST, chatParams.getAudioList());
-        parameters.put(ParamField.OTHER_LIST, chatParams.getOtherList());
+        parameters.put(ParamField.IMAGE_LIST, chatParams.getMessage().getImageList());
+        parameters.put(ParamField.DOCUMENT_LIST, chatParams.getMessage().getDocumentList());
+        parameters.put(ParamField.AUDIO_LIST, chatParams.getMessage().getAudioList());
+        parameters.put(ParamField.OTHER_LIST, chatParams.getMessage().getOtherList());
         parameters.put(FormField.FORM_DATA, chatParams.getFormData());
         parameters.put(ParamField.CHAT_ID, chatParams.getChatId());
         parameters.put(ParamField.CHAT_RECORD_ID, chatParams.getChatRecordId());

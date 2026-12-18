@@ -39,6 +39,8 @@ public class ChatState {
 
     @Schema(description = "应用id")
     private String appId;
+    @Schema(description = "对话id")
+    private String chatId;
     @Schema(description = "聊天用户id")
     private String chatUserId;
     @Schema(description = "聊天用户类型")

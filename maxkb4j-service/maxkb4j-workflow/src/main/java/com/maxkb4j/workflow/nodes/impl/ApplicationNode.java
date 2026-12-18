@@ -75,14 +75,16 @@ public class ApplicationNode extends WorkflowNode {
         formData.putAll(buildFormData(params.getApiInputFieldList()));
 
         ChatParams subParams = ChatParams.builder()
-                .message(InputMessage.builder().type(MessageType.QUESTION).content(question).build())
-                .chatId(parentParams.getChatId() + "_" + params.getApplicationId())
+                .message(InputMessage.builder()
+                        .type(MessageType.QUESTION)
+                        .content(question)
+                        .imageList(ossFiles(scope().resolve(params.getImageList())))
+                        .audioList(ossFiles(scope().resolve(params.getAudioList())))
+                        .documentList(ossFiles(scope().resolve(params.getDocumentList())))
+                        .otherList(ossFiles(scope().resolve(params.getOtherList())))
+                        .build())
                 .chatRecordId(childChatRecordId(parentParams))
                 .reChat(parentParams.getReChat())
-                .imageList(ossFiles(scope().resolve(params.getImageList())))
-                .audioList(ossFiles(scope().resolve(params.getAudioList())))
-                .documentList(ossFiles(scope().resolve(params.getDocumentList())))
-                .otherList(ossFiles(scope().resolve(params.getOtherList())))
                 .formData(formData)
                 .nodeData(parentParams.getNodeData())
                 .build();
