@@ -55,12 +55,12 @@ public class ChatState {
     private List<ChatRecordDTO> historyChatRecords;
     @Schema(description = "会话变量（按 chatId 加载）")
     private JSONObject chatVariable;
+    @Schema(description = "是否调试模式")
+    @Builder.Default
+    private Boolean debug = false;
 
     public String getChatUserId() {
         if (StringUtils.isBlank(chatUserId)) {
-            // 首次访问时生成并写回字段，保证同一 ChatState 生命周期内所有调用方
-            // （访问统计、对话记录持久化等）拿到同一个 chatUserId，
-            // 避免每次调用生成新 UUID 导致统计与记录错乱
             chatUserId = IdWorker.get32UUID();
         }
         return chatUserId;

@@ -109,13 +109,13 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     public ChatResponse chatMessage(ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
+        ApplicationVO application = applicationService.getAppDetail(chatState.getAppId(), chatState.getDebug());
+        return chatMessage(application,chatParams,chatState,callback);
+    }
+
+    public ChatResponse chatMessage(ApplicationVO application,ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
         // 非流式对话 / MCP tools/call 等调用方不传 callback，归一化为空回调，避免链路中 NPE
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
-        ApplicationVO application = applicationService.getAppDetail(chatState.getAppId(), true);
-        if (Objects.isNull(application)) {
-            safeCallback.onError(new ApiException("application.not.found"));
-            return new ChatResponse();
-        }
         List<ChatRecordDTO> historyChatRecordList = chatHistory.load(chatParams.getChatId());
         chatState.setHistoryChatRecords(historyChatRecordList);
         String chatRecordId=chatParams.getChatRecordId();
@@ -228,8 +228,22 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         return task;
     }
 
+    public CompletableFuture<Void> chatMessageAsync(ApplicationVO application,ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
+        ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
+        CompletableFuture<Void> task = CompletableFuture
+                .runAsync(() -> chatMessage(application,chatParams, chatState, safeCallback), chatTaskExecutor);
+        task.whenComplete((ignored, throwable) -> {
+            if (throwable == null) {
+                return;
+            }
+            log.error("Async chatMessage failed", throwable);
+            safeCallback.onError(throwable);
+        });
+        return task;
+    }
+
     @Override
-    public ChatState buildChatState(String appId, ChatParams chatParams) {
+    public ChatState buildChatState(String appId, ChatParams chatParams,boolean debug) {
         String chatUserId = userContext.getUserId();
         return ChatState.builder()
                 .appId(appId)
@@ -239,11 +253,12 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
                 .chatUserGroup(new JSONObject())
                 .source(ChatSource.ONLINE)
                 .ipAddress(clientIpResolver.getIp())
+                .debug(debug)
                 .build();
     }
 
     @Override
-    public void checkChatAccess(ChatParams chatParams, ChatState chatState) {
+    public ApplicationVO checkChatAccess(ChatParams chatParams, ChatState chatState) {
         String chatId = chatParams.getChatId();
         ApplicationChatEntity chat = this.getById(chatId);
         if (chat != null && (!Objects.equals(chat.getApplicationId(), chatState.getAppId())
@@ -257,6 +272,11 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
                 .exists()) {
             throw new ApiException("chat.record.not.exists");
         }
+        ApplicationVO application = applicationService.getAppDetail(chatState.getAppId(), chatState.getDebug());
+        if (application == null) {
+            throw new ApiException("application.not.exists");
+        }
+        return application;
     }
 
     /**

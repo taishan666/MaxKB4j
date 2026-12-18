@@ -5,8 +5,9 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.ChatDTO;
 import com.maxkb4j.application.dto.HistoricalConversation;
 import com.maxkb4j.application.entity.ApplicationChatEntity;
-import com.maxkb4j.application.service.IApplicationChatService;
 import com.maxkb4j.application.service.IApplicationChatRecordService;
+import com.maxkb4j.application.service.IApplicationChatService;
+import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
@@ -83,15 +84,15 @@ public class ApplicationChatMessageController {
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
         chatParams.setChatId(chatId);
-        ChatState chatState = chatService.buildChatState(id, chatParams);
-        chatService.checkChatAccess(chatParams, chatState);
+        ChatState chatState = chatService.buildChatState(id, chatParams,true);
+        ApplicationVO application=chatService.checkChatAccess(chatParams, chatState);
         chatService.checkChatLimit(chatState);
         if (Boolean.FALSE.equals(chatParams.getStream())) {
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(R.data(chatService.chatMessage(chatParams, chatState, null)));
+                    .body(R.data(chatService.chatMessage(application,chatParams, chatState, null)));
 
         }
-        return ChatSseStream.of(chatParams, callback -> chatService.chatMessageAsync(chatParams, chatState, callback));
+        return ChatSseStream.of(chatParams, callback -> chatService.chatMessageAsync(application,chatParams, chatState, callback));
     }
 }
