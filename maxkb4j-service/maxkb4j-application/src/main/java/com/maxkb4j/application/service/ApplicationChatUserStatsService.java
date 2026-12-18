@@ -1,7 +1,6 @@
 package com.maxkb4j.application.service;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.application.dto.ChatQueryDTO;
 import com.maxkb4j.application.entity.ApplicationChatUserStatsEntity;
@@ -23,10 +22,8 @@ public class ApplicationChatUserStatsService extends ServiceImpl<ApplicationChat
         return baseMapper.getCustomerCountTrend(appId, query);
     }
 
-    public ApplicationChatUserStatsEntity getByUserIdAndAppId(String chatUserId, String appId) {
-        return this.getOne(Wrappers.<ApplicationChatUserStatsEntity>lambdaQuery()
-                .select(ApplicationChatUserStatsEntity::getId, ApplicationChatUserStatsEntity::getAccessNum, ApplicationChatUserStatsEntity::getIntraDayAccessNum)
-                .eq(ApplicationChatUserStatsEntity::getChatUserId, chatUserId).eq(ApplicationChatUserStatsEntity::getApplicationId, appId));
+    public int updateAccessNumIfLessThanLimit(String chatUserId, String applicationId, Integer accessNumLimit){
+        return baseMapper.updateAccessNumIfLessThanLimit(chatUserId, applicationId, accessNumLimit);
     }
 
     /**
@@ -47,10 +44,8 @@ public class ApplicationChatUserStatsService extends ServiceImpl<ApplicationChat
 
     /**
      * 访问计数原子自增（access_num 与 intra_day_access_num 各加 1）。
-     *
-     * @return 受影响行数（0 表示统计行不存在）
      */
-    public int incrementAccessNum(String chatUserId, String appId) {
-        return baseMapper.incrementAccessNum(chatUserId, appId);
+    public void incrementAccessNum(String chatUserId, String appId) {
+        baseMapper.incrementAccessNum(chatUserId, appId);
     }
 }

@@ -1,50 +1,14 @@
 package com.maxkb4j.workflow.nodes;
 
 import com.maxkb4j.application.service.IApplicationChatApi;
-import com.maxkb4j.common.cache.ChatInfoStore;
-import com.maxkb4j.knowledge.service.IDocumentParseApi;
-import com.maxkb4j.knowledge.service.IDocumentApi;
-import com.maxkb4j.knowledge.service.IDocumentSplitApi;
-import com.maxkb4j.knowledge.service.IDocumentWebApi;
-import com.maxkb4j.knowledge.service.IRetrieveApi;
+import com.maxkb4j.knowledge.service.*;
 import com.maxkb4j.model.service.IModelProviderApi;
 import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.tool.service.IToolExecuteService;
 import com.maxkb4j.tool.service.IToolFormatterService;
 import com.maxkb4j.tool.service.IToolProviderService;
 import com.maxkb4j.workflow.enums.NodeType;
-import com.maxkb4j.workflow.nodes.impl.AiChatNode;
-import com.maxkb4j.workflow.nodes.impl.ApplicationNode;
-import com.maxkb4j.workflow.nodes.impl.ConditionNode;
-import com.maxkb4j.workflow.nodes.impl.DataSourceLocalNode;
-import com.maxkb4j.workflow.nodes.impl.DataSourceWebNode;
-import com.maxkb4j.workflow.nodes.impl.DirectReplyNode;
-import com.maxkb4j.workflow.nodes.impl.DocumentExtractNode;
-import com.maxkb4j.workflow.nodes.impl.DocumentSplitNode;
-import com.maxkb4j.workflow.nodes.impl.FormNode;
-import com.maxkb4j.workflow.nodes.impl.HttpNode;
-import com.maxkb4j.workflow.nodes.impl.ImageGenerateNode;
-import com.maxkb4j.workflow.nodes.impl.ImageUnderstandNode;
-import com.maxkb4j.workflow.nodes.impl.IntentClassifyNode;
-import com.maxkb4j.workflow.nodes.impl.KnowledgeWriteNode;
-import com.maxkb4j.workflow.nodes.impl.LoopBreakNode;
-import com.maxkb4j.workflow.nodes.impl.LoopContinueNode;
-import com.maxkb4j.workflow.nodes.impl.LoopNode;
-import com.maxkb4j.workflow.nodes.impl.LoopStartNode;
-import com.maxkb4j.workflow.nodes.impl.McpNode;
-import com.maxkb4j.workflow.nodes.impl.NL2SqlNode;
-import com.maxkb4j.workflow.nodes.impl.ParameterExtractionNode;
-import com.maxkb4j.workflow.nodes.impl.QuestionNode;
-import com.maxkb4j.workflow.nodes.impl.RerankerNode;
-import com.maxkb4j.workflow.nodes.impl.SearchKnowledgeNode;
-import com.maxkb4j.workflow.nodes.impl.SpeechToTextNode;
-import com.maxkb4j.workflow.nodes.impl.StartNode;
-import com.maxkb4j.workflow.nodes.impl.TextToSpeechNode;
-import com.maxkb4j.workflow.nodes.impl.ToolNode;
-import com.maxkb4j.workflow.nodes.impl.UserSelectNode;
-import com.maxkb4j.workflow.nodes.impl.VariableAggregationNode;
-import com.maxkb4j.workflow.nodes.impl.VariableAssignNode;
-import com.maxkb4j.workflow.nodes.impl.VariableSplittingNode;
+import com.maxkb4j.workflow.nodes.impl.*;
 import com.maxkb4j.workflow.registry.NodeFactory;
 import com.maxkb4j.workflow.registry.NodeRegistry;
 import org.springframework.beans.factory.ObjectProvider;
@@ -80,7 +44,7 @@ public class NodeFactoryConfig {
 
     @Bean
     public NodeFactory directReplyNodeFactory() {
-        return NodeFactory.of(NodeType.REPLY, DirectReplyNode::new);
+        return NodeFactory.of(NodeType.REPLY, ReplyNode::new);
     }
 
     @Bean
@@ -134,9 +98,8 @@ public class NodeFactoryConfig {
     // ==================== 依赖业务服务 ====================
 
     @Bean
-    public NodeFactory variableAssignNodeFactory(ObjectProvider<ChatInfoStore> chatInfoStore) {
-        return NodeFactory.of(NodeType.VARIABLE_ASSIGN, (definition, scope) ->
-                new VariableAssignNode(definition, scope, chatInfoStore.getObject()));
+    public NodeFactory variableAssignNodeFactory() {
+        return NodeFactory.of(NodeType.VARIABLE_ASSIGN, VariableAssignNode::new);
     }
 
     @Bean

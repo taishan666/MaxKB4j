@@ -4,8 +4,6 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import lombok.Data;
 
-import java.util.Map;
-
 @Data
 public class ChatResponse {
 
@@ -14,16 +12,16 @@ public class ChatResponse {
     /**
      * 工作流变量上下文快照：表单暂停时由调用方持久化到对话记录，续跑时读回交给引擎恢复。
      */
-    private Map<String, Object> workflowContext;
+    private JSONObject workflowContext;
 
 
     public ChatResponse() {
-        this.workflowContext=Map.of();
+        this.workflowContext=new JSONObject();
         this.messages = new JSONArray();
         this.runDetails = new JSONArray();
     }
 
-    public ChatResponse(Map<String, Object> workflowContext,JSONArray messages, JSONArray runDetails) {
+    public ChatResponse(JSONObject workflowContext,JSONArray messages, JSONArray runDetails) {
         this.workflowContext = workflowContext;
         this.messages = messages;
         this.runDetails = runDetails;
@@ -43,20 +41,12 @@ public class ChatResponse {
         return sumIntField("answerTokens");
     }
 
-    /**
-     * 通用Token求和方法，消除重复的Stream处理逻辑
-     */
-    private int sumIntField(String fieldName) {
-        if (runDetails == null) {
-            return 0;
+    public JSONObject getChatVariable(){
+        if (workflowContext != null&&workflowContext.containsKey("chat")) {
+            return workflowContext.getJSONObject("chat");
         }
-        return runDetails.stream()
-                .map(row -> (JSONObject) row)
-                .filter(row -> row.containsKey(fieldName) && row.get(fieldName) != null)
-                .mapToInt(row -> row.getIntValue(fieldName))
-                .sum();
+        return new JSONObject();
     }
-
 
     public float getRunTime() {
         if (runDetails == null) {
@@ -75,4 +65,22 @@ public class ChatResponse {
     public String getAnswer() {
         return "";
     }
+
+
+
+    /**
+     * 通用Token求和方法，消除重复的Stream处理逻辑
+     */
+    private int sumIntField(String fieldName) {
+        if (runDetails == null) {
+            return 0;
+        }
+        return runDetails.stream()
+                .map(row -> (JSONObject) row)
+                .filter(row -> row.containsKey(fieldName) && row.get(fieldName) != null)
+                .mapToInt(row -> row.getIntValue(fieldName))
+                .sum();
+    }
+
+
 }

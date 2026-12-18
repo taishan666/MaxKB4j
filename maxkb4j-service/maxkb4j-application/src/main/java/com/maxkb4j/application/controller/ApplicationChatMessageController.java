@@ -83,8 +83,9 @@ public class ApplicationChatMessageController {
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
         chatParams.setChatId(chatId);
-        ChatState chatState = chatService.debugChatState(id, chatParams);
+        ChatState chatState = chatService.buildChatState(id, chatParams);
         chatService.checkChatAccess(chatParams, chatState);
+        chatService.checkChatLimit(chatState);
         if (Boolean.FALSE.equals(chatParams.getStream())) {
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_JSON)

@@ -20,9 +20,9 @@ import java.util.List;
  *
  * <p>{@code isResult} 关闭时只把回答写进上下文供下游引用，不向用户输出内容块。</p>
  */
-public class DirectReplyNode extends WorkflowNode {
+public class ReplyNode extends WorkflowNode {
 
-    public DirectReplyNode(LfNode definition, NodeScope scope) {
+    public ReplyNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
     }
 

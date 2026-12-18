@@ -49,7 +49,7 @@ public final class KernelOutputManager implements IWorkflowOutputManager {
     }
 
     @Override
-    public Map<String, Object> contextSnapshot() {
-        return execution.context().snapshot();
+    public JSONObject contextSnapshot() {
+        return new JSONObject(execution.context().snapshot());
     }
 }

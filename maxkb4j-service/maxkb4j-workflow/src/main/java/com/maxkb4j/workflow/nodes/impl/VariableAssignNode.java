@@ -1,11 +1,9 @@
 package com.maxkb4j.workflow.nodes.impl;
-import com.maxkb4j.workflow.consts.WorkflowConstants.VariableField;
-import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+
 import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
-
-import com.maxkb4j.common.cache.ChatInfoStore;
-import com.maxkb4j.common.domain.dto.ChatInfo;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.VariableField;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.WorkflowContext;
 import com.maxkb4j.workflow.enums.ValueType;
@@ -34,12 +32,10 @@ public class VariableAssignNode extends WorkflowNode {
     private static final String OUTPUT_VALUE = VariableField.OUTPUT_VALUE;
     private static final String CHAT_ID = ChatField.CHAT_ID;
 
-    private final ChatInfoStore chatInfoStore;
-
-    public VariableAssignNode(LfNode definition, NodeScope scope, ChatInfoStore chatInfoStore) {
+    public VariableAssignNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
-        this.chatInfoStore = chatInfoStore;
     }
+
 
     @Override
     protected void execute() {
@@ -76,10 +72,7 @@ public class VariableAssignNode extends WorkflowNode {
         switch (scopeName) {
             case WorkflowContext.GLOBAL -> scope().writeTo(WorkflowContext.GLOBAL, varName, value);
             case WorkflowContext.LOOP -> scope().writeTo(WorkflowContext.LOOP, varName, value);
-            case WorkflowContext.CHAT -> {
-                scope().writeTo(WorkflowContext.CHAT, varName, value);
-                syncChatVariable(varName, value);
-            }
+            case WorkflowContext.CHAT -> scope().writeTo(WorkflowContext.CHAT, varName, value);
             default -> {
                 return;
             }
@@ -111,20 +104,6 @@ public class VariableAssignNode extends WorkflowNode {
         }
         Object resolved = scope().resolve(reference);
         return resolved == null ? "" : String.valueOf(resolved);
-    }
-
-    /**
-     * 会话变量要落到会话缓存，跨轮对话才读得到。
-     */
-    private void syncChatVariable(String varName, Object value) {
-        Object chatId = scope().readFrom(WorkflowContext.GLOBAL, CHAT_ID);
-        if (!(chatId instanceof String id) || chatInfoStore == null) {
-            return;
-        }
-        ChatInfo chatInfo = chatInfoStore.get(id);
-        if (chatInfo != null && chatInfo.getChatVariables() != null) {
-            chatInfo.getChatVariables().put(varName, value);
-        }
     }
 
     /**

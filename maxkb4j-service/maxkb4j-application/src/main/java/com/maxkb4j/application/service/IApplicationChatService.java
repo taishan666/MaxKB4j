@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.maxkb4j.application.dto.ChatQueryDTO;
 import com.maxkb4j.application.dto.HistoricalConversation;
 import com.maxkb4j.application.entity.ApplicationChatEntity;
+import com.maxkb4j.common.domain.dto.ChatState;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
@@ -32,4 +33,6 @@ public interface IApplicationChatService extends IApplicationChatApi, IService<A
     void deleteByChatIds(List<String> chatIds);
 
     void chatExport(String appId, List<String> ids, HttpServletResponse response) throws IOException;
+
+
 }

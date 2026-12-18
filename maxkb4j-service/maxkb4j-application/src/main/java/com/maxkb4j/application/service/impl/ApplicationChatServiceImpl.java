@@ -111,10 +111,6 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     public ChatResponse chatMessage(ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
         // 非流式对话 / MCP tools/call 等调用方不传 callback，归一化为空回调，避免链路中 NPE
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
-        if (visitCountOver(chatState)) {
-            safeCallback.onError(new AccessNumLimitException());
-            return new ChatResponse();
-        }
         ApplicationVO application = applicationService.getAppDetail(chatState.getAppId(), true);
         if (Objects.isNull(application)) {
             safeCallback.onError(new ApiException("application.not.found"));
@@ -131,7 +127,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         chatState.setChatVariable(chatEntity.getMeta());
         IChatService chatService = chatServiceBuilder.getChatService(application.getType());
         ChatResponse chatResponse = chatService.chatMessage(application, chatParams, chatState, safeCallback);
-        updateChat(chatParams.getChatId(),chatState.getChatVariable());
+        updateChat(chatParams.getChatId(),chatResponse.getChatVariable());
         updateChatRecord(chatParams.getChatRecordId(),chatResponse);
         chatHistory.append(chatParams.getChatId(),chatRecordService.getById(chatParams.getChatRecordId()));
         safeCallback.onComplete();
@@ -204,7 +200,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         chatRecordEntity.setAnswerTokens(chatResponse.getAnswerTokens());
         chatRecordEntity.setDetails(chatResponse.getRunDetails());
         chatRecordEntity.setMessages(chatResponse.getMessages());
-        chatRecordEntity.setWorkflowContext(new JSONObject(chatResponse.getWorkflowContext()));
+        chatRecordEntity.setWorkflowContext(chatResponse.getWorkflowContext());
         chatRecordEntity.setMessages(chatResponse.getMessages());
         chatRecordService.updateById(chatRecordEntity);
     }
@@ -233,7 +229,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     @Override
-    public ChatState debugChatState(String appId, ChatParams chatParams) {
+    public ChatState buildChatState(String appId, ChatParams chatParams) {
         String chatUserId = userContext.getUserId();
         return ChatState.builder()
                 .appId(appId)
@@ -268,28 +264,33 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
      * <p>
      * 统计行通过数据库唯一索引 (chat_user_id, application_id) + ON CONFLICT DO NOTHING
      * 原子创建，计数通过 UPDATE ... +1 原子自增，避免并发下的重复行与丢失更新。
+     * 统计行必须提前建好：后置处理 ChatPostHandler 会对其执行原子自增。
      * </p>
      */
-    public boolean visitCountOver(ChatState chatState) {
-        String appId = chatState.getAppId();
-        String chatUserId = chatState.getChatUserId();
+    @Override
+    public void checkChatLimit(ChatState chatState) {
         ChatUserType chatUserType = chatState.getChatUserType();
-        List<ChatUserType> chatUserTypes = List.of(ChatUserType.ANONYMOUS_USER, ChatUserType.CHAT_USER);
-        if (!chatUserTypes.contains(chatUserType) || Objects.isNull(appId)) {
-            return false;
+        String appId = chatState.getAppId();
+        if (appId == null
+                || (chatUserType != ChatUserType.ANONYMOUS_USER && chatUserType != ChatUserType.CHAT_USER)) {
+            return;
         }
-        boolean firstVisit = chatUserStatsService.ensureStatsExists(chatUserId, chatState.getChatUserType(), appId);
+        String chatUserId = chatState.getChatUserId();
+        boolean firstVisit = chatUserStatsService.ensureStatsExists(chatUserId, chatUserType, appId);
+        // 首次访问计数必然为 0，直接放行，省去一次统计查询
         if (firstVisit) {
-            // 首次访问尚无计数，保持原语义直接放行
-            return false;
+            return;
         }
-        ApplicationAccessTokenEntity appAccessToken = accessTokenService.accessToken(appId);
-        if (Objects.isNull(appAccessToken) || Objects.isNull(appAccessToken.getAccessNum())) {
-            return false;
+        ApplicationAccessTokenEntity token = accessTokenService.accessToken(appId);
+        Integer limit = token == null ? null : token.getAccessNum();
+        // 未配置访问令牌或上限非正数时不限流
+        if (limit == null || limit <= 0) {
+            return;
         }
-        ApplicationChatUserStatsEntity chatUserStats = chatUserStatsService.getByUserIdAndAppId(chatUserId, appId);
-        return Objects.nonNull(chatUserStats)
-                && chatUserStats.getIntraDayAccessNum() >= appAccessToken.getAccessNum();
+        int updated = chatUserStatsService.updateAccessNumIfLessThanLimit(chatUserId, appId,limit);
+        if (updated==0) {
+            throw new AccessNumLimitException();
+        }
     }
 
 

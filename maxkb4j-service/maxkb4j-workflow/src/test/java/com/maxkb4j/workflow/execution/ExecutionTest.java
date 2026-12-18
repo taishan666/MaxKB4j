@@ -13,7 +13,7 @@ import com.maxkb4j.workflow.logic.LogicFlow;
 import com.maxkb4j.workflow.message.Content;
 import com.maxkb4j.workflow.message.ContentType;
 import com.maxkb4j.workflow.nodes.WorkflowNode;
-import com.maxkb4j.workflow.nodes.impl.DirectReplyNode;
+import com.maxkb4j.workflow.nodes.impl.ReplyNode;
 import com.maxkb4j.workflow.nodes.impl.FormNode;
 import com.maxkb4j.workflow.nodes.impl.StartNode;
 import com.maxkb4j.workflow.registry.NodeFactory;
@@ -51,7 +51,7 @@ class ExecutionTest {
         errors.clear();
         registry = new NodeRegistry(List.of(
                 NodeFactory.of(NodeType.START, StartNode::new),
-                NodeFactory.of(NodeType.REPLY, DirectReplyNode::new),
+                NodeFactory.of(NodeType.REPLY, ReplyNode::new),
                 NodeFactory.of(NodeType.FORM, FormNode::new),
                 NodeFactory.of(NodeType.LOOP_BREAK, (def, scope) -> new SignalNode(def, scope, Signal.BREAK)),
                 NodeFactory.of(NodeType.LOOP_CONTINUE, (def, scope) -> new SignalNode(def, scope, Signal.CONTINUE)),

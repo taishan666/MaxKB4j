@@ -31,7 +31,7 @@ public interface IApplicationChatApi {
      * 装配管理端调试对话的执行上下文（当前管理员身份 + 客户端 IP + 对话用户）。
      * <p>依赖请求线程的上下文，须在请求线程调用，不可放进异步任务。</p>
      */
-    ChatState debugChatState(String appId, ChatParams chatParams);
+    ChatState buildChatState(String appId, ChatParams chatParams);
 
     /**
      * 客户端入口准入校验：会话已存在时必须属于当前应用与当前对话用户（不存在视为新会话，惰性创建）；
@@ -39,6 +39,8 @@ public interface IApplicationChatApi {
      * <p>内部嵌套调用（子应用 / 触发器 / MCP）不走此校验。</p>
      */
     void checkChatAccess(ChatParams chatParams, ChatState chatState);
+
+    void checkChatLimit(ChatState chatState);
 
     Boolean deleteById(String chatId);
 

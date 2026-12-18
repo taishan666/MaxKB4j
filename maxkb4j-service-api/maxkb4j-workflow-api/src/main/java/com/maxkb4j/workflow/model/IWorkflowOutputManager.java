@@ -1,8 +1,7 @@
 package com.maxkb4j.workflow.model;
 
 import com.alibaba.fastjson.JSONArray;
-
-import java.util.Map;
+import com.alibaba.fastjson.JSONObject;
 
 /**
  * 工作流输出（契约层）。
@@ -29,5 +28,5 @@ public interface IWorkflowOutputManager {
      * <p>表单暂停时调用方据此持久化，续跑时再传回引擎恢复，
      * 使上游节点的输出变量与汇聚状态得以延续。</p>
      */
-    Map<String, Object> contextSnapshot();
+    JSONObject contextSnapshot();
 }

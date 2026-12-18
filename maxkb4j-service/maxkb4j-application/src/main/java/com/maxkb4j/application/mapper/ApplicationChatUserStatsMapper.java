@@ -25,6 +25,8 @@ public interface ApplicationChatUserStatsMapper extends BaseMapper<ApplicationCh
      */
     int insertIfAbsent(ApplicationChatUserStatsEntity entity);
 
+    int updateAccessNumIfLessThanLimit(String chatUserId, String applicationId, Integer accessNumLimit);
+
     /**
      * 原子自增 access_num 与 intra_day_access_num，避免并发"读-改-写"丢失更新。
      *
