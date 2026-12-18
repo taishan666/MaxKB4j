@@ -114,22 +114,24 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     public ChatResponse chatMessage(ApplicationVO application,ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
-        // 非流式对话 / MCP tools/call 等调用方不传 callback，归一化为空回调，避免链路中 NPE
-        ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
-        List<ChatRecordDTO> historyChatRecordList = chatHistory.load(chatParams.getChatId());
-        chatState.setHistoryChatRecords(historyChatRecordList);
+        String chatId=chatParams.getChatId();
+        List<ChatRecordDTO> historyChatRecordList = chatHistory.load(chatId);
+        chatState.setChatHistory(historyChatRecordList);
         String chatRecordId=chatParams.getChatRecordId();
         if(StringUtils.isBlank(chatRecordId)){
             chatParams.setChatRecordId(IdWorker.get32UUID());
             defaultChatRecordSave(chatParams);
         }
-        ApplicationChatEntity chatEntity = ensureChat(chatParams.getChatId(),chatState,chatParams.getMessage().getContent());
+        ApplicationChatEntity chatEntity = ensureChat(chatId,chatState,chatParams.getMessage().getContent());
         chatState.setChatVariable(chatEntity.getMeta());
         IChatService chatService = chatServiceBuilder.getChatService(application.getType());
+        // 非流式对话 / MCP tools/call 等调用方不传 callback，归一化为空回调，避免链路中 NPE
+        ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
         ChatResponse chatResponse = chatService.chatMessage(application, chatParams, chatState, safeCallback);
-        updateChat(chatParams.getChatId(),chatResponse.getChatVariable());
-        updateChatRecord(chatParams.getChatRecordId(),chatResponse);
-        chatHistory.append(chatParams.getChatId(),chatRecordService.getById(chatParams.getChatRecordId()));
+        long chatRecordCount=chatRecordService.lambdaQuery().eq(ApplicationChatRecordEntity::getChatId,chatId).count();
+        updateChat(chatId,chatResponse.getChatVariable(),chatRecordCount);
+        updateChatRecord(chatParams.getChatRecordId(),chatResponse,chatRecordCount);
+        chatHistory.append(chatId,chatRecordService.getById(chatParams.getChatRecordId()));
         safeCallback.onComplete();
         return chatResponse;
     }
@@ -182,26 +184,24 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         return chat;
     }
 
-    private void updateChat(String chatId, JSONObject chatVariable) {
-        long count=chatRecordService.lambdaQuery().eq(ApplicationChatRecordEntity::getChatId,chatId).count();
+    private void updateChat(String chatId, JSONObject chatVariable,long chatRecordCount) {
         ApplicationChatEntity chat = new ApplicationChatEntity();
         chat.setId(chatId);
-        chat.setChatRecordCount((int) count);
+        chat.setChatRecordCount((int) chatRecordCount);
         chat.setMeta(chatVariable);
         super.updateById(chat);
     }
 
-    private void updateChatRecord(String chatRecordId, ChatResponse chatResponse ) {
+    private void updateChatRecord(String chatRecordId, ChatResponse chatResponse,long chatRecordCount) {
         ApplicationChatRecordEntity chatRecordEntity = new ApplicationChatRecordEntity();
         chatRecordEntity.setId(chatRecordId);
-        chatRecordEntity.setIndex(0);
+        chatRecordEntity.setIndex((int) chatRecordCount);
         chatRecordEntity.setRunTime(chatResponse.getRunTime());
         chatRecordEntity.setMessageTokens(chatResponse.getMessageTokens());
         chatRecordEntity.setAnswerTokens(chatResponse.getAnswerTokens());
         chatRecordEntity.setDetails(chatResponse.getRunDetails());
         chatRecordEntity.setMessages(chatResponse.getMessages());
         chatRecordEntity.setWorkflowContext(chatResponse.getWorkflowContext());
-        chatRecordEntity.setMessages(chatResponse.getMessages());
         chatRecordService.updateById(chatRecordEntity);
     }
 

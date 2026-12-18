@@ -39,8 +39,6 @@ public class ChatState {
 
     @Schema(description = "应用id")
     private String appId;
-    @Schema(description = "对话id")
-    private String chatId;
     @Schema(description = "聊天用户id")
     private String chatUserId;
     @Schema(description = "聊天用户类型")
@@ -54,7 +52,7 @@ public class ChatState {
     @Schema(description = "客户端ip地址")
     private String ipAddress;
     @Schema(description = "历史聊天记录（按 chatId 加载）")
-    private List<ChatRecordDTO> historyChatRecords;
+    private List<ChatRecordDTO> chatHistory;
     @Schema(description = "会话变量（按 chatId 加载）")
     private JSONObject chatVariable;
     @Schema(description = "是否调试模式")

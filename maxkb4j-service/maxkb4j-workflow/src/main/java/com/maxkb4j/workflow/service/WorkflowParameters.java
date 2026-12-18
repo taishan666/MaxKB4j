@@ -93,11 +93,11 @@ public final class WorkflowParameters {
      * 供历史消息解析按整轮或按节点两种模式取用。
      */
     private static List<Map<String, Object>> history(ChatState chatState) {
-        if (chatState == null || chatState.getHistoryChatRecords() == null) {
+        if (chatState == null || chatState.getChatHistory() == null) {
             return List.of();
         }
         List<Map<String, Object>> records = new ArrayList<>();
-        for (ChatRecordDTO record : chatState.getHistoryChatRecords()) {
+        for (ChatRecordDTO record : chatState.getChatHistory()) {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put(NodeField.QUESTION, record.getProblemText());
             item.put(NodeField.ANSWER, record.getAnswerText());
