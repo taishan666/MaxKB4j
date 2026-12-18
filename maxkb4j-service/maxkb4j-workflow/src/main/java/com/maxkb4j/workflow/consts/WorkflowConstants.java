@@ -209,7 +209,7 @@ public interface WorkflowConstants {
      */
     interface FormField {
         String FORM = "form";
-        String FORM_DATA = "form_data";
+        String FORM_DATA = "formData";
         String FORM_FIELD_LIST = "formFieldList";
         String FORM_CONTENT_FORMAT = "formContentFormat";
         String IS_SUBMIT = "isSubmit";

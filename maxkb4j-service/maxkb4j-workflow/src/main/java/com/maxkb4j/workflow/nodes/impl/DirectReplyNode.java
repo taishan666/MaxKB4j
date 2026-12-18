@@ -22,11 +22,6 @@ import java.util.List;
  */
 public class DirectReplyNode extends WorkflowNode {
 
-    /** 引用模式：回答取自 {@code fields} 指向的变量。 */
-    private static final String REPLY_TYPE_REFERENCING = FormField.FORM_FIELD_TYPE_REFERENCING;
-    /** 引用变量解析不到时的占位值。 */
-    private static final String NONE = Defaults.NONE;
-
     public DirectReplyNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
     }
@@ -34,7 +29,7 @@ public class DirectReplyNode extends WorkflowNode {
     @Override
     protected void execute() {
         Params params = scope().params(Params.class);
-        String answer = REPLY_TYPE_REFERENCING.equals(params.getReplyType())
+        String answer = FormField.FORM_FIELD_TYPE_REFERENCING.equals(params.getReplyType())
                 ? resolveReference(params.getFields())
                 : scope().renderPrompt(params.getContent());
 
@@ -50,7 +45,7 @@ public class DirectReplyNode extends WorkflowNode {
     private String resolveReference(List<String> fields) {
         Object value = scope().resolve(fields);
         if (value == null) {
-            return NONE;
+            return Defaults.NONE;
         }
         return ObjectUtil.isSimpleType(value) ? value.toString() : JSON.toJSONString(value);
     }

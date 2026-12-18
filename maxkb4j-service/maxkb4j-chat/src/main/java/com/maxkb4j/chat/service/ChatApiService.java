@@ -12,6 +12,7 @@ import com.maxkb4j.application.service.IApplicationService;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.chat.dto.McpRequest;
 import com.maxkb4j.chat.dto.McpResponse;
+import com.maxkb4j.common.constant.MessageType;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.dto.InputMessage;
@@ -172,7 +173,7 @@ public class ChatApiService {
                     }
                     String chatId = chatService.chatOpen(apiKey.getApplicationId(), false,"123456789");
                     ChatParams params = ChatParams.builder()
-                            .message(InputMessage.builder().type("QUESTION").content(message).build())
+                            .message(InputMessage.builder().type(MessageType.QUESTION).content(message).build())
                             .reChat(false)
                             .stream(false)
                             .chatId(chatId)

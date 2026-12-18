@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.maxkb4j.application.dto.ChatResponse;
 import com.maxkb4j.application.service.IApplicationChatService;
+import com.maxkb4j.common.constant.MessageType;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
@@ -125,7 +126,7 @@ public class TriggerTaskExecutor {
                 // 触发器是正式执行而非调试：只能跑已发布版本，未发布应用在此直接抛 application.not.published
                 String chatId = applicationChatService.chatOpen(appId, false,"123456789");
                 ChatParams chatParams = ChatParams.builder()
-                        .message(InputMessage.builder().type("QUESTION").content(question).build())
+                        .message(InputMessage.builder().type(MessageType.QUESTION).content(question).build())
                         .chatId(chatId)
                         .build();
                 ChatState chatState = ChatState.builder()

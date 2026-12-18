@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.nodes.impl;
+import com.maxkb4j.common.constant.MessageType;
 import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
@@ -74,7 +75,7 @@ public class ApplicationNode extends WorkflowNode {
         formData.putAll(buildFormData(params.getApiInputFieldList()));
 
         ChatParams subParams = ChatParams.builder()
-                .message(InputMessage.builder().type("QUESTION").content(question).build())
+                .message(InputMessage.builder().type(MessageType.QUESTION).content(question).build())
                 .chatId(parentParams.getChatId() + "_" + params.getApplicationId())
                 .chatRecordId(childChatRecordId(parentParams))
                 .reChat(parentParams.getReChat())
