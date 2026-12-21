@@ -44,7 +44,7 @@ public class DocumentSplitNode extends WorkflowNode {
             } else {
                 document.setParagraphs(documentSplitApi.split(
                         document.getContent(), params.getPatterns(),
-                        params.getChunkSize(), Boolean.TRUE.equals(params.getWithFilter())));
+                        params.getChunkSize(), 256,Boolean.TRUE.equals(params.getWithFilter())));
             }
         }
 

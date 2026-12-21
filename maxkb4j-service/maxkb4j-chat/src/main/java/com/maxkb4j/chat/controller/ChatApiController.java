@@ -217,18 +217,6 @@ public class ChatApiController {
                 .body(chatEmbedService.embed(protocol, host, token, params));
     }
 
-
-
-    /**
-     * 应用 MCP 协议端点
-     * 返回类型随请求而变：普通 JSON-RPC 响应、202 空响应或 SSE 流，故不指定 produces。
-     */
-    @Hidden
-    @PostMapping("/application/{applicationId}/mcp")
-    public Object mcp(@PathVariable String applicationId,HttpServletRequest request) {
-        return toResponse(chatMcpService.handle(request, applicationId));
-    }
-
     /**
      * 应用作用域 MCP 端点（对应 Python 的 application/&lt;application_id&gt;/mcp）。
      */

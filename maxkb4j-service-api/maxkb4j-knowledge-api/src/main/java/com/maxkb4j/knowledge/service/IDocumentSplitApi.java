@@ -7,7 +7,11 @@ import java.util.List;
 
 public interface IDocumentSplitApi {
 
-    List<ParagraphSimple> split(String docText, String[] patterns, Integer limit, Boolean withFilter);
+    List<ParagraphSimple> split(String docText, String[] patterns, Integer limit,Integer childLength, Boolean autoClean);
+
+    default List<ParagraphSimple> split(String docText, String[] patterns, Integer limit, Boolean autoClean) {
+        return split(docText, patterns, limit, null, autoClean);
+    }
 
     List<KeyAndValue> splitPattern();
 

@@ -58,7 +58,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         List<ProblemParagraphEntity> problemParagraphs = new ArrayList<>();
         List<ProblemEntity> problemEntities = new ArrayList<>();
         for (DocumentSimple d : docs) {
-            DocumentEntity doc = new DocumentEntity(knowledgeId, d.getName(), knowledgeType);
+            DocumentEntity doc = new DocumentEntity(knowledgeId, d.getName(), knowledgeType,"document");
             AtomicInteger docCharLength = new AtomicInteger();
             if (!CollectionUtils.isEmpty(d.getParagraphs())) {
                 int index = 1;

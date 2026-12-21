@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,6 +61,8 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
 
     // 统一标题正则：一次匹配所有 h1~h6 标题，替代原来 6 次扫描
     private static final Pattern UNIFIED_HEADING_PATTERN = Pattern.compile("(?m)^((#{1,6})\\s+(.+))$");
+    // 一级/二级标题：命中时作为新标题起点，不再与上级标题拼接
+    private static final Pattern ROOT_HEADING = Pattern.compile("^#{1,2}\\s+.*$");
 
     // 行内受保护内容（图片/链接/图片链接/引用/行内代码/HTML 标签）占位符
     private static final String PLACEHOLDER_PREFIX = "{{MD_";
@@ -69,6 +72,22 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
     private static final AtomicLong MASK_SEQ = new AtomicLong();
 
     private static final int DEFAULT_LIMIT = 512;
+    private static final int MIN_LIMIT = 50;
+    private static final int MAX_LIMIT = 100000;
+    private static final int MAX_TITLE_LENGTH = 255;
+
+    private static final Pattern MULTIPLE_TABS = Pattern.compile("\t+");
+    private static final Pattern HASHES = Pattern.compile("#+");
+
+    // 与 MaxKB TextSplitHandle 一致：未传 patterns 时按 h1~h6 标题层级切分
+    private static final String[] DEFAULT_SPLIT_PATTERNS = {
+            "(?<=^)# (?!-\\*- coding:).*|(?<=\\n)# (?!-\\*- coding:).*",
+            "(?<=\\n)(?<!#)## (?!#).*|(?<=^)(?<!#)## (?!#).*",
+            "(?<=\\n)(?<!#)### (?!#).*|(?<=^)(?<!#)### (?!#).*",
+            "(?<=\\n)(?<!#)#### (?!#).*|(?<=^)(?<!#)#### (?!#).*",
+            "(?<=\\n)(?<!#)##### (?!#).*|(?<=^)(?<!#)##### (?!#).*",
+            "(?<=\\n)(?<!#)###### (?!#).*|(?<=^)(?<!#)###### (?!#).*"
+    };
 
     // PDF 跨页提取的表格中间可能夹杂空行、页脚或单元格折行，容忍的连续非表格行数
     private static final int TABLE_GAP_TOLERANCE = 3;
@@ -81,12 +100,16 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
     private int overlapPercent = 10;
 
     private static String buildTitleFromStack(String[] headingStack) {
-        // 格式与原 recursive 一致："" + " " + heading → " Introduction Background"
+        // 一级标题不与二级标题拼接：存在二级及以上标题时，从二级开始生成标题
         StringBuilder sb = new StringBuilder();
-        for (String h : headingStack) {
+        for (int i = 1; i < headingStack.length; i++) {
+            String h = headingStack[i];
             if (h != null) {
                 sb.append(" ").append(h);
             }
+        }
+        if (sb.length() == 0 && headingStack[0] != null) {
+            sb.append(" ").append(headingStack[0]);
         }
         return sb.toString();
     }
@@ -636,13 +659,294 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
         return Math.max(0, limit * overlapPercent / 100);
     }
 
-    public List<ParagraphSimple> split(String docText, String[] patterns, Integer limit, Boolean withFilter) {
-        if (patterns != null && patterns.length > 0) {
-            // limit 未传时使用 DEFAULT_LIMIT，避免 Integer→int 拆箱 NPE
-            return recursive(docText, patterns, limit != null ? limit : DEFAULT_LIMIT, withFilter);
-        } else {
-            return smartSplit(docText);
+    /**
+     * 对齐 MaxKB 的 SplitModel：按 pattern 层级建树，正文按句末标点智能分段，
+     * 标题参与父级链路，超长标题的尾部回填到正文；limit 控制分段正文，childLength 控制最终段落。
+     */
+    public List<ParagraphSimple> split(String docText, String[] patterns, Integer limit, Integer childLength, Boolean autoClean) {
+        if (StringUtils.isEmpty(docText)) {
+            return Collections.emptyList();
         }
+        int sectionLimit = normalizeLimit(limit, DEFAULT_LIMIT);
+        int childLimit = childLength == null
+                ? sectionLimit
+                : Math.max(1, Math.min(MAX_LIMIT, childLength));
+        String[] effectivePatterns = patterns != null && patterns.length > 0 ? patterns : DEFAULT_SPLIT_PATTERNS;
+        return splitMaxKbStyle(docText, compilePatterns(effectivePatterns), sectionLimit, childLimit,
+                Boolean.TRUE.equals(autoClean));
+    }
+
+    private static int normalizeLimit(Integer value, int defaultLimit) {
+        int limit = value == null ? defaultLimit : value;
+        return Math.max(MIN_LIMIT, Math.min(MAX_LIMIT, limit));
+    }
+
+    private static Pattern[] compilePatterns(String[] patterns) {
+        Pattern[] compiledPatterns = new Pattern[patterns.length];
+        for (int i = 0; i < patterns.length; i++) {
+            if (patterns[i] != null && !patterns[i].trim().isEmpty()) {
+                try {
+                    compiledPatterns[i] = Pattern.compile(patterns[i]);
+                } catch (PatternSyntaxException e) {
+                    throw new ApiException("knowledge.split.pattern.invalid", patterns[i]);
+                }
+            }
+        }
+        return compiledPatterns;
+    }
+
+    private static String normalizeText(String text) {
+        return text.replace("\r\n", "\n").replace('\r', '\n').replace("\0", "");
+    }
+
+    /**
+     * 与 Python filter_special_char 保持一致，且只作用于普通文本；原子块不参与清洗。
+     */
+    private static String filterSpecialChars(String content) {
+        if (StringUtils.isEmpty(content)) {
+            return "";
+        }
+        String result = MULTIPLE_NEWLINES.matcher(content).replaceAll("\n");
+        result = MULTIPLE_SPACES.matcher(result).replaceAll(" ");
+        result = HASHES.matcher(result).replaceAll("");
+        result = MULTIPLE_TABS.matcher(result).replaceAll("");
+        return result.trim();
+    }
+
+    /**
+     * 在 limit 之前寻找最近的句末标点或换行，分隔符保留在当前段。
+     */
+    private static List<String> smartSplitParagraph(String content, int limit, boolean keepWhitespace) {
+        List<String> result = new ArrayList<>();
+        if (StringUtils.isEmpty(content)) {
+            return result;
+        }
+        int length = content.length();
+        int start = 0;
+        while (start < length) {
+            int end = start + limit;
+            if (end >= length) {
+                result.add(content.substring(start));
+                break;
+            }
+            int bestSplit = end;
+            int lower = start + limit / 2;
+            for (int pos = end; pos > lower; pos--) {
+                char c = content.charAt(pos - 1);
+                if (c == '。' || c == '.' || c == '！' || c == '!' || c == '？' || c == '?' || c == '\n') {
+                    bestSplit = pos;
+                    break;
+                }
+            }
+            result.add(content.substring(start, bestSplit));
+            start = bestSplit;
+        }
+        if (keepWhitespace) {
+            return result;
+        }
+        List<String> nonBlank = new ArrayList<>();
+        for (String text : result) {
+            if (StringUtils.isNotBlank(text)) {
+                nonBlank.add(text);
+            }
+        }
+        return nonBlank;
+    }
+
+    private static String cleanTitleLikePython(String title) {
+        return title.replace("#", "").replace("\n", "").replace("\r", "").replace("\\s", "");
+    }
+
+    private static final class TitleMatch {
+
+        private final int start;
+        private final String text;
+
+        private TitleMatch(int start, String text) {
+            this.start = start;
+            this.text = text;
+        }
+
+        int getStart() {
+            return start;
+        }
+
+        String getText() {
+            return text;
+        }
+    }
+
+    private static final class Section {
+
+        private final List<String> titles;
+        private final String content;
+
+        private Section(List<String> titles, String content) {
+            this.titles = titles;
+            this.content = content;
+        }
+
+        List<String> getTitles() {
+            return titles;
+        }
+
+        String title() {
+            return String.join(" ", titles);
+        }
+
+        String getContent() {
+            return content;
+        }
+    }
+
+    private static List<TitleMatch> findTitles(String text, Pattern[] patterns, int index) {
+        for (int i = index; i < patterns.length; i++) {
+            Pattern pattern = patterns[i];
+            if (pattern == null) {
+                continue;
+            }
+            List<TitleMatch> matches = collectTitleMatches(text, pattern);
+            if (!matches.isEmpty()) {
+                matches.sort(Comparator.comparingInt(TitleMatch::getStart));
+                return matches;
+            }
+        }
+        return Collections.emptyList();
+    }
+
+    private static List<TitleMatch> collectTitleMatches(String text, Pattern pattern) {
+        List<TitleMatch> result = new ArrayList<>();
+        Matcher matcher = pattern.matcher(text);
+        while (matcher.find()) {
+            int groupCount = matcher.groupCount();
+            if (groupCount == 0) {
+                addTitleMatch(result, matcher, 0);
+            } else {
+                for (int group = 1; group <= groupCount; group++) {
+                    addTitleMatch(result, matcher, group);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static void addTitleMatch(List<TitleMatch> target, Matcher matcher, int group) {
+        String value = matcher.group(group);
+        if (value == null) {
+            return;
+        }
+        String content = value.length() > MAX_TITLE_LENGTH ? value.substring(0, MAX_TITLE_LENGTH) : value;
+        if (content.trim().isEmpty() || content.replace("#", "").trim().isEmpty()) {
+            return;
+        }
+        target.add(new TitleMatch(matcher.start(group), content));
+    }
+
+    /**
+     * 递归解析标题层级：当前层使用第一个命中文本的 pattern，子层从下一个 pattern 继续。
+     */
+    private static List<Section> parseTree(String text, Pattern[] patterns, int index, List<String> parentTitles) {
+        if (StringUtils.isEmpty(text)) {
+            return Collections.singletonList(new Section(new ArrayList<>(parentTitles), ""));
+        }
+        List<TitleMatch> titles = findTitles(text, patterns, index);
+        if (titles.isEmpty()) {
+            return Collections.singletonList(new Section(new ArrayList<>(parentTitles), text));
+        }
+        List<Section> result = new ArrayList<>();
+        int cursor = 0;
+        for (int i = 0; i < titles.size(); i++) {
+            TitleMatch title = titles.get(i);
+            if (cursor < title.getStart()) {
+                result.add(new Section(new ArrayList<>(parentTitles), text.substring(cursor, title.getStart())));
+            }
+            String cleaned = cleanTitleLikePython(title.getText());
+            List<String> childTitles = new ArrayList<>();
+            // 一级/二级标题作为新起点，不再拼接上级标题
+            if (ROOT_HEADING.matcher(title.getText().trim()).matches()) {
+                childTitles.add(cleaned);
+            } else {
+                childTitles.addAll(parentTitles);
+                childTitles.add(cleaned);
+            }
+            int bodyStart = Math.min(text.length(), title.getStart() + title.getText().length());
+            int bodyEnd = i + 1 < titles.size() ? titles.get(i + 1).getStart() : text.length();
+            if (bodyEnd < bodyStart) {
+                bodyEnd = bodyStart;
+            }
+            result.addAll(parseTree(text.substring(bodyStart, bodyEnd), patterns, index + 1, childTitles));
+            cursor = bodyEnd;
+        }
+        if (cursor < text.length()) {
+            result.add(new Section(new ArrayList<>(parentTitles), text.substring(cursor)));
+        }
+        return result;
+    }
+
+    private static List<ParagraphSimple> splitMaxKbStyle(String docText, Pattern[] patterns,
+                                                          int sectionLimit, int childLimit, boolean autoClean) {
+        String text = normalizeText(docText);
+        Mask mask = new Mask();
+        Set<String> definedLabels = referenceLabels(text);
+
+        List<Section> sections = new ArrayList<>();
+        List<String> currentTitles = new ArrayList<>();
+        for (String segment : protectedSegments(text, mask, definedLabels)) {
+            if (isBlockSegment(segment)) {
+                sections.add(new Section(new ArrayList<>(currentTitles), unwrapBlock(segment)));
+                continue;
+            }
+            for (Section section : parseTree(segment, patterns, 0, currentTitles)) {
+                sections.add(section);
+                currentTitles = new ArrayList<>(section.getTitles());
+            }
+        }
+
+        Set<String> allTitles = new HashSet<>();
+        for (Section section : sections) {
+            String title = section.title();
+            if (StringUtils.isNotBlank(title)) {
+                allTitles.add(title);
+            }
+        }
+
+        List<ParagraphSimple> result = new ArrayList<>();
+        for (Section section : sections) {
+            String title = section.title();
+            String content = section.getContent();
+            if (autoClean) {
+                content = filterSpecialChars(content);
+            }
+            if (StringUtils.isBlank(content) && StringUtils.isNotBlank(title)) {
+                String originalTitle = title;
+                boolean childTitleExists = false;
+                for (String candidate : allTitles) {
+                    if (!candidate.equals(originalTitle) && candidate.contains(originalTitle)) {
+                        childTitleExists = true;
+                        break;
+                    }
+                }
+                title = "";
+                content = childTitleExists ? "" : originalTitle;
+            }
+            if (title.length() > MAX_TITLE_LENGTH) {
+                String tail = title.substring(MAX_TITLE_LENGTH);
+                title = title.substring(0, MAX_TITLE_LENGTH);
+                content = tail + content;
+            }
+            for (String part : smartSplitParagraph(content, sectionLimit, false)) {
+                if (autoClean) {
+                    part = filterSpecialChars(part);
+                }
+                for (String chunk : smartSplitParagraph(part, childLimit, true)) {
+                    if (StringUtils.isNotBlank(chunk)) {
+                        result.add(ParagraphSimple.builder().title(title).content(chunk.trim()).build());
+                    }
+                }
+            }
+        }
+        restoreAll(result, mask);
+        return result;
     }
 
     public List<ParagraphSimple> smartSplit(String text) {
@@ -748,22 +1052,13 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
         }
     }
 
-    public List<ParagraphSimple> recursive(String docText, String[] patterns, int limit, Boolean withFilter) {
+    public List<ParagraphSimple> recursive(String docText, String[] patterns, int limit, Boolean autoClean) {
         if (docText == null || docText.isEmpty()) {
             return Collections.emptyList();
         }
 
         // 编译自定义 patterns（非法正则抛业务异常）
-        Pattern[] compiledPatterns = new Pattern[patterns.length];
-        for (int i = 0; i < patterns.length; i++) {
-            if (patterns[i] != null && !patterns[i].isEmpty()) {
-                try {
-                    compiledPatterns[i] = Pattern.compile(patterns[i]);
-                } catch (PatternSyntaxException e) {
-                    throw new ApiException("knowledge.split.pattern.invalid", patterns[i]);
-                }
-            }
-        }
+        Pattern[] compiledPatterns = compilePatterns(patterns);
 
         Mask mask = new Mask();
         Set<String> definedLabels = referenceLabels(docText);
@@ -803,7 +1098,7 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
             if (StringUtils.isBlank(paragraph.getContent())) {
                 continue;
             }
-            if (Boolean.TRUE.equals(withFilter)) {
+            if (Boolean.TRUE.equals(autoClean)) {
                 paragraph.setContent(cleanPreservingBlocks(paragraph.getContent()));
             }
             paragraphs.add(paragraph);
@@ -820,7 +1115,11 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
         while (matcher.find()) {
             String lastContent = content.substring(lastEnd, matcher.start()).trim();
             target.add(ParagraphSimple.builder().title(lastTitle).content(lastContent).build());
-            lastTitle = title + " " + cleanTitle(matcher.group());
+            String matched = matcher.group().trim();
+            // 一级/二级标题作为新标题起点，不再拼接上级标题
+            lastTitle = ROOT_HEADING.matcher(matched).matches()
+                    ? " " + cleanTitle(matched)
+                    : title + " " + cleanTitle(matched);
             lastEnd = matcher.end();
         }
         String endContent = content.substring(lastEnd).trim();

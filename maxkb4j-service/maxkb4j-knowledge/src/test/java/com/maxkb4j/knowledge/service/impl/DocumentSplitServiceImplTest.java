@@ -218,6 +218,35 @@ class DocumentSplitServiceImplTest {
         assertTrue(all.contains("# 注释, 逗号"), "代码块内容应完整保留");
     }
 
+    @Test
+    void recursive_doesNotJoinLevelOneHeadingWithLevelTwoHeading() {
+        String doc = "# 一级标题\n## 二级标题\n正文内容。\n";
+        String[] patterns = {
+                "(?<=^)# .*|(?<=\\n)# .*",
+                "(?<=\\n)(?<!#)## (?!#).*|(?<=^)(?<!#)## (?!#).*"
+        };
+
+        List<ParagraphSimple> paragraphs = service.recursive(doc, patterns, 512, false);
+
+        List<ParagraphSimple> body = paragraphs.stream()
+                .filter(p -> p.getContent().contains("正文内容"))
+                .toList();
+        assertEquals(1, body.size());
+        assertEquals(" 二级标题", body.get(0).getTitle());
+    }
+
+    @Test
+    void smartSplit_doesNotJoinLevelOneHeadingWithLevelTwoHeading() {
+        String doc = "# 一级标题\n## 二级标题\n正文内容。\n";
+
+        List<ParagraphSimple> body = service.smartSplit(doc).stream()
+                .filter(p -> p.getContent().contains("正文内容"))
+                .toList();
+
+        assertEquals(1, body.size());
+        assertEquals(" 二级标题", body.get(0).getTitle());
+    }
+
     private static String join(List<ParagraphSimple> paragraphs) {
         StringBuilder sb = new StringBuilder();
         for (ParagraphSimple paragraph : paragraphs) {

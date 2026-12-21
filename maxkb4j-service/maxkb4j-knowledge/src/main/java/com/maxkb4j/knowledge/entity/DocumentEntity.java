@@ -48,8 +48,9 @@ public class DocumentEntity extends BaseEntity {
     private Double directlyReturnSimilarity;
     @TableField(typeHandler = JSONBTypeHandler.class, fill = FieldFill.INSERT)
     private JSONObject statusMeta;
+    private String resourceType;
 
-    public DocumentEntity(String knowledgeId, String name, Integer type) {
+    public DocumentEntity(String knowledgeId, String name, Integer type, String resourceType) {
         super.setId(IdWorker.get32UUID());
         this.knowledgeId = knowledgeId;
         // 限制 name 长度不超过 MAX_NAME_LENGTH 个字符
@@ -62,5 +63,6 @@ public class DocumentEntity extends BaseEntity {
         this.statusMeta = new JSONObject();
         this.hitHandlingMethod = HitHandlingMethod.HIT_HANDLING_OPTIMIZATION;
         this.directlyReturnSimilarity = DEFAULT_DIRECTLY_RETURN_SIMILARITY;
+        this.resourceType = resourceType;
     }
 }
