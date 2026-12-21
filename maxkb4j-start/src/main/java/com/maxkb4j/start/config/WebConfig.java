@@ -51,8 +51,11 @@ public class WebConfig implements WebMvcConfigurer {
                         "/chat/api/auth/anonymous",
                         // 公开的第三方嵌入脚本
                         "/chat/api/embed",
-                        // MCP 协议端点，控制器内部已校验应用 API Key
-                        "/chat/api/mcp",
+                        // 应用 MCP 协议端点，服务内部自行校验 API Key 与 JSON-RPC 参数
+                        "/chat/api/v3/mcp",
+                        "/chat/api/v3/application/*/mcp",
+                        // 知识库 MCP 端点，服务内部自行校验 API Key、Origin 与 JSON-RPC 参数
+                        "/chat/api/v3/knowledge/*/mcp",
                         // 公开分享链接查看（仅返回用户明确分享的记录）
                         "/chat/api/share/{id}");
         // 用户身份解析（填充 UserContext，供业务层获取当前用户；order=1 保证晚于 authInterceptor 解析 USER 会话）

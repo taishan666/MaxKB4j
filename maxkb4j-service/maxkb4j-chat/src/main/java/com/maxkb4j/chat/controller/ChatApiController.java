@@ -5,27 +5,27 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.*;
 import com.maxkb4j.application.service.*;
-import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ApplicationVO;
+import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ShareChatVO;
-import com.maxkb4j.chat.dto.McpRequest;
 import com.maxkb4j.chat.service.ChatApiService;
 import com.maxkb4j.chat.service.ChatEmbedService;
+import com.maxkb4j.chat.service.ChatMcpService;
+import com.maxkb4j.chat.service.KnowledgeMcpService;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
-import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.sse.ChatSseStream;
 import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.I18nUtil;
 import com.maxkb4j.common.util.StpKit;
-import com.maxkb4j.common.util.WebUtil;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +35,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter;
 
 import java.io.IOException;
 import java.util.Map;
@@ -52,8 +51,9 @@ public class ChatApiController {
     private final IApplicationChatApi chatApi;
     private final IApplicationChatRecordApi chatRecordApi;
     private final ChatApiService chatApiService;
-    private final IApplicationApiKeyApi applicationApiKeyApi;
     private final ClientIpResolver clientIpResolver;
+    private final ChatMcpService chatMcpService;
+    private final KnowledgeMcpService knowledgeMcpService;
 
 
     @Hidden
@@ -68,6 +68,18 @@ public class ChatApiController {
         return R.data(result);
     }
 
+    @Hidden
+    @GetMapping("/chat_user/profile")
+    public R<JSONObject> userProfile() {
+        return R.data(new JSONObject());
+    }
+
+    @Operation(summary = "获取应用相关信息", description = "获取应用相关信息")
+    @GetMapping("/application/{appId}/profile")
+    public R<ApplicationVO> appProfile(@PathVariable String appId) {
+        return R.data(chatApiService.appProfile(appId));
+    }
+
 
     @Hidden
     @PostMapping("/auth/anonymous")
@@ -75,16 +87,6 @@ public class ChatApiController {
         return R.data(chatApiService.authToken(params));
     }
 
-
-    @Operation(summary = "获取应用相关信息", description = "获取应用相关信息")
-    @GetMapping("/application/profile")
-    public R<ApplicationVO> appProfile() {
-        if (StpKit.USER.isLogin()) {
-            String appId = (String) StpKit.USER.getExtra("applicationId");
-            return R.data(chatApiService.appProfile(appId));
-        }
-        return R.fail(I18nUtil.get("login.not.login"));
-    }
 
     @Operation(summary = "获取应用的会话ID", description = "获取应用的会话ID(首次对话前，需要调用该接口，生成对话ID)")
     @GetMapping("/open")
@@ -95,10 +97,9 @@ public class ChatApiController {
     }
 
     @Operation(summary = "聊天对话", description = "聊天对话")
-    @PostMapping(path = "/chat_message/{chatId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Object chatMessage(@PathVariable String chatId, @Valid @RequestBody ChatParams params) {
+    @PostMapping(path = "/application/{appId}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Object chatMessage(@PathVariable String appId, @PathVariable String chatId, @Valid @RequestBody ChatParams params) {
         String userId = StpKit.USER.getLoginIdAsString();
-        String appId = (String) StpKit.USER.getExtra("applicationId");
         params.setChatId(chatId);
         ChatState chatState = ChatState.builder()
                 .appId(appId)
@@ -117,25 +118,10 @@ public class ChatApiController {
                 .body(R.data(chatResponse));
     }
 
-    @Hidden
-    @PostMapping(path = "/mcp", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseBodyEmitter handleMcpRequest(@RequestBody McpRequest req) {
-        ResponseBodyEmitter emitter = new ResponseBodyEmitter();
-        String secretKey = WebUtil.getTokenValue();
-        ApplicationApiKeyDTO apiKey = applicationApiKeyApi.getBySecretKey(secretKey);
-        if (apiKey == null || !apiKey.getIsActive()) {
-            emitter.completeWithError(new ApiException("chat.token.invalid.or.disabled"));
-        } else {
-            // 异步处理（避免阻塞主线程）
-            chatApiService.mcpHandleAsync(apiKey, req, emitter);
-        }
-        return emitter;
-    }
-
 
     @Hidden
-    @GetMapping("/historical_conversation/{current}/{size}")
-    public R<IPage<ApplicationChatDTO>> historicalConversation(@PathVariable int current, @PathVariable int size) {
+    @GetMapping("/application/{appId}/chat/{current}/{size}")
+    public R<IPage<ApplicationChatDTO>> historicalConversation(@PathVariable String appId,@PathVariable int current, @PathVariable int size) {
         // 分页 size 上限，防止单请求拉全表
         int maxSize = 100;
         size = Math.min(size, maxSize);
@@ -143,37 +129,30 @@ public class ChatApiController {
     }
 
     @Hidden
-    @GetMapping("/historical_conversation/{chatId}/record/{chatRecordId}")
-    public R<ChatRecordVO> historicalConversation(@PathVariable String chatId, @PathVariable String chatRecordId) {
+    @GetMapping("/application/{appId}/chat/{chatId}/chat_record/{chatRecordId}")
+    public R<ChatRecordVO> historicalConversation(@PathVariable String appId,@PathVariable String chatId, @PathVariable String chatRecordId) {
         chatApiService.checkChatOwner(chatId);
-        String appId = (String) StpKit.USER.getExtra("applicationId");
         return R.data(chatRecordApi.getChatRecordVO(appId,chatId, chatRecordId));
     }
 
     @Hidden
-    @PutMapping("/historical_conversation/{chatId}")
-    public R<Boolean> updateConversation(@PathVariable String chatId, @RequestBody ApplicationChatDTO chatDTO) {
+    @PutMapping("/application/{appId}/chat/{chatId}")
+    public R<Boolean> updateConversation(@PathVariable String appId,@PathVariable String chatId, @RequestBody ApplicationChatDTO chatDTO) {
         chatApiService.checkChatOwner(chatId);
         chatDTO.setId(chatId);
         return R.status(chatApi.updateDtoById(chatDTO));
     }
 
     @Hidden
-    @DeleteMapping("/historical_conversation/{chatId}")
-    public R<Boolean> deleteConversation(@PathVariable String chatId) {
+    @DeleteMapping("/application/{appId}/chat/{chatId}")
+    public R<Boolean> deleteConversation(@PathVariable String appId,@PathVariable String chatId) {
         chatApiService.checkChatOwner(chatId);
         return R.status(chatApi.deleteById(chatId));
     }
 
     @Hidden
-    @DeleteMapping("/historical_conversation/clear")
-    public R<Boolean> historicalConversationClear() {
-        return R.status(chatApiService.historicalConversationClear());
-    }
-
-    @Hidden
-    @GetMapping("/historical_conversation_record/{chatId}/{current}/{size}")
-    public R<IPage<ChatRecordVO>> historicalConversationRecord(@PathVariable String chatId, @PathVariable int current, @PathVariable int size) {
+    @GetMapping("/application/{appId}/chat/{chatId}/{current}/{size}")
+    public R<IPage<ChatRecordVO>> historicalConversationRecord(@PathVariable String appId,@PathVariable String chatId, @PathVariable int current, @PathVariable int size) {
         // 分页 size 上限，防止单请求拉全表
         int maxSize = 100;
         size = Math.min(size, maxSize);
@@ -182,29 +161,42 @@ public class ChatApiController {
     }
 
     @Hidden
-    @PutMapping("/vote/chat/{chatId}/chat_record/{chatRecordId}")
-    public R<Boolean> updateConversation(@PathVariable String chatId, @PathVariable String chatRecordId, @RequestBody ApplicationChatRecordDTO chatRecord) {
+    @PutMapping("/application/{appId}/chat/{chatId}/chat_record/{chatRecordId}/vote")
+    public R<Boolean> updateConversation(@PathVariable String appId,@PathVariable String chatId, @PathVariable String chatRecordId, @RequestBody ApplicationChatRecordDTO chatRecord) {
         chatApiService.checkChatOwner(chatId);
         return R.status(chatApiService.updateConversation(chatId, chatRecordId, chatRecord));
     }
 
     @Hidden
-    @PostMapping("/speech_to_text")
-    public R<String> speechToText(MultipartFile file) throws IOException {
-        String appId = (String) StpKit.USER.getExtra("applicationId");
+    @PostMapping("/application/{appId}/speech_to_text")
+    public R<String> speechToText(@PathVariable String appId,MultipartFile file) throws IOException {
         return R.data(applicationSpeechApi.speechToText(appId, file, false));
     }
 
 
     @Hidden
-    @PostMapping("/text_to_speech")
-    public ResponseEntity<byte[]> textToSpeech(@RequestBody JSONObject data) {
+    @PostMapping("/application/{appId}/text_to_speech")
+    public ResponseEntity<byte[]> textToSpeech(@PathVariable String appId,@RequestBody JSONObject data) {
         // 设置 HTTP 响应头
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("audio/mp3"));
-        String appId = (String) StpKit.USER.getExtra("applicationId");
         return new ResponseEntity<>(applicationSpeechApi.textToSpeech(appId, data, false), headers, HttpStatus.OK);
     }
+
+    @Hidden
+    @PostMapping("/application/{appId}/chat/{chatId}/share_chat")
+    public R<Map<String, String>> shareChat(@PathVariable String appId, @PathVariable String chatId, @Valid @RequestBody ShareChatDTO dto) {
+        // 仅允许会话属主为当前用户所属应用创建分享链接，防止分享他人会话内容
+        chatApiService.checkChatOwner(chatId);
+        return R.data(chatApi.shareChat(appId, chatId, dto));
+    }
+
+    @Hidden
+    @GetMapping("/share/{id}")
+    public R<ShareChatVO> shareChat(@PathVariable String id) {
+        return R.data(chatApi.shareChat(id));
+    }
+
 
 
     /**
@@ -225,19 +217,45 @@ public class ChatApiController {
                 .body(chatEmbedService.embed(protocol, host, token, params));
     }
 
+
+
+    /**
+     * 应用 MCP 协议端点
+     * 返回类型随请求而变：普通 JSON-RPC 响应、202 空响应或 SSE 流，故不指定 produces。
+     */
     @Hidden
-    @PostMapping("/{id}/chat/{chatId}/share_chat")
-    public R<Map<String, String>> shareChat(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ShareChatDTO dto) {
-        // 仅允许会话属主为当前用户所属应用创建分享链接，防止分享他人会话内容
-        chatApiService.checkChatOwner(chatId);
-        return R.data(chatApi.shareChat(id, chatId, dto));
+    @PostMapping("/application/{applicationId}/mcp")
+    public Object mcp(@PathVariable String applicationId,HttpServletRequest request) {
+        return toResponse(chatMcpService.handle(request, applicationId));
+    }
+
+    /**
+     * 应用作用域 MCP 端点（对应 Python 的 application/&lt;application_id&gt;/mcp）。
+     */
+    @Hidden
+    @PostMapping("/application/{applicationId}/mcp")
+    public Object applicationMcp(@PathVariable String applicationId, HttpServletRequest request) {
+        return toResponse(chatMcpService.handle(request, applicationId));
     }
 
     @Hidden
-    @GetMapping("/share/{id}")
-    public R<ShareChatVO> shareChat(@PathVariable String id) {
-        return R.data(chatApi.shareChat(id));
+    @PostMapping(path = "/knowledge/{knowledgeId}/mcp", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Object> knowledgeMcp(@PathVariable String knowledgeId, HttpServletRequest request) {
+        KnowledgeMcpService.McpResult result = knowledgeMcpService.handle(request, knowledgeId);
+        return ResponseEntity.status(result.status())
+                .headers(result.headers())
+                .body(result.body());
     }
 
+    private Object toResponse(ChatMcpService.McpResult result) {
+        if (result.emitter() != null) {
+            return ResponseEntity.status(result.status())
+                    .headers(result.headers())
+                    .body(result.emitter());
+        }
+        return ResponseEntity.status(result.status())
+                .headers(result.headers())
+                .body(result.body());
+    }
 
 }

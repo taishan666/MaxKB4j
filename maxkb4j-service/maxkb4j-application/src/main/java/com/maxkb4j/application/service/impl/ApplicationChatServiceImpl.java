@@ -38,6 +38,7 @@ import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.StpKit;
 import com.maxkb4j.system.service.IChatUserApi;
+import com.maxkb4j.workflow.service.IWorkflowRunRegistry;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -74,6 +75,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     private final UserContext userContext;
     private final IChatUserApi chatUserApi;
     private final ClientIpResolver clientIpResolver;
+    private final IWorkflowRunRegistry workflowRunRegistry;
 
 
     public IPage<ApplicationChatEntity> chatLogs(String appId, int page, int size, ChatQueryDTO query) {
@@ -1203,7 +1205,14 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
 
     @Override
     public JSONObject cancelChatMessage(String id, String chatId) {
-        return new JSONObject(Map.of("chatId", chatId, "status", "cancelled"));
+        // 与 Python 版 CancelWorkflowView 一致：向该会话下所有运行中的工作流发送取消信号，
+        // 没有运行中的工作流也返回成功（幂等）。
+        workflowRunRegistry.cancelByChatId(chatId);
+        JSONObject result = new JSONObject();
+        result.put("status", "cancelled");
+        result.put("chat_id", chatId);
+        result.put("chatId", chatId);
+        return result;
     }
 
 }

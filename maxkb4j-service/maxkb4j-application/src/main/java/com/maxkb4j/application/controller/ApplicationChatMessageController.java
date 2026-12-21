@@ -73,10 +73,10 @@ public class ApplicationChatMessageController {
         return R.data(chatRecordService.removeById(chatRecordId));
     }
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_CHAT_LOG_READ)
+    @SaCheckPerm(PermissionEnum.APPLICATION_READ)
     @PostMapping("/application/{id}/chat/{chatId}/cancel_chat_message")
     public R<JSONObject> cancelChatMessage(@PathVariable String id, @PathVariable String chatId) {
-        return R.data(chatService.cancelChatMessage(id,chatId));
+        return R.data(chatService.cancelChatMessage(id, chatId));
     }
 
 

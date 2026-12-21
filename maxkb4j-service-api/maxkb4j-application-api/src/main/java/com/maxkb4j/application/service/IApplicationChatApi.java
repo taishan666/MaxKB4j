@@ -64,5 +64,9 @@ public interface IApplicationChatApi {
 
     ShareChatVO shareChat(String id);
 
+    /**
+     * 取消该会话下所有正在运行的工作流，对应 Python 版 CancelWorkflowView。
+     * 没有运行中的工作流时也返回成功（幂等）。
+     */
     JSONObject cancelChatMessage(String id, String chatId);
 }

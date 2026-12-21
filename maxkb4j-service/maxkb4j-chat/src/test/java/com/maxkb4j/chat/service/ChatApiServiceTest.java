@@ -3,6 +3,7 @@ package com.maxkb4j.chat.service;
 import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.context.SaTokenContext;
 import cn.dev33.satoken.spring.SaTokenContextForSpringInJakartaServlet;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
 import com.maxkb4j.application.dto.ApplicationApiKeyDTO;
@@ -152,8 +153,7 @@ class ChatApiServiceTest {
     void mcpToolsCallUsesStableApiKeyUserId() {
         when(chatService.chatOpen("app-1", false, "123456789")).thenReturn("chat-1");
         when(chatService.chatMessage(any(ChatParams.class), any(ChatState.class), any()))
-                .thenReturn(new ChatResponse(
-                        List.of(Answer.builder().content("ok").build()), new JSONObject()));
+                .thenReturn(new ChatResponse(new JSONObject(), new JSONArray(), new JSONArray()));
         ApplicationApiKeyDTO apiKey = new ApplicationApiKeyDTO();
         apiKey.setId("api-key-1");
         apiKey.setIsActive(true);

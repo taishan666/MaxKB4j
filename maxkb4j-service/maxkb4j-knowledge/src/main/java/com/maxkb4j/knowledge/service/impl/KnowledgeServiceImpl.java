@@ -104,6 +104,13 @@ public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, Knowledge
         return BeanUtil.copy(entity, KnowledgeVO.class);
     }
 
+    @Override
+    public boolean isExternalServiceEnabled(String knowledgeId) {
+        KnowledgeEntity knowledge = baseMapper.selectById(knowledgeId);
+        return knowledge != null && knowledge.getExternalService() != null
+                && knowledge.getExternalService().getBooleanValue("enabled");
+    }
+
 
     public List<ParagraphEntity> getParagraphByProblemId(String knowledgeId, String problemId) {
         // 按路径中的 knowledgeId 过滤关联行，防止持 A 库权限的用户用 B 库的 problemId 跨库读取段落
