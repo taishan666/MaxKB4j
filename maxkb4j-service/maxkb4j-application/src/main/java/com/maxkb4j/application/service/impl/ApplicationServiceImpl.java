@@ -49,6 +49,16 @@ import java.util.*;
 @RequiredArgsConstructor
 public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, ApplicationEntity> implements IApplicationService {
 
+    /**
+     * 新建应用时的默认对话轮数
+     */
+    private static final int DEFAULT_DIALOGUE_NUMBER = 1;
+
+    /**
+     * 新建应用时的默认对话记录清理天数
+     */
+    private static final int DEFAULT_CLEAN_TIME = 365;
+
     private final UserContext userContext;
     private final IUserApi userApi;
     private final IApplicationAccessTokenService accessTokenService;
@@ -116,20 +126,8 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
         if (StringUtils.isNotBlank(downloadUrl)) {
             return createAppFromTemplate(downloadUrl, application);
         }
-        // 非模板方式创建
-        application.setUserId(userContext.getUserId());
-        application.setTtsModelParamsSetting(new JSONObject());
-        application.setFileUploadSetting(new JSONObject());
-        application.setKnowledgeSetting(new KnowledgeSetting());
-        application.setModelSetting(new LlmModelSetting());
-        application.setModelParamsSetting(new JSONObject());
-        application.setTtsType("");
-        application.setCleanTime(365);
-        application.setDialogueNumber(application.getDialogueNumber() == null ? 1 : application.getDialogueNumber());
-        application.setWorkFlow(application.getWorkFlow() == null ? new JSONObject() : application.getWorkFlow());
-        application.setToolIds(new ArrayList<>());
-        application.setKnowledgeIds(new ArrayList<>());
-        application.setApplicationIds(new ArrayList<>());
+        syncToBaseNode(application.getType(), application.getWorkFlow(), application.getName(), application.getDesc());
+        applyCreateDefaults(application);
         this.saveOrUpdateApp(application);
         applicationResourceMappingService.saveResourceMappings(application);
         return BeanUtil.copy(application, ApplicationVO.class);
@@ -142,20 +140,47 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
         app.setId(null);
         app.setName(dto.getName());
         app.setDesc(dto.getDesc());
-        if(AppType.WORK_FLOW.name().equals(app.getType())){
-            JSONObject baseNode = WorkFlowNodes.findBaseNode(app.getWorkFlow());
-            if (baseNode != null) {
-                JSONObject nodeData=WorkFlowNodes.getNodeData(baseNode);
-                nodeData.put("name",dto.getName());
-                nodeData.put("desc",dto.getDesc());
-            }
-        }
+        syncToBaseNode(app.getType(), app.getWorkFlow(), dto.getName(), dto.getDesc());
         if (StringUtils.isNotBlank(dto.getIcon())) {
             app.setIcon(dto.getIcon());
         }
         this.upsertMk(app,maxKb4j.getToolList());
         applicationResourceMappingService.saveResourceMappings(app);
         return BeanUtil.copy(app, ApplicationVO.class);
+    }
+
+    /**
+     * 新建应用时填充默认值，避免前端缺省字段导致持久化异常。
+     */
+    private void applyCreateDefaults(ApplicationDTO application) {
+        application.setUserId(userContext.getUserId());
+        application.setTtsModelParamsSetting(new JSONObject());
+        application.setFileUploadSetting(new JSONObject());
+        application.setKnowledgeSetting(new KnowledgeSetting());
+        application.setModelSetting(new LlmModelSetting());
+        application.setModelParamsSetting(new JSONObject());
+        application.setTtsType("");
+        application.setCleanTime(DEFAULT_CLEAN_TIME);
+        application.setDialogueNumber(application.getDialogueNumber() == null ? DEFAULT_DIALOGUE_NUMBER : application.getDialogueNumber());
+        application.setWorkFlow(application.getWorkFlow() == null ? new JSONObject() : application.getWorkFlow());
+        application.setToolIds(new ArrayList<>());
+        application.setKnowledgeIds(new ArrayList<>());
+        application.setApplicationIds(new ArrayList<>());
+    }
+
+    /**
+     * 将应用名称与描述回写至工作流基础节点，保证基础节点与应用基础信息一致。
+     */
+    private void syncToBaseNode(String type, JSONObject workFlow, String name, String desc) {
+        if (!AppType.WORK_FLOW.name().equals(type)) {
+            return;
+        }
+        JSONObject nodeData = WorkFlowNodes.getNodeData(WorkFlowNodes.findBaseNode(workFlow));
+        if (nodeData == null) {
+            return;
+        }
+        nodeData.put("name", name);
+        nodeData.put("desc", desc);
     }
 
     @Override

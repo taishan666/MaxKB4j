@@ -5,15 +5,25 @@ import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.domain.dto.KeyAndValue;
 import com.maxkb4j.common.enums.PermissionEnum;
+import com.maxkb4j.model.cache.BaseModelListCache;
+import com.maxkb4j.model.dto.ModelListCacheDTO;
+import com.maxkb4j.model.dto.ModelListDTO;
+import com.maxkb4j.model.entity.ModelCredential;
+import com.maxkb4j.model.entity.ModelEntity;
 import com.maxkb4j.model.form.BaseField;
 import com.maxkb4j.model.enums.ModelType;
 import com.maxkb4j.model.provider.AbsModelProvider;
 import com.maxkb4j.model.registry.ModelProviderRegistry;
+import com.maxkb4j.model.service.IModelListService;
+import com.maxkb4j.model.service.IModelService;
 import com.maxkb4j.model.vo.ModelInfo;
 import com.maxkb4j.model.vo.ModelProviderInfo;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,12 +38,16 @@ import static com.maxkb4j.model.consts.ModelConstants.*;
  * Model Provider Controller
  * Provides APIs for querying provider and model information
  */
+@Slf4j
 @RestController
 @RequestMapping(AppConst.ADMIN_API)
 @RequiredArgsConstructor
 public class ProviderController {
 
     private final ModelProviderRegistry providerRegistry;
+    private final IModelService modelService;
+    private final IModelListService modelListService;
+    private final BaseModelListCache baseModelListCache;
 
     @SaCheckPerm(PermissionEnum.MODEL_READ)
     @GetMapping(ApiPath.PROVIDER)
@@ -86,19 +100,48 @@ public class ProviderController {
     }
 
 
+    /**
+     * 内置模型列表查询。
+     */
     @GetMapping(ApiPath.PROVIDER_MODEL_LIST)
-    public R<List<ModelInfo>> modelList(String provider, String modelType) {
-        AbsModelProvider modelProvider = providerRegistry.get(provider);
-        if (modelProvider == null) {
-            return R.data(List.of());
-        }
-        List<ModelInfo> modelInfos = modelProvider.getModelList();
-        if (StringUtils.isBlank(modelType)) {
-            return R.data(modelInfos);
-        }
-        List<ModelInfo> modelList = modelInfos.stream().filter(e -> e.getModelType().getKey().equals(modelType)).toList();
-        return R.data(modelList);
+    public R<List<ModelInfo>> modelList(String provider, String modelType, String search) {
+        return R.data(modelListService.modelList(provider, modelType, search));
     }
 
+    /**
+     * 携带凭证的模型列表查询，走 POST 避免 apiKey 出现在 URL/访问日志中。
+     * <p>取数顺序：实时动态列表 → 缓存 → 内置兜底；实时成功才按 url+key 更新缓存。</p>
+     */
+    @SaCheckPerm(PermissionEnum.MODEL_READ)
+    @PostMapping(ApiPath.PROVIDER_MODEL_LIST)
+    public R<List<ModelInfo>> modelListWithCredential(@RequestBody ModelListDTO dto) {
+        return R.data(modelListService.modelList(dto));
+    }
+
+    /**
+     * 按 url+key 读取已缓存的官方模型列表，未命中返回空数组。
+     * <p>编辑场景传入 modelId 时，使用模型存储的真实凭证计算缓存 key，
+     * 避免接口返回的脱敏 apiKey 导致 key 不一致；读取失败时回退请求中的凭证。</p>
+     */
+    @SaCheckPerm(PermissionEnum.MODEL_READ)
+    @PostMapping(ApiPath.PROVIDER_MODEL_LIST_CACHE)
+    public R<List<ModelInfo>> modelListCache(@RequestBody ModelListCacheDTO dto) {
+        String provider = dto.getProvider();
+        String modelType = dto.getModelType();
+        ModelCredential credential = dto.getCredential();
+        if (StringUtils.isNotBlank(dto.getModelId())) {
+            try {
+                ModelEntity model = modelService.getModelById(dto.getModelId());
+                if (model != null) {
+                    credential = model.getCredential();
+                    provider = model.getProvider();
+                    modelType = model.getModelType();
+                }
+            } catch (Exception e) {
+                log.warn("读取模型[{}]真实凭证失败，回退使用请求中的凭证", dto.getModelId(), e);
+            }
+        }
+        return R.data(baseModelListCache.get(provider, modelType, credential));
+    }
 
 }

@@ -236,6 +236,8 @@ public interface ModelConstants {
     interface CredentialField {
         String BASE_URL = "baseUrl";
         String API_KEY = "apiKey";
+        String MODEL_PATH = "modelPath";
+        String TOKENIZER_PATH = "tokenizerPath";
     }
 
     /**
@@ -340,6 +342,7 @@ public interface ModelConstants {
         String PROVIDER_MODEL_FORM = "/provider/model_form";
         String PROVIDER_MODEL_PARAMS_FORM = "/provider/model_params_form";
         String PROVIDER_MODEL_LIST = "/provider/model_list";
+        String PROVIDER_MODEL_LIST_CACHE = "/provider/model_list_cache";
     }
 
     /**

@@ -13,6 +13,7 @@ import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.DataSearchDTO;
+import com.maxkb4j.knowledge.dto.ExternalServiceSettingsDTO;
 import com.maxkb4j.knowledge.dto.GenerateProblemDTO;
 import com.maxkb4j.knowledge.dto.KnowledgeQuery;
 import com.maxkb4j.knowledge.dto.KnowledgeSaveDTO;
@@ -25,6 +26,7 @@ import com.maxkb4j.knowledge.handler.KnowledgeImportHandler;
 import com.maxkb4j.knowledge.retriever.ParagraphRetriever;
 import com.maxkb4j.knowledge.service.IKnowledgeService;
 import com.maxkb4j.knowledge.service.KnowledgeExportService;
+import com.maxkb4j.knowledge.service.KnowledgeExternalService;
 import com.maxkb4j.knowledge.service.KnowledgePublishService;
 import com.maxkb4j.knowledge.service.KnowledgeWorkflowService;
 import com.maxkb4j.knowledge.vo.*;
@@ -34,6 +36,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
 import java.util.List;
@@ -51,6 +54,7 @@ public class KnowledgeController {
     private final KnowledgeExportService knowledgeExportService;
     private final KnowledgeWorkflowService knowledgeWorkflowService;
     private final KnowledgePublishService knowledgePublishService;
+    private final KnowledgeExternalService knowledgeExternalService;
     private final ParagraphRetriever retrieveService;
     private final KnowledgeImportHandler knowledgeImportHandler;
 
@@ -103,9 +107,28 @@ public class KnowledgeController {
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_HIT_TEST_READ)
-    @PutMapping("/knowledge/{id}/hit_test")
+    @PostMapping("/knowledge/{id}/hit_test")
     public R<List<ParagraphRagVO>> hitTest(@PathVariable("id") String id, @Valid @RequestBody DataSearchDTO dto) {
         return R.data(retrieveService.paragraphSearch(List.of(id), dto));
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_EXTERNAL_SERVICE_READ)
+    @GetMapping("/knowledge/{id}/external_service")
+    public R<ExternalServiceVO> externalService(@PathVariable("id") String id) {
+        return R.data(knowledgeExternalService.getSettings(id, currentBaseUrl()));
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_EXTERNAL_SERVICE_EDIT)
+    @PutMapping("/knowledge/{id}/external_service")
+    public R<ExternalServiceVO> updateExternalService(@PathVariable("id") String id, @Valid @RequestBody ExternalServiceSettingsDTO dto) {
+        return R.data(knowledgeExternalService.updateSettings(id, dto, currentBaseUrl()));
+    }
+
+    /**
+     * 当前请求的协议 + 域名（+ 上下文路径），用于拼接对外可访问的绝对地址
+     */
+    private String currentBaseUrl() {
+        return ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_EDIT)

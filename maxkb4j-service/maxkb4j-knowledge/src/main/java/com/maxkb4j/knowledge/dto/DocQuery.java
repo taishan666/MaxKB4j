@@ -13,4 +13,5 @@ public class DocQuery {
     private List<String> tags;
     private Boolean tagExclude;
     private Integer status;
+    private String resourceType;
 }

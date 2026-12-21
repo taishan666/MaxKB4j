@@ -332,7 +332,7 @@ public interface WorkflowConstants {
         String VALUE = "value";
         String NAME = "name";
         String KEY = "key";
-        String DEFAULT_VALUE = "default_value";
+        String DEFAULT_VALUE = "defaultValue";
         String AND = "AND";
         String ARGUMENTS = "arguments";
         String ERROR_MESSAGE = "error_message";

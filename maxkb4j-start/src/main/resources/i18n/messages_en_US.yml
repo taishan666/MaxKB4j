@@ -217,13 +217,22 @@ workflow:
       missing: Configuration data of node {0} is missing
 
 knowledge:
+  not:
+    exists: Knowledge does not exist
   document:
     source:
       file:
         missing: File does not exist. Only manually uploaded documents are supported.
-  split:
-    pattern:
-      invalid: "Invalid split pattern: {0}"
+    file:
+      not:
+        exists: File does not exist or no permission to access
+      duplicate: Duplicate file ids are not allowed
+    import:
+      "no":
+        paragraphs: No importable paragraphs found
+    split:
+      pattern:
+        invalid: "Invalid split pattern: {0}"
 
 folder:
   not:

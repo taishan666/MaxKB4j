@@ -30,5 +30,10 @@ public class KnowledgeEntity extends BaseEntity {
     private String folderId;
     @TableField(typeHandler = JSONBTypeHandler.class)
     private JSONObject workFlow;
+    /**
+     * 外部检索服务配置，如 {"enabled": false}
+     */
+    @TableField(typeHandler = JSONBTypeHandler.class)
+    private JSONObject externalService;
     private Boolean isPublish;
 }

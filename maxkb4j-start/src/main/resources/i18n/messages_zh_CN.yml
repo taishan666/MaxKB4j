@@ -217,13 +217,22 @@ workflow:
       missing: 节点 {0} 的配置数据缺失
 
 knowledge:
+  not:
+    exists: 知识库不存在
   document:
     source:
       file:
         missing: 文件不存在，仅支持手动上传的文档
-  split:
-    pattern:
-      invalid: 分段正则表达式无效：{0}
+    file:
+      not:
+        exists: 文件不存在或无访问权限
+      duplicate: 文件ID不能重复
+    import:
+      "no":
+        paragraphs: 没有可导入的分段内容
+    split:
+      pattern:
+        invalid: 分段正则表达式无效：{0}
 
 folder:
   not:

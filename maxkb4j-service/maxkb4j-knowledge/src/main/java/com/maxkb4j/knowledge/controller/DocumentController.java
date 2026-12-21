@@ -66,9 +66,33 @@ public class DocumentController {
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
+    @PostMapping("/knowledge/{id}/document/qa_by_file_ids")
+    public R<Boolean> importQaByFileIds(@PathVariable String id, @Valid @RequestBody DocumentProcessDTO dto) throws IOException {
+        return R.status(documentImportService.importQaByFileIds(id, dto.getFileIdList()));
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
+    @PostMapping("/knowledge/{id}/document/table_by_file_ids")
+    public R<Boolean> importTableByFileIds(@PathVariable String id, @Valid @RequestBody DocumentProcessDTO dto) throws IOException {
+        return R.status(documentImportService.importTableByFileIds(id, dto.getFileIdList()));
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
     @PostMapping("/knowledge/{id}/document/split")
     public R<List<TextSegmentVO>> split(@PathVariable String id, MultipartFile[] file, String[] patterns, Integer limit, Boolean withFilter) throws IOException {
         return R.data(documentImportService.split(id, file, patterns, limit, withFilter));
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_READ)
+    @PostMapping("/knowledge/{id}/document/split_by_file_ids")
+    public R<List<TextSegmentVO>> splitByFileIds(@PathVariable String id, @Valid @RequestBody DocumentProcessDTO dto) throws IOException {
+        return R.data(documentImportService.splitByFileIds(id, dto));
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
+    @PostMapping("/knowledge/{id}/document/import")
+    public R<Boolean> importByFileIds(@PathVariable String id, @Valid @RequestBody DocumentProcessDTO dto) throws IOException {
+        return R.status(documentImportService.importByFileIds(id, dto.getFileIdList()));
     }
 
 

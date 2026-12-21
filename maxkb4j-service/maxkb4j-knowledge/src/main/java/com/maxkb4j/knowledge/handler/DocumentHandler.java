@@ -55,11 +55,28 @@ public class DocumentHandler {
      * 处理ZIP格式的QA文件
      */
     public List<DocumentSimple> processZipQaFile(MultipartFile zipFile) throws IOException {
+        try (InputStream fis = zipFile.getInputStream()) {
+            return processZipQaFile(fis, null);
+        }
+    }
+
+    /**
+     * 处理ZIP格式的QA文件
+     *
+     * @param sourceFileId 已上传的源文件 ID，为 null 时重新存储源文件
+     */
+    public List<DocumentSimple> processZipQaFile(byte[] zipBytes, String sourceFileId) throws IOException {
+        try (InputStream input = new ByteArrayInputStream(zipBytes)) {
+            return processZipQaFile(input, sourceFileId);
+        }
+    }
+
+    private List<DocumentSimple> processZipQaFile(InputStream input, String sourceFileId) throws IOException {
         List<DocumentSimple> docs = new ArrayList<>();
         // 全部条目有界读取：条目数、单条目解压大小、累计解压大小三重上限，防止解压炸弹撑爆内存
         long totalUncompressedSize = 0;
         int entryCount = 0;
-        try (InputStream fis = zipFile.getInputStream(); ZipArchiveInputStream zipIn = new ZipArchiveInputStream(fis)) {
+        try (ZipArchiveInputStream zipIn = new ZipArchiveInputStream(input)) {
             ArchiveEntry entry;
             while ((entry = zipIn.getNextEntry()) != null) {
                 if (++entryCount > ZIP_ENTRY_COUNT_LIMIT) {
@@ -79,7 +96,7 @@ public class DocumentHandler {
                 }
                 try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                     totalUncompressedSize += copyBounded(zipIn, output, remainingTotalSize);
-                    docs.addAll(processQaFile(output.toByteArray(), entryName));
+                    docs.addAll(processQaFile(output.toByteArray(), entryName, sourceFileId));
                 }
                 break;
             }
@@ -131,6 +148,16 @@ public class DocumentHandler {
      * @return 解析后的文档列表
      */
     public List<DocumentSimple> processQaFile(byte[] bytes, String fileName) {
+        return processQaFile(bytes, fileName, null);
+    }
+
+    /**
+     * 处理QA文件（Excel或CSV）
+     *
+     * @param sourceFileId 已上传的源文件 ID，为 null 时重新存储源文件
+     * @return 解析后的文档列表
+     */
+    public List<DocumentSimple> processQaFile(byte[] bytes, String fileName, String sourceFileId) {
         // 验证文件名安全性
         if (FilePathSecurityUtil.illegalityFileName(fileName)) {
             log.warn("非法的文件名: {}", fileName);
@@ -139,7 +166,7 @@ public class DocumentHandler {
         List<DocumentSimple> docs = new ArrayList<>();
         // 判断是否为 CSV 文件（不区分大小写）
         boolean isCsv = fileName.toLowerCase().endsWith(".csv");
-        String fileId = ossFileApi.storeFile(bytes, fileName, null);
+        String fileId = StringUtils.isNotBlank(sourceFileId) ? sourceFileId : ossFileApi.storeFile(bytes, fileName, null);
         if (isCsv) {
             DocumentSimple docSimple = new DocumentSimple();
             docSimple.setName(fileName);
@@ -217,11 +244,21 @@ public class DocumentHandler {
     }
 
     /**
-     * 处理QA文件（Excel或CSV）
+     * 处理表格文件（Excel或CSV）
      *
      * @return 解析后的文档列表
      */
     public List<DocumentSimple> processTable(byte[] bytes, String fileName) {
+        return processTable(bytes, fileName, null);
+    }
+
+    /**
+     * 处理表格文件（Excel或CSV）
+     *
+     * @param sourceFileId 已上传的源文件 ID，为 null 时重新存储源文件
+     * @return 解析后的文档列表
+     */
+    public List<DocumentSimple> processTable(byte[] bytes, String fileName, String sourceFileId) {
         // 验证文件名安全性
         if (FilePathSecurityUtil.illegalityFileName(fileName)) {
             log.warn("非法的文件名: {}", fileName);
@@ -230,7 +267,7 @@ public class DocumentHandler {
         List<DocumentSimple> docs = new ArrayList<>();
         // 判断是否为 CSV 文件（不区分大小写）
         boolean isCsv = fileName.toLowerCase().endsWith(".csv");
-        String fileId = ossFileApi.storeFile(bytes, fileName, null);
+        String fileId = StringUtils.isNotBlank(sourceFileId) ? sourceFileId : ossFileApi.storeFile(bytes, fileName, null);
         DocumentSimple docSimple = new DocumentSimple();
         docSimple.setName(fileName);
         docSimple.setSourceFileId(fileId);
