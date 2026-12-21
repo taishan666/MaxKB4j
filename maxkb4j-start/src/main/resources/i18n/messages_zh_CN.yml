@@ -224,3 +224,18 @@ knowledge:
   split:
     pattern:
       invalid: 分段正则表达式无效：{0}
+
+folder:
+  not:
+    exists: 文件夹不存在
+  name:
+    exists: 同级目录下已存在同名文件夹
+  parent:
+    not:
+      exists: 上级文件夹不存在
+    invalid: 不能将文件夹移动到自身或其子目录下
+  delete:
+    default:
+      forbidden: 默认文件夹不能删除
+    has:
+      children: 文件夹下存在子目录，请先删除子目录

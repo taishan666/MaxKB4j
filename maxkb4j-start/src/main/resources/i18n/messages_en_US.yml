@@ -224,3 +224,18 @@ knowledge:
   split:
     pattern:
       invalid: "Invalid split pattern: {0}"
+
+folder:
+  not:
+    exists: Folder does not exist
+  name:
+    exists: A folder with the same name already exists in the parent folder
+  parent:
+    not:
+      exists: Parent folder does not exist
+    invalid: A folder cannot be moved to itself or one of its descendants
+  delete:
+    default:
+      forbidden: The default folder cannot be deleted
+    has:
+      children: The folder contains subfolders. Delete them first.

@@ -122,19 +122,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         chatState.setChatHistory(historyChatRecordList);
         String chatRecordId=chatParams.getChatRecordId();
         if(StringUtils.isBlank(chatRecordId)){
-            if (chatParams.getPosition() != null) {
-                // 带位置却不带记录 id：定位不到要续跑的记录，只能新建空快照记录整轮重跑。
-                // 服务端不替调用方猜记录（可能续跑错会话），这里显式告警而不是静默降级。
-                log.warn("续跑请求缺少对话记录 id，本次按全新运行处理, chatId=" + chatId);
-            }
             chatParams.setChatRecordId(IdWorker.get32UUID());
-            defaultChatRecordSave(chatParams);
-        } else if(!chatRecordService.lambdaQuery()
-                .eq(ApplicationChatRecordEntity::getId, chatRecordId)
-                .eq(ApplicationChatRecordEntity::getChatId, chatId)
-                .exists()){
-            // 内部嵌套调用（子应用 / 触发器 / MCP）会自带预先生成的记录 id：记录尚未落库时补建，
-            // 否则后续 updateChatRecord 无处可写、chatHistory.append 会拿到 null
             defaultChatRecordSave(chatParams);
         }
         ApplicationChatEntity chatEntity = ensureChat(chatId,chatState,chatParams.getMessage().getContent());
