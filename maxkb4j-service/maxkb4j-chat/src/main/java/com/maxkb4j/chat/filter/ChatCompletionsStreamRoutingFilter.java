@@ -60,7 +60,7 @@ public class ChatCompletionsStreamRoutingFilter extends OncePerRequestFilter {
             return false;
         }
         String uri = stripContextPath(request);
-        return uri.startsWith("/" + AppConst.CHAT_API + "/") && uri.endsWith(CHAT_COMPLETIONS_SUFFIX);
+        return uri.startsWith("/" + AppConst.CHAT_API_V3 + "/") && uri.endsWith(CHAT_COMPLETIONS_SUFFIX);
     }
 
     private boolean isStreamingRequest(byte[] body) {

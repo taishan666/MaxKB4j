@@ -5,7 +5,10 @@ import cn.dev33.satoken.jwt.error.SaJwtErrorCode;
 import cn.dev33.satoken.jwt.exception.SaJwtException;
 import com.maxkb4j.common.api.R;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -74,5 +77,55 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatus()).isEqualTo(401);
         assertThat(result.getCode()).isEqualTo(401);
         assertThat(result.getMessage()).isEqualTo("login.not.login");
+    }
+
+    @Test
+    void handleNoResourceFoundException_adminApiRequestReturnsApiNotFound() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin/api/unknown");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        R<String> result = handler.handleNoResourceFoundException(
+                new NoResourceFoundException(HttpMethod.GET, "/admin/api/unknown"), request, response);
+
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertThat(result.getCode()).isEqualTo(404);
+        assertThat(result.getMessage()).isEqualTo("api.not.found");
+    }
+
+    @Test
+    void handleNoResourceFoundException_chatApiRequestWithContextPathReturnsApiNotFound() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/maxkb/chat/api/unknown");
+        request.setContextPath("/maxkb");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        R<String> result = handler.handleNoResourceFoundException(
+                new NoResourceFoundException(HttpMethod.POST, "/chat/api/unknown"), request, response);
+
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertThat(result.getMessage()).isEqualTo("api.not.found");
+    }
+
+    @Test
+    void handleNoResourceFoundException_staticRequestReturnsResourceNotFound() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin/assets/index-abc123.js");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        R<String> result = handler.handleNoResourceFoundException(
+                new NoResourceFoundException(HttpMethod.GET, "/admin/assets/index-abc123.js"), request, response);
+
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertThat(result.getCode()).isEqualTo(404);
+        assertThat(result.getMessage()).isEqualTo("resource.not.found");
+    }
+
+    @Test
+    void handleNoResourceFoundException_similarPrefixIsNotTreatedAsApi() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin/apixxx");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        R<String> result = handler.handleNoResourceFoundException(
+                new NoResourceFoundException(HttpMethod.GET, "/admin/apixxx"), request, response);
+
+        assertThat(result.getMessage()).isEqualTo("resource.not.found");
     }
 }

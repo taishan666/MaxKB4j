@@ -30,6 +30,14 @@ class I18nConfigTest {
                 .isEqualTo("Resource not found");
     }
 
+    @Test
+    void apiNotFound_hasTranslationsInBothLocales() {
+        assertThat(load("i18n/messages_zh_CN.yml").getProperty("api.not.found"))
+                .isEqualTo("接口不存在");
+        assertThat(load("i18n/messages_en_US.yml").getProperty("api.not.found"))
+                .isEqualTo("API not found");
+    }
+
     private Properties load(String location) {
         YamlPropertiesFactoryBean factory = new YamlPropertiesFactoryBean();
         factory.setResources(new ClassPathResource(location));

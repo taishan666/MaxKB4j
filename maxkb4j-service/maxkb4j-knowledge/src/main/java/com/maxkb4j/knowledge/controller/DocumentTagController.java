@@ -4,17 +4,22 @@ import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.enums.PermissionEnum;
+import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.knowledge.dto.DocumentTagAddDTO;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.entity.DocumentTagEntity;
 import com.maxkb4j.knowledge.entity.TagEntity;
 import com.maxkb4j.knowledge.service.IDocumentService;
 import com.maxkb4j.knowledge.service.IDocumentTagService;
+import com.maxkb4j.knowledge.service.IKnowledgeService;
 import com.maxkb4j.knowledge.service.ITagService;
+import com.maxkb4j.knowledge.service.TemplateService;
 import com.maxkb4j.knowledge.vo.TagListVO;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -33,6 +38,27 @@ public class DocumentTagController {
     private final IDocumentTagService documentTagService;
     private final IDocumentService documentService;
     private final ITagService tagService;
+    private final IKnowledgeService knowledgeService;
+    private final TemplateService templateService;
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_TAG_CREATE)
+    @GetMapping("/knowledge/{id}/tags/template/export")
+    public void tagTemplateExport(@PathVariable("id") String id, HttpServletResponse response) throws Exception {
+        if (knowledgeService.getById(id) == null) {
+            throw new ApiException("knowledge.not.exists");
+        }
+        templateService.tagTemplateExport(response);
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_TAG_CREATE)
+    @PostMapping("/knowledge/{id}/tags/import")
+    public R<Void> importTags(@PathVariable("id") String id, @RequestParam("file") MultipartFile file) {
+        if (knowledgeService.getById(id) == null) {
+            throw new ApiException("knowledge.not.exists");
+        }
+        tagService.importTags(id, file);
+        return R.success();
+    }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_READ)
     @GetMapping("/knowledge/{id}/document/{docId}/tags")

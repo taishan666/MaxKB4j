@@ -11,6 +11,21 @@ import java.nio.charset.StandardCharsets;
 @Component
 public class TemplateService {
 
+    private static final String TAG_TEMPLATE_RESOURCE = "templates/knowledge/tags_template.xlsx";
+    private static final String XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+    public void tagTemplateExport(HttpServletResponse response) throws Exception {
+        response.setContentType(XLSX_CONTENT_TYPE);
+        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + URLEncoder.encode("标签模板.xlsx", StandardCharsets.UTF_8));
+        try (InputStream inputStream = getClass().getClassLoader().getResourceAsStream(TAG_TEMPLATE_RESOURCE);
+             OutputStream outputStream = response.getOutputStream()) {
+            if (inputStream == null) {
+                throw new Exception("无法找到指定类型的模板文件");
+            }
+            inputStream.transferTo(outputStream);
+            outputStream.flush();
+        }
+    }
 
     public void tableTemplateExport(String type, HttpServletResponse response) throws Exception {
         exportTemplate(type, response, "templates/document/knowledge_table_template.csv", "templates/document/knowledge_table_template.xlsx", "table_csv_template.csv", "table_excel_template.xlsx");

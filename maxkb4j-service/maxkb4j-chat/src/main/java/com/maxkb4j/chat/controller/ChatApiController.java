@@ -42,7 +42,7 @@ import java.util.Map;
 
 @Tag(name = "MaxKB4J开放接口")
 @RestController
-@RequestMapping(AppConst.CHAT_API)
+@RequestMapping(AppConst.CHAT_API_V3)
 @RequiredArgsConstructor
 public class ChatApiController {
 

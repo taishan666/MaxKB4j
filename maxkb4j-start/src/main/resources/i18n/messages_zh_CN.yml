@@ -69,6 +69,10 @@ resource:
   not:
     found: 资源不存在
 
+api:
+  not:
+    found: 接口不存在
+
 user:
   username:
     exists: 用户名已存在

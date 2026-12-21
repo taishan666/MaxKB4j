@@ -6,7 +6,7 @@ public class AppConst {
 
     public static final String ADMIN_WORKSPACE_API = "admin/api/workspace/default";
 
-    public static final String CHAT_API = "chat/api";
+    public static final String CHAT_API_V3 = "chat/api/v3";
 
     public static final String APP_KEY_PREFIX = "maxKb4j-";
 

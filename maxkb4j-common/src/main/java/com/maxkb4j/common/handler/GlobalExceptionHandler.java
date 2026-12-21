@@ -13,6 +13,7 @@ import dev.langchain4j.exception.InvalidRequestException;
 import dev.langchain4j.exception.ModelNotFoundException;
 import dev.langchain4j.exception.RateLimitException;
 import dev.langchain4j.model.ModelDisabledException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -43,6 +44,11 @@ import java.util.stream.Collectors;
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
+    /**
+     * 后端接口统一前缀（见 AppConst：ADMIN_API / CHAT_API），
+     * 接口请求未命中控制器时属于“接口不存在”，不应按静态资源处理
+     */
+    private static final String[] API_PREFIXES = {"/admin/api", "/chat/api"};
 
     /**
      * 处理 @RequestParam/@PathVariable 约束违反异常（@Validated 触发）
@@ -102,16 +108,47 @@ public class GlobalExceptionHandler {
 
 
     /**
-     * 处理静态资源不存在异常（NoResourceFoundException）
-     * 浏览器请求了不存在的静态资源（前端版本更新后的旧哈希资源、扫描器探测等），
-     * 属于正常 404，仅记录 warn 日志并返回 404，不应按未知异常打印堆栈、返回 500
+     * 处理资源不存在异常（NoResourceFoundException）
+     * <p>浏览器请求了不存在的静态资源（前端版本更新后的旧哈希资源、扫描器探测等），
+     * 属于正常 404，仅记录 warn 日志并返回 404，不应按未知异常打印堆栈、返回 500。</p>
+     * <p>后端接口（{@code /admin/api/**}、{@code /chat/api/**}）未命中控制器时同样会抛出该异常，
+     * 此时属于“接口不存在”，与静态资源区分处理。</p>
      */
     @ExceptionHandler(NoResourceFoundException.class)
     @ResponseBody
-    public R<String> handleNoResourceFoundException(NoResourceFoundException e, HttpServletResponse response) {
+    public R<String> handleNoResourceFoundException(NoResourceFoundException e,
+                                                    HttpServletRequest request,
+                                                    HttpServletResponse response) {
+        if (isApiRequest(request)) {
+            log.warn("接口不存在: {} {}", request.getMethod(), request.getRequestURI());
+            return R.fail(HttpServletResponse.SC_NOT_FOUND, "api.not.found");
+        }
         log.warn("静态资源不存在: {}", e.getResourcePath());
         response.setStatus(HttpServletResponse.SC_NOT_FOUND);// 设置HTTP状态码为404
-        return R.fail(404, "resource.not.found");
+        return R.fail(HttpServletResponse.SC_NOT_FOUND, "resource.not.found");
+    }
+
+    /**
+     * 判断当前请求是否为后端接口请求（/admin/api/**、/chat/api/**），已剥离 context-path
+     */
+    private boolean isApiRequest(HttpServletRequest request) {
+        if (request == null) {
+            return false;
+        }
+        String uri = request.getRequestURI();
+        if (uri == null) {
+            return false;
+        }
+        String contextPath = request.getContextPath();
+        if (contextPath != null && !contextPath.isEmpty() && uri.startsWith(contextPath)) {
+            uri = uri.substring(contextPath.length());
+        }
+        for (String prefix : API_PREFIXES) {
+            if (uri.equals(prefix) || uri.startsWith(prefix + "/")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @ExceptionHandler(UserIdentityException.class)

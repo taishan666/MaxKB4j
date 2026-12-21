@@ -69,6 +69,10 @@ resource:
   not:
     found: Resource not found
 
+api:
+  not:
+    found: API not found
+
 user:
   username:
     exists: Username already exists
