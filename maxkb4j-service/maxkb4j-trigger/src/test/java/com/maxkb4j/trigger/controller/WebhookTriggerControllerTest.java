@@ -6,7 +6,7 @@ import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.trigger.entity.EventTriggerEntity;
 import com.maxkb4j.trigger.enums.TriggerType;
 import com.maxkb4j.trigger.service.IEventTriggerService;
-import com.maxkb4j.trigger.service.TriggerTaskExecutor;
+import com.maxkb4j.trigger.job.TriggerTaskExecutor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

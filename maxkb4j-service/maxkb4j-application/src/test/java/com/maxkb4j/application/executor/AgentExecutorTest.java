@@ -5,7 +5,6 @@ import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.dto.InputMessage;
-import com.maxkb4j.common.domain.vo.Answer;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;

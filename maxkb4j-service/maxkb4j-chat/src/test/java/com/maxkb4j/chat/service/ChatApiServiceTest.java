@@ -15,7 +15,6 @@ import com.maxkb4j.chat.dto.McpRequest;
 import com.maxkb4j.chat.dto.McpResponse;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
-import com.maxkb4j.common.domain.vo.Answer;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.ApiException;

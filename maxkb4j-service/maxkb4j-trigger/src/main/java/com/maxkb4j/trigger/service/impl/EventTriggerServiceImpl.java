@@ -19,11 +19,15 @@ import com.maxkb4j.tool.service.IToolApi;
 import com.maxkb4j.trigger.dto.EventQuery;
 import com.maxkb4j.trigger.dto.EventTriggerDTO;
 import com.maxkb4j.trigger.entity.EventTriggerEntity;
-import com.maxkb4j.trigger.model.TriggerSetting;
 import com.maxkb4j.trigger.entity.EventTriggerTaskEntity;
 import com.maxkb4j.trigger.enums.TriggerType;
+import com.maxkb4j.trigger.job.TriggerScheduler;
 import com.maxkb4j.trigger.mapper.EventTriggerMapper;
-import com.maxkb4j.trigger.service.*;
+import com.maxkb4j.trigger.model.TriggerSetting;
+import com.maxkb4j.trigger.service.EventTriggerTaskProcessor;
+import com.maxkb4j.trigger.service.IEventTriggerService;
+import com.maxkb4j.trigger.service.IEventTriggerTaskService;
+import com.maxkb4j.trigger.util.NextRunTimeCalculator;
 import com.maxkb4j.trigger.vo.*;
 import com.maxkb4j.user.service.IUserApi;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +49,6 @@ public class EventTriggerServiceImpl extends ServiceImpl<EventTriggerMapper, Eve
     private final IUserApi userApi;
     private final IApplicationApi applicationApi;
     private final IToolApi toolApi;
-    private final NextRunTimeCalculator nextRunTimeCalculator;
     private final EventTriggerTaskProcessor taskProcessor;
     private final ObjectProvider<TriggerScheduler> triggerSchedulerProvider;
     private final UserContext userContext;
@@ -74,7 +77,7 @@ public class EventTriggerServiceImpl extends ServiceImpl<EventTriggerMapper, Eve
             List<EventTriggerTaskVO> triggerTasks = taskMap.getOrDefault(eventTrigger.getId(), List.of());
             EventTriggerTaskProcessor.PageResult result = taskProcessor.processForPage(triggerTasks);
             if (TriggerType.SCHEDULED.name().equals(eventTrigger.getTriggerType())) {
-                String nextRunTime = nextRunTimeCalculator.calculateStr(TriggerSetting.from(eventTrigger.getTriggerSetting()));
+                String nextRunTime = NextRunTimeCalculator.calculateStr(TriggerSetting.from(eventTrigger.getTriggerSetting()));
                 if (StringUtils.isNotBlank(nextRunTime)) {
                     eventTrigger.setNextRunTime(nextRunTime);
                 }

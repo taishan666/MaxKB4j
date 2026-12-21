@@ -1,4 +1,4 @@
-package com.maxkb4j.trigger.service;
+package com.maxkb4j.trigger.job;
 
 import com.maxkb4j.trigger.model.TriggerSetting;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -8,6 +8,8 @@ import com.maxkb4j.common.util.DateTimeUtil;
 import com.maxkb4j.trigger.entity.EventTriggerEntity;
 
 import com.maxkb4j.trigger.enums.TriggerType;
+import com.maxkb4j.trigger.service.IEventTriggerService;
+import com.maxkb4j.trigger.util.NextRunTimeCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -32,7 +34,6 @@ public class TriggerScheduler implements ApplicationRunner {
     private final ThreadPoolTaskScheduler taskScheduler;
     private final IEventTriggerService eventTriggerService;
     private final TriggerTaskExecutor triggerTaskExecutor;
-    private final NextRunTimeCalculator nextRunTimeCalculator;
 
     private final ConcurrentHashMap<String, ScheduledFuture<?>> scheduledTasks = new ConcurrentHashMap<>();
 
@@ -95,7 +96,7 @@ public class TriggerScheduler implements ApplicationRunner {
     }
 
     private void scheduleDaily(String triggerId, TriggerSetting setting) {
-        LocalDateTime nextRunTime = nextRunTimeCalculator.calculate(setting);
+        LocalDateTime nextRunTime = NextRunTimeCalculator.calculate(setting);
         if (nextRunTime == null) {
             log.warn("Failed to calculate next run time for daily trigger {}", triggerId);
             return;
@@ -104,7 +105,7 @@ public class TriggerScheduler implements ApplicationRunner {
     }
 
     private void scheduleWeekly(String triggerId, TriggerSetting setting) {
-        LocalDateTime nextRunTime = nextRunTimeCalculator.calculate(setting);
+        LocalDateTime nextRunTime = NextRunTimeCalculator.calculate(setting);
         if (nextRunTime == null) {
             log.warn("Failed to calculate next run time for weekly trigger {}", triggerId);
             return;
@@ -113,7 +114,7 @@ public class TriggerScheduler implements ApplicationRunner {
     }
 
     private void scheduleMonthly(String triggerId, TriggerSetting setting) {
-        LocalDateTime nextRunTime = nextRunTimeCalculator.calculate(setting);
+        LocalDateTime nextRunTime = NextRunTimeCalculator.calculate(setting);
         if (nextRunTime == null) {
             log.warn("Failed to calculate next run time for monthly trigger {}", triggerId);
             return;
@@ -128,7 +129,7 @@ public class TriggerScheduler implements ApplicationRunner {
             log.warn("Invalid interval configuration for trigger {}", triggerId);
             return;
         }
-        LocalDateTime nextRunTime = nextRunTimeCalculator.calculate(setting);
+        LocalDateTime nextRunTime = NextRunTimeCalculator.calculate(setting);
         if (nextRunTime == null) {
             nextRunTime = LocalDateTime.now().plus(intervalValue, getChronoUnit(intervalUnit));
         }

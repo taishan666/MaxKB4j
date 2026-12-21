@@ -12,7 +12,7 @@ import com.maxkb4j.common.util.WebUtil;
 import com.maxkb4j.trigger.entity.EventTriggerEntity;
 import com.maxkb4j.trigger.enums.TriggerType;
 import com.maxkb4j.trigger.service.IEventTriggerService;
-import com.maxkb4j.trigger.service.TriggerTaskExecutor;
+import com.maxkb4j.trigger.job.TriggerTaskExecutor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 

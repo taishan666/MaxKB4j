@@ -1,4 +1,4 @@
-package com.maxkb4j.trigger.service;
+package com.maxkb4j.trigger.job;
 
 import cn.hutool.core.util.IdUtil;
 import com.alibaba.fastjson.JSONObject;
@@ -23,6 +23,8 @@ import com.maxkb4j.tool.service.IToolExecuteService;
 import com.maxkb4j.trigger.entity.EventTriggerTaskEntity;
 import com.maxkb4j.trigger.entity.EventTriggerTaskRecordEntity;
 import com.maxkb4j.trigger.enums.TaskState;
+import com.maxkb4j.trigger.service.IEventTriggerTaskRecordService;
+import com.maxkb4j.trigger.service.IEventTriggerTaskService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;

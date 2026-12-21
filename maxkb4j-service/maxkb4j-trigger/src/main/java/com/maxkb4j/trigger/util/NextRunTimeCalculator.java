@@ -1,19 +1,20 @@
-package com.maxkb4j.trigger.service;
+package com.maxkb4j.trigger.util;
 
 import com.maxkb4j.common.util.DateTimeUtil;
 import com.maxkb4j.trigger.enums.ScheduleType;
 import com.maxkb4j.trigger.model.TriggerSetting;
-import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
 /**
  * 下次执行时间计算器（第 3 期：入参类型化为 {@link TriggerSetting}）。
  */
-@Component
-public class NextRunTimeCalculator {
+public final class NextRunTimeCalculator {
 
-    public LocalDateTime calculate(TriggerSetting setting) {
+    private NextRunTimeCalculator() {
+    }
+
+    public static LocalDateTime calculate(TriggerSetting setting) {
         if (setting == null || setting.scheduleType() == null) {
             return null;
         }
@@ -38,12 +39,12 @@ public class NextRunTimeCalculator {
         };
     }
 
-    public String calculateStr(TriggerSetting setting) {
+    public static String calculateStr(TriggerSetting setting) {
         LocalDateTime nextRunTime = calculate(setting);
         return nextRunTime == null ? "" : nextRunTime.toString();
     }
 
-    private LocalDateTime calculateWeekly(TriggerSetting setting, int hour, int minute) {
+    private static LocalDateTime calculateWeekly(TriggerSetting setting, int hour, int minute) {
         String day = setting.firstDay();
         if (day == null) {
             return null;
@@ -51,7 +52,7 @@ public class NextRunTimeCalculator {
         return DateTimeUtil.getSameDayNextWeek(Integer.parseInt(day), hour, minute, 0);
     }
 
-    private LocalDateTime calculateMonthly(TriggerSetting setting, int hour, int minute) {
+    private static LocalDateTime calculateMonthly(TriggerSetting setting, int hour, int minute) {
         String day = setting.firstDay();
         if (day == null) {
             return null;
@@ -59,7 +60,7 @@ public class NextRunTimeCalculator {
         return DateTimeUtil.getSameDayNextMonth(Integer.parseInt(day), hour, minute, 0);
     }
 
-    private LocalDateTime calculateInterval(TriggerSetting setting) {
+    private static LocalDateTime calculateInterval(TriggerSetting setting) {
         Integer value = setting.intervalValue();
         String unit = setting.intervalUnit();
         if (value == null || unit == null) {
