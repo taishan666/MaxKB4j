@@ -27,17 +27,6 @@ import java.util.Map;
  */
 public class StartNode extends WorkflowNode {
 
-    /** 全局变量中当前时间的键。 */
-    private static final String TIME = ChatField.TIME;
-    /** 全局变量中历史上下文的键。 */
-    private static final String HISTORY_CONTEXT = ChatField.HISTORY_CONTEXT;
-    /** 节点配置中全局变量声明的键。 */
-    private static final String GLOBAL_FIELDS = ChatField.GLOBAL_FIELDS;
-    /** 节点配置中会话变量声明的键。 */
-    private static final String CHAT_FIELDS = ChatField.CHAT_FIELDS;
-    /** 声明的变量缺省值。 */
-    private static final String NONE = Defaults.NONE;
-
     public StartNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
     }
@@ -59,14 +48,14 @@ public class StartNode extends WorkflowNode {
         detail().put(NodeField.OTHER_LIST, parameters.get(ParamField.OTHER_LIST));
 
         writeStandardGlobals(parameters);
-        echoDeclaredFields(GLOBAL_FIELDS, WorkflowContext.GLOBAL);
-        echoDeclaredFields(CHAT_FIELDS, WorkflowContext.CHAT);
+        echoDeclaredFields(ChatField.GLOBAL_FIELDS, WorkflowContext.GLOBAL);
+        echoDeclaredFields(ChatField.CHAT_FIELDS, WorkflowContext.CHAT);
     }
 
     private void writeStandardGlobals(Map<String, Object> parameters) {
-        scope().writeTo(WorkflowContext.GLOBAL, TIME,
+        scope().writeTo(WorkflowContext.GLOBAL, ChatField.TIME,
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-        scope().writeTo(WorkflowContext.GLOBAL, HISTORY_CONTEXT, parameters.get(ParamField.HISTORY_CHAT_RECORD));
+        scope().writeTo(WorkflowContext.GLOBAL, ChatField.HISTORY_CONTEXT, parameters.get(ParamField.HISTORY_CHAT_RECORD));
         scope().writeTo(WorkflowContext.GLOBAL, ChatField.CHAT_ID, parameters.get(ParamField.CHAT_ID));
         scope().writeTo(WorkflowContext.GLOBAL, ChatField.CHAT_USER_ID, parameters.get(ParamField.CHAT_USER_ID));
         scope().writeTo(WorkflowContext.GLOBAL, ChatField.CHAT_USER_TYPE, parameters.get(ParamField.CHAT_USER_TYPE));
@@ -96,7 +85,7 @@ public class StartNode extends WorkflowNode {
             if (key != null) {
                 Object value = scope().readFrom(scopeName, key.toString());
                 copy.put(CommonField.KEY, key);
-                copy.put(CommonField.VALUE, value == null ? NONE : value);
+                copy.put(CommonField.VALUE, value == null ? Defaults.NONE : value);
             }
             resolved.add(copy);
         }

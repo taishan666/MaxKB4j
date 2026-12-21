@@ -26,8 +26,8 @@ public interface WorkflowConstants {
         String BRANCH_ID = "branchId";
         String BRANCH_NAME = "branchName";
         /** 分支节点使用下划线风格，值需保持兼容。 */
-        String BRANCH_ID_SNAKE = "branch_id";
-        String BRANCH_NAME_SNAKE = "branch_name";
+        String BRANCH_ID_SNAKE = "branchId";
+        String BRANCH_NAME_SNAKE = "branchName";
         String RESULT_LIST = "resultList";
         String OTHER_LIST = "otherList";
         String PARAGRAPH_LIST = "paragraphList";
