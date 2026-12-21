@@ -28,14 +28,17 @@ public final class ChatMessageAdapter {
         ChatMessageVO message = new ChatMessageVO();
         message.setChatId(chatId);
         message.setChatRecordId(chatRecordId);
-        message.setContent(List.of(toContent(content)));
+        message.setContent(List.of(toContent(content, chatId, chatRecordId)));
         return message;
     }
 
     /**
      * 内容块转消息内容块，供汇总输出与实时推送共用同一套字段映射。
+     *
+     * <p>chatId / chatRecordId 必须落到内容块上：前端按内容块定位会话与记录，
+     * 只放在外层 {@link ChatMessageVO} 会让内容块丢失这两个值。</p>
      */
-    public static MessageContent toContent(Content content) {
+    public static MessageContent toContent(Content content, String chatId, String chatRecordId) {
         Map<String, Object> fields = content.toMap();
         com.maxkb4j.workflow.message.NodeInfo info = content.nodeInfo();
         ContentPosition position = content.position();
@@ -44,6 +47,8 @@ public final class ChatMessageAdapter {
                 .id(content.id())
                 .type(content.type().name())
                 .status(content.status().name())
+                .chatId(chatId)
+                .chatRecordId(chatRecordId)
                 .content(string(fields, NodeField.CONTENT))
                 .name(string(fields, CommonField.NAME))
                 .arguments(string(fields, CommonField.ARGUMENTS))

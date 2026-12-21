@@ -28,7 +28,7 @@ public final class KernelOutputManager implements IWorkflowOutputManager {
     public JSONArray messages(String chatId, String chatRecordId) {
         AggregationManager aggregation = new AggregationManager();
         for (Content content : execution.contents()) {
-            aggregation.aggregate(ChatMessageAdapter.toContent(content));
+            aggregation.aggregate(ChatMessageAdapter.toContent(content, chatId, chatRecordId));
         }
         JSONArray messages = new JSONArray();
         for (MessageContent message : aggregation.getContents()) {

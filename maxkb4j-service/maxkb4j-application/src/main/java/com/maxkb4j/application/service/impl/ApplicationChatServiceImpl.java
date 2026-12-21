@@ -10,7 +10,6 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.maxkb4j.application.builder.ChatServiceBuilder;
 import com.maxkb4j.application.dto.*;
 import com.maxkb4j.application.entity.*;
 import com.maxkb4j.application.enums.ShareLinkType;
@@ -68,7 +67,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     private final TaskExecutor chatTaskExecutor;
     private final ApplicationChatShareLinkMapper chatShareLinkMapper;
     private final ChatHistory chatHistory;
-    private final ChatServiceBuilder chatServiceBuilder;
+    private final IChatService chatService;
     private final UserContext userContext;
     private final IChatUserApi chatUserApi;
     private final ClientIpResolver clientIpResolver;
@@ -124,10 +123,13 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         if(StringUtils.isBlank(chatRecordId)){
             chatParams.setChatRecordId(IdWorker.get32UUID());
             defaultChatRecordSave(chatParams);
+        }else if(chatRecordService.getById(chatRecordId)==null){
+            // 记录 id 可能由调用方预先生成（如应用节点派生的子应用记录）：id 非空不代表记录已落库，
+            // 缺失时补建，否则后续 updateById 与历史追加都会落空；已存在则保持原样，续跑上下文才不被覆盖
+            defaultChatRecordSave(chatParams);
         }
         ApplicationChatEntity chatEntity = ensureChat(chatId,chatState,chatParams.getMessage().getContent());
         chatState.setChatVariable(chatEntity.getMeta());
-        IChatService chatService = chatServiceBuilder.getChatService(application.getType());
         // 非流式对话 / MCP tools/call 等调用方不传 callback，归一化为空回调，避免链路中 NPE
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
         ChatResponse chatResponse = chatService.chatMessage(application, chatParams, chatState, safeCallback);

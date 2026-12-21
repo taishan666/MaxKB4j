@@ -125,6 +125,10 @@ public class ChatHistory {
      * 未预热（缓存为空）则跳过，下次 load 会从 DB 重建。
      */
     public void append(String chatId, ApplicationChatRecordEntity chatRecord) {
+        if (chatRecord == null) {
+            // 记录缺失（未落库或已被清理）时缓存无从更新，交给下次 load 从 DB 重建
+            return;
+        }
         append(chatId, fromEntity(chatRecord));
     }
 

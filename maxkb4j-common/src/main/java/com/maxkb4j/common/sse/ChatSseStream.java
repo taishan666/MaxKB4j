@@ -122,7 +122,7 @@ public final class ChatSseStream {
                 // 与工作流输出帧保持同一线格式：失败块靠 type 区分，status 沿用 SUCCESS
                 .status("SUCCESS")
                 .content(e.getMessage() == null ? e.toString() : e.getMessage())
-               // .chatId(chatId)
+                .chatId(chatId)
                 .chatRecordId(chatRecordId)
                 .build();
         ChatMessageVO message = new ChatMessageVO();

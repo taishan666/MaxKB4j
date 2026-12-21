@@ -32,8 +32,12 @@ public class ChatFlowServiceImpl implements IChatService {
 
     @Override
     public ChatResponse chatMessage(ApplicationVO application, ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
+        return chatMessage(application.getWorkFlow(),chatParams,chatState,callback);
+    }
 
-        LogicFlow logicFlow = LogicFlow.newInstance(application.getWorkFlow());
+    @Override
+    public ChatResponse chatMessage(JSONObject workFlow, ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
+        LogicFlow logicFlow = LogicFlow.newInstance(workFlow);
         WorkflowSpec.Builder spec = WorkflowSpec.application(logicFlow)
                 .chatParams(chatParams)
                 .chatState(chatState)

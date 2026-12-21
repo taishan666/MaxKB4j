@@ -1,3 +1,4 @@
+/*
 package com.maxkb4j.application.service.impl;
 
 import com.alibaba.fastjson.JSONObject;
@@ -55,3 +56,4 @@ public class ChatSimpleServiceImpl implements IChatService {
 
 
 }
+*/
