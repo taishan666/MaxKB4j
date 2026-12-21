@@ -47,8 +47,23 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean batchCreateDocs(String knowledgeId, int knowledgeType, List<DocumentSimple> docs) {
+        doBatchCreateDocs(knowledgeId, knowledgeType, "document", docs);
+        return true;
+    }
+
+    /**
+     * 支持指定资源类型（如 image）并返回创建出的文档 ID。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public List<String> batchCreateImageDocs(String knowledgeId, int knowledgeType, String resourceType,
+                                             List<DocumentSimple> docs) {
+        return doBatchCreateDocs(knowledgeId, knowledgeType, resourceType, docs);
+    }
+
+    private List<String> doBatchCreateDocs(String knowledgeId, int knowledgeType, String resourceType,
+                                           List<DocumentSimple> docs) {
         if (CollectionUtils.isEmpty(docs)) {
-            return true;
+            return List.of();
         }
         List<ProblemEntity> knowledgeProblems = problemService.lambdaQuery()
                 .eq(ProblemEntity::getKnowledgeId, knowledgeId)
@@ -58,7 +73,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         List<ProblemParagraphEntity> problemParagraphs = new ArrayList<>();
         List<ProblemEntity> problemEntities = new ArrayList<>();
         for (DocumentSimple d : docs) {
-            DocumentEntity doc = new DocumentEntity(knowledgeId, d.getName(), knowledgeType,"document");
+            DocumentEntity doc = new DocumentEntity(knowledgeId, d.getName(), knowledgeType, resourceType);
             AtomicInteger docCharLength = new AtomicInteger();
             if (!CollectionUtils.isEmpty(d.getParagraphs())) {
                 int index = 1;
@@ -117,7 +132,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
             problemParagraphService.saveBatch(problemParagraphs);
         }
         publishDocumentIndexEvent(knowledgeId, docIds, List.of("0"));
-        return true;
+        return docIds;
     }
 
     private boolean isExistProblemParagraph(String paragraphId, String problemId, List<ProblemParagraphEntity> problemParagraphs) {

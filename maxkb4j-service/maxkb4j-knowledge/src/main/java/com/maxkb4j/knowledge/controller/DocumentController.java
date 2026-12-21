@@ -13,9 +13,11 @@ import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.service.DocumentWriteService;
 import com.maxkb4j.knowledge.service.IDocumentService;
 import com.maxkb4j.knowledge.service.IDocumentSplitApi;
+import com.maxkb4j.knowledge.service.ImageDocumentService;
 import com.maxkb4j.knowledge.service.impl.DocumentImportService;
 import com.maxkb4j.knowledge.service.impl.DocumentMigrationService;
 import com.maxkb4j.knowledge.vo.DocumentVO;
+import com.maxkb4j.knowledge.vo.ImagePreviewVO;
 import com.maxkb4j.knowledge.vo.TextSegmentVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +41,7 @@ public class DocumentController {
     private final DocumentMigrationService documentMigrationService;
     private final IDocumentSplitApi documentSplitApi;
     private final DocumentWriteService documentWriteService;
+    private final ImageDocumentService imageDocumentService;
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
     @PostMapping("/knowledge/{id}/document/web")
@@ -100,6 +103,18 @@ public class DocumentController {
     @PutMapping("/knowledge/{id}/document/batch_create")
     public R<Boolean> createBatchDoc(@PathVariable("id") String id, @RequestBody List<DocumentSimple> docs) {
         return R.status(documentWriteService.batchCreateDocs(id, KnowledgeType.BASE, docs));
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
+    @PostMapping("/knowledge/{id}/document/image/preview")
+    public R<List<ImagePreviewVO>> previewImage(@PathVariable String id, @Valid @RequestBody DocumentProcessDTO dto) throws IOException {
+        return R.data(imageDocumentService.preview(id, dto));
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
+    @PutMapping("/knowledge/{id}/document/image/batch_create")
+    public R<List<DocumentVO>> batchCreateImage(@PathVariable String id, @Valid @RequestBody ImageBatchCreateDTO dto) throws IOException {
+        return R.data(imageDocumentService.batchCreate(id, dto));
     }
 
     @GetMapping("/knowledge/{id}/document/split_pattern")
