@@ -1,6 +1,5 @@
 package com.maxkb4j.common.domain.dto;
 
-import com.maxkb4j.common.domain.vo.ChildNode;
 import com.maxkb4j.common.domain.vo.ContentPosition;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -41,10 +40,6 @@ public class ChatParams {
     private String chunkId;
     @Schema(description = "表单数据", example = "{ \"name\": \"张三\", \"age\": 25 }")
     private Map<String, Object> formData;
-    @Schema(description = "节点数据", example = "{ \"name\": \"张三\", \"age\": 25 }")
-    private Map<String, Object> nodeData;
-    @Schema(description = "子节点对象", implementation = ChildNode.class)
-    private ChildNode childNode;
     @Schema(description = "是否流式响应；未传时由入口决定（开放接口按非流式，管理端调试按流式）")
     private Boolean stream;
     @Schema(description = "是否重新回答,默认为false")

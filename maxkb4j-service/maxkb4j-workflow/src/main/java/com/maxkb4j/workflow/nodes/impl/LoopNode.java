@@ -5,6 +5,7 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.WorkflowContext;
 import com.maxkb4j.workflow.enums.NodeStatus;
@@ -15,7 +16,6 @@ import com.maxkb4j.workflow.graph.WorkflowGraph;
 import com.maxkb4j.workflow.logic.LogicFlow;
 import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.message.Content;
-import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.nodes.WorkflowNode;
 import com.maxkb4j.workflow.registry.NodeRegistry;
 import com.maxkb4j.workflow.signal.Signal;
@@ -71,10 +71,10 @@ public class LoopNode extends WorkflowNode {
         List<Object> items = resolveItems(params);
 
         // 断点续跑：位置指向本节点时，从暂停的那一轮继续，并把子位置下传给循环体
-        Position position = positionParam();
-        boolean resuming = position != null && id().equals(position.id());
-        int startIndex = resuming && position.index() != null ? position.index() : 0;
-        Position childPosition = resuming ? position.children() : null;
+        ContentPosition position = positionParam();
+        boolean resuming = position != null && id().equals(position.getId());
+        int startIndex = resuming && position.getIndex() != null ? position.getIndex() : 0;
+        ContentPosition childPosition = resuming ? position.getChildren() : null;
 
         List<List<Map<String, Object>>> iterationDetails = new ArrayList<>();
         int index = startIndex;
@@ -129,9 +129,12 @@ public class LoopNode extends WorkflowNode {
      *
      * @param childPosition 续跑时本轮的暂停位置；非续跑轮次为 null
      */
-    private Iteration runIteration(JSONObject loopBody, int index, Object item, Position childPosition) {
+    private Iteration runIteration(JSONObject loopBody, int index, Object item, ContentPosition childPosition) {
         WorkflowGraph bodyGraph = WorkflowGraph.of(LogicFlow.newInstance(loopBody));
         WorkflowContext bodyContext = new WorkflowContext(bodyGraph.nodeIds(), scope().context());
+        if (childPosition != null) {
+            restoreLastContext(bodyContext);
+        }
 
         Map<String, Object> parameters = new LinkedHashMap<>(scope().parameters());
         parameters.put("index", index);
@@ -147,7 +150,7 @@ public class LoopNode extends WorkflowNode {
             @Override
             public void onNext(Execution execution, Content content) {
                 // 把子块的位置包一层，前端据此定位到「循环节点 → 第几轮 → 哪个节点」
-                content.position(new Position(id(), index, content.position()));
+                content.position(new ContentPosition(id(), index, content.position()));
                 emit(content);
             }
 
@@ -165,18 +168,30 @@ public class LoopNode extends WorkflowNode {
     }
 
     /**
+     * 恢复暂停时存下的循环体上下文：体内节点（如应用节点）的跨轮次变量只在子层，
+     * 父层快照不含它们，续跑时不恢复就会整轮重跑。快照缺失时按全新一轮处理。
+     */
+    @SuppressWarnings("unchecked")
+    private void restoreLastContext(WorkflowContext bodyContext) {
+        Object lastContext = scope().read(CommonField.LAST_CONTEXT);
+        if (lastContext instanceof Map<?, ?> snapshot) {
+            bodyContext.restore((Map<String, Object>) snapshot);
+        }
+    }
+
+    /**
      * 循环体起始节点：续跑时从暂停的节点继续，否则从循环开始节点起步。
      */
-    private String startNodeId(WorkflowGraph bodyGraph, Position childPosition) {
-        if (childPosition != null && childPosition.id() != null && bodyGraph.contains(childPosition.id())) {
-            return childPosition.id();
+    private String startNodeId(WorkflowGraph bodyGraph, ContentPosition childPosition) {
+        if (childPosition != null && childPosition.getId() != null && bodyGraph.contains(childPosition.getId())) {
+            return childPosition.getId();
         }
         return bodyGraph.contains(LOOP_START_NODE_ID) ? LOOP_START_NODE_ID : NodeType.START.getKey();
     }
 
-    private Position positionParam() {
+    private ContentPosition positionParam() {
         Object value = scope().parameter(POSITION_PARAM);
-        return value instanceof Position position ? position : null;
+        return value instanceof ContentPosition position ? position : null;
     }
 
     /**

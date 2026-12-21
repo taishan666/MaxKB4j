@@ -3,13 +3,13 @@ package com.maxkb4j.workflow.nodes;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.execution.CancelledException;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.graph.Anchor;
 import com.maxkb4j.workflow.graph.WorkflowGraph;
 import com.maxkb4j.workflow.logic.LfEdge;
 import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.message.Content;
 import com.maxkb4j.workflow.message.NodeInfo;
-import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.message.ProgressContent;
 import com.maxkb4j.workflow.signal.Signal;
 import lombok.extern.slf4j.Slf4j;
@@ -302,7 +302,7 @@ public abstract class WorkflowNode {
     }
 
     protected final void emitProgress() {
-        scope.emit(new ProgressContent(id(), NodeStatus.BEFORE_RUNNING, nodeInfo(), Position.of(id())));
+        scope.emit(new ProgressContent(id(), NodeStatus.BEFORE_RUNNING, nodeInfo(), ContentPosition.of(id())));
     }
 
     protected final void emit(Content content) {

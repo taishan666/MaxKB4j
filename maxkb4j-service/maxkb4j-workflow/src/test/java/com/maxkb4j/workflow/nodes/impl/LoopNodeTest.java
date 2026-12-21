@@ -2,6 +2,7 @@ package com.maxkb4j.workflow.nodes.impl;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.WorkflowContext;
 import com.maxkb4j.workflow.enums.NodeType;
@@ -12,7 +13,6 @@ import com.maxkb4j.workflow.logic.LfEdge;
 import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.logic.LogicFlow;
 import com.maxkb4j.workflow.message.Content;
-import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.nodes.WorkflowNode;
 import com.maxkb4j.workflow.registry.NodeFactory;
 import com.maxkb4j.workflow.registry.NodeRegistry;
@@ -242,7 +242,7 @@ class LoopNodeTest {
                 List.of(edge("start-node", "loop", "start-node_right")));
 
         Map<String, Object> parameters = new java.util.LinkedHashMap<>();
-        parameters.put("position", new Position("loop", 1, Position.of("form")));
+        parameters.put("position", new ContentPosition("loop", 1, ContentPosition.of("form")));
         parameters.put("formData", Map.of("name", "张三"));
         parameters.put("chunk_id", "chunk-1");
 
@@ -300,7 +300,7 @@ class LoopNodeTest {
 
         // 第二轮：从第 2 轮续跑，只跑 1 轮
         Map<String, Object> parameters = new java.util.LinkedHashMap<>();
-        parameters.put("position", new Position("loop", 2, null));
+        parameters.put("position", new ContentPosition("loop", 2, null));
         Execution second = Execution.create(graph, WorkflowContext.root(), registry,
                 ExecutionCallback.noop(), parameters, prior);
         second.run("loop");
@@ -330,8 +330,8 @@ class LoopNodeTest {
                 .filter(content -> "body".equals(content.nodeInfo().id()))
                 .toList();
         assertThat(bodyProgress).hasSize(2);
-        assertThat(bodyProgress.get(0).position().id()).isEqualTo("loop");
-        assertThat(bodyProgress.get(0).position().index()).isEqualTo(0);
-        assertThat(bodyProgress.get(1).position().index()).isEqualTo(1);
+        assertThat(bodyProgress.get(0).position().getId()).isEqualTo("loop");
+        assertThat(bodyProgress.get(0).position().getIndex()).isEqualTo(0);
+        assertThat(bodyProgress.get(1).position().getIndex()).isEqualTo(1);
     }
 }

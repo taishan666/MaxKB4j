@@ -2,6 +2,7 @@ package com.maxkb4j.workflow.nodes.impl;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.WorkflowContext;
 import com.maxkb4j.workflow.enums.NodeType;
@@ -13,7 +14,6 @@ import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.logic.LogicFlow;
 import com.maxkb4j.workflow.message.Content;
 import com.maxkb4j.workflow.message.ContentType;
-import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.nodes.WorkflowNode;
 import com.maxkb4j.workflow.registry.NodeFactory;
 import com.maxkb4j.workflow.registry.NodeRegistry;
@@ -173,7 +173,7 @@ class FormNodeTest {
         nodeData.put("formContentFormat", "请填写");
 
         Map<String, Object> parameters = new LinkedHashMap<>();
-        parameters.put("position", Position.of("form"));
+        parameters.put("position", ContentPosition.of("form"));
         parameters.put("formData", Map.of("name", "张三"));
         parameters.put("chunkId", "chunk-from-frontend");
 

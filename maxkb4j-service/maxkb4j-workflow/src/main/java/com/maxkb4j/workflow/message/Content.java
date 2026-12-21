@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.message;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.consts.WorkflowConstants.RuntimeDetailField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 
@@ -19,9 +20,9 @@ public abstract class Content {
     private final ContentType type;
     private final NodeStatus status;
     private final NodeInfo nodeInfo;
-    private Position position;
+    private ContentPosition position;
 
-    protected Content(String id, ContentType type, NodeStatus status, NodeInfo nodeInfo, Position position) {
+    protected Content(String id, ContentType type, NodeStatus status, NodeInfo nodeInfo, ContentPosition position) {
         this.id = id;
         this.type = type;
         this.status = status;
@@ -45,14 +46,14 @@ public abstract class Content {
         return nodeInfo;
     }
 
-    public Position position() {
+    public ContentPosition position() {
         return position;
     }
 
     /**
      * 位置可被外层节点改写：循环节点与子应用节点会把子块的 position 包一层。
      */
-    public void position(Position position) {
+    public void position(ContentPosition position) {
         this.position = position;
     }
 

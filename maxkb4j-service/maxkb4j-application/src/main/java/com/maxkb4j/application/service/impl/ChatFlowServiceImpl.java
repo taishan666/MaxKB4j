@@ -41,13 +41,11 @@ public class ChatFlowServiceImpl implements IChatService {
 
         // 断点续跑：带回上一轮持久化的上下文快照与节点详情，上游输出、汇聚状态与已执行节点详情才得以延续
         if (chatParams.getPosition() != null) {
-            JSONObject snapshot = chatRecordService.getWorkflowContext(
-                    chatParams.getChatId(), chatParams.getChatRecordId());
+            JSONObject snapshot = chatRecordService.getWorkflowContext(chatParams.getChatRecordId());
             if (snapshot != null) {
                 spec.contextSnapshot(snapshot);
             }
-            spec.priorDetails(priorDetails(
-                    chatRecordService.getRunDetails(chatParams.getChatId(), chatParams.getChatRecordId())));
+            spec.priorDetails(priorDetails(chatRecordService.getRunDetails(chatParams.getChatRecordId())));
         }
 
         IWorkflow workflow = workflowFactory.create(spec.build());

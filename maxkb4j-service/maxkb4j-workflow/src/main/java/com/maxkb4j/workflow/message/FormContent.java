@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.message;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
 
 import com.maxkb4j.workflow.enums.NodeStatus;
@@ -20,7 +21,7 @@ public final class FormContent extends Content {
     private final Map<String, Object> formData;
 
     public FormContent(String id, List<Map<String, Object>> formFieldList, String formContentFormat,
-                       boolean submitted, NodeStatus status, NodeInfo nodeInfo, Position position,
+                       boolean submitted, NodeStatus status, NodeInfo nodeInfo, ContentPosition position,
                        Map<String, Object> formData) {
         super(id, ContentType.FORM, status, nodeInfo, position);
         this.formFieldList = formFieldList == null ? List.of() : formFieldList;

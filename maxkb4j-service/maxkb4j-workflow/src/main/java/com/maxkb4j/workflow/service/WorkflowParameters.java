@@ -3,13 +3,10 @@ package com.maxkb4j.workflow.service;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.domain.dto.ChatState;
-import com.maxkb4j.common.domain.vo.ChildNode;
-import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
-import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.model.KnowledgeParams;
 
 import java.util.ArrayList;
@@ -47,30 +44,10 @@ public final class WorkflowParameters {
         parameters.put(ParamField.CHAT_USER, chatState == null ? null : chatState.getChatUser());
         parameters.put(ParamField.CHAT_USER_GROUP, chatState == null ? null : chatState.getChatUserGroup());
         parameters.put(ParamField.HISTORY_CHAT_RECORD, history(chatState));
-        parameters.put(ParamField.POSITION, toPosition(chatParams.getPosition()));
+        parameters.put(ParamField.POSITION, chatParams.getPosition());
         parameters.put(ParamField.CHAT_PARAMS, chatParams);
         parameters.put(ParamField.CHAT_STATE, chatState);
         return parameters;
-    }
-
-    /**
-     * 前端回传的暂停位置转成引擎位置链。
-     *
-     * <p>{@code ContentPosition.children} 是 {@code ChildNode}，其 {@code runtimeNodeId}
-     * 承载下一层的节点 id，与 {@code ChatMessageAdapter} 的反向映射对应。</p>
-     */
-    private static Position toPosition(ContentPosition position) {
-        if (position == null) {
-            return null;
-        }
-        return new Position(position.getId(), position.getIndex(), toPosition(position.getChildren()));
-    }
-
-    private static Position toPosition(ChildNode child) {
-        if (child == null) {
-            return null;
-        }
-        return new Position(child.getRuntimeNodeId(), null, toPosition(child.getChildNode()));
     }
 
     /**

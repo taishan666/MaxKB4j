@@ -2,11 +2,11 @@ package com.maxkb4j.workflow.service;
 
 import com.alibaba.fastjson.JSON;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.common.domain.vo.MessageContent;
 import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.message.FormContent;
 import com.maxkb4j.workflow.message.NodeInfo;
-import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.message.TextContent;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +28,7 @@ class ChatMessageAdapterTest {
                 true,
                 NodeStatus.SUCCESS,
                 new NodeInfo("form", "表单", NodeStatus.SUCCESS),
-                new Position("form", 2, new Position("inner", null, null)),
+                new ContentPosition("form", 2, new ContentPosition("inner", null, null)),
                 Map.of("name", "张三"));
     }
 
@@ -59,7 +59,7 @@ class ChatMessageAdapterTest {
 
         assertThat(segment.getPosition().getId()).isEqualTo("form");
         assertThat(segment.getPosition().getIndex()).isEqualTo(2);
-        assertThat(segment.getPosition().getChildren().getRuntimeNodeId()).isEqualTo("inner");
+        assertThat(segment.getPosition().getChildren().getId()).isEqualTo("inner");
     }
 
     @Test
@@ -75,7 +75,7 @@ class ChatMessageAdapterTest {
     @Test
     void 非表单内容块不带表单字段() {
         TextContent content = new TextContent("msg-1", "你好", NodeStatus.SUCCESS,
-                new NodeInfo("reply", "回复", NodeStatus.SUCCESS), Position.of("reply"));
+                new NodeInfo("reply", "回复", NodeStatus.SUCCESS), ContentPosition.of("reply"));
 
         MessageContent segment = ChatMessageAdapter.toMessage(content, "chat-1", "rec-1")
                 .getContent().getFirst();

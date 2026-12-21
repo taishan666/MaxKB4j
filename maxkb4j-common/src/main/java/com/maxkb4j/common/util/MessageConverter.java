@@ -2,9 +2,8 @@ package com.maxkb4j.common.util;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
-import com.maxkb4j.common.domain.vo.ChildNode;
+import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import dev.langchain4j.data.image.Image;
 import dev.langchain4j.data.message.*;
 import org.springframework.util.CollectionUtils;
@@ -133,7 +132,6 @@ public class MessageConverter {
      * @param chatRecordId     聊天记录ID
      * @param nodeId           节点ID
      * @param content          消息内容
-     * @param childNode        子节点
      * @return 聊天消息VO
      */
     public static ChatMessageVO toChatMessageVO(
@@ -144,7 +142,6 @@ public class MessageConverter {
             String nodeName,
             String contentType,
             String content,
-            ChildNode childNode,
             String status) {
 
         return new ChatMessageVO(
@@ -157,7 +154,7 @@ public class MessageConverter {
                 content,
                 "",
                 "",
-                childNode,
+                null,
                 status);
     }
 

@@ -94,30 +94,40 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
     }
 
     @Override
-    public JSONObject getWorkflowContext(String chatId, String chatRecordId) {
-        if (chatId == null || chatId.isBlank() || chatRecordId == null || chatRecordId.isBlank()) {
+    public JSONObject getWorkflowContext(String chatRecordId) {
+        if (chatRecordId == null || chatRecordId.isBlank()) {
             return null;
         }
         // 只取快照列，避免把整行大文本字段读进内存
         ApplicationChatRecordEntity entity = baseMapper.selectOne(
                 Wrappers.<ApplicationChatRecordEntity>lambdaQuery()
                         .select(ApplicationChatRecordEntity::getWorkflowContext)
-                        .eq(ApplicationChatRecordEntity::getId, chatRecordId)
-                        .eq(ApplicationChatRecordEntity::getChatId, chatId));
+                        .eq(ApplicationChatRecordEntity::getId, chatRecordId));
         return entity == null ? null : entity.getWorkflowContext();
     }
 
     @Override
-    public JSONArray getRunDetails(String chatId, String chatRecordId) {
-        if (chatId == null || chatId.isBlank() || chatRecordId == null || chatRecordId.isBlank()) {
+    public JSONArray getRunDetails(String chatRecordId) {
+        if (chatRecordId == null || chatRecordId.isBlank()) {
             return null;
         }
         ApplicationChatRecordEntity entity = baseMapper.selectOne(
                 Wrappers.<ApplicationChatRecordEntity>lambdaQuery()
                         .select(ApplicationChatRecordEntity::getDetails)
-                        .eq(ApplicationChatRecordEntity::getId, chatRecordId)
-                        .eq(ApplicationChatRecordEntity::getChatId, chatId));
+                        .eq(ApplicationChatRecordEntity::getId, chatRecordId));
         return entity == null ? null : entity.getDetails();
+    }
+
+    @Override
+    public JSONArray getMessages(String chatRecordId) {
+        if (chatRecordId == null || chatRecordId.isBlank()) {
+            return null;
+        }
+        ApplicationChatRecordEntity entity = baseMapper.selectOne(
+                Wrappers.<ApplicationChatRecordEntity>lambdaQuery()
+                        .select(ApplicationChatRecordEntity::getMessages)
+                        .eq(ApplicationChatRecordEntity::getId, chatRecordId));
+        return entity == null ? null : entity.getMessages();
     }
 
     private ApplicationChatRecordEntity getChatRecordFromDb(String chatId, String chatRecordId) {

@@ -4,7 +4,6 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
-import com.maxkb4j.common.domain.vo.ChildNode;
 import com.maxkb4j.common.domain.vo.MessageContent;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
@@ -146,10 +145,9 @@ class MessageConverterTest {
 
     @Test
     void toChatMessageVO_populatesSegmentedContentWithChildNode() {
-        ChildNode child = new ChildNode("rec-child", "rt-child");
         ChatMessageVO vo = MessageConverter.toChatMessageVO(
                 "msg-1", "chat-1", "rec-1", "node-1", "nodeName-1",
-                "TEXT", "content", child, "SUCCESS");
+                "TEXT", "content", "SUCCESS");
 
         assertThat(vo.getChatId()).isEqualTo("chat-1");
         assertThat(vo.getChatRecordId()).isEqualTo("rec-1");
@@ -166,7 +164,6 @@ class MessageConverterTest {
         assertThat(segment.getNodeInfo().getName()).isEqualTo("nodeName-1");
         assertThat(segment.getNodeInfo().getStatus()).isEqualTo("SUCCESS");
         assertThat(segment.getPosition().getId()).isEqualTo("node-1");
-        assertThat(segment.getPosition().getChildren()).isSameAs(child);
     }
 
     private ChatRecordDTO record(String problem, String answer) {

@@ -6,11 +6,11 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.UserSelectField;
 
 import com.alibaba.fastjson.JSONObject;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.form.RadioCardField;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.logic.LfNode;
-import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.message.TextContent;
 import com.maxkb4j.workflow.nodes.WorkflowNode;
 import com.maxkb4j.workflow.signal.Signal;
@@ -48,8 +48,8 @@ public class UserSelectNode extends WorkflowNode {
         List<Branch> branches = params.getBranch() == null ? List.of() : params.getBranch();
 
         // 前端回传的暂停位置指向本节点即为已选择
-        Position position = positionParam();
-        boolean isFormSubmit = position != null && id().equals(position.id());
+        ContentPosition position = positionParam();
+        boolean isFormSubmit = position != null && id().equals(position.getId());
         JSONObject formData = isFormSubmit ? submittedFormData() : params.getFormData();
         boolean submitted = formData != null;
 
@@ -91,14 +91,14 @@ public class UserSelectNode extends WorkflowNode {
         detail().put(NodeField.ANSWER, answer);
         detail().put(FormField.IS_SUBMIT, false);
         detail().put(ChatField.CHAT_RECORD_ID, scope().parameter(ParamField.CHAT_RECORD_ID));
-        emit(new TextContent(id(), answer, NodeStatus.SUCCESS, nodeInfo(), Position.of(id())));
+        emit(new TextContent(id(), answer, NodeStatus.SUCCESS, nodeInfo(), ContentPosition.of(id())));
 
         complete(NodeStatus.SUCCESS, null, null, Signal.FORM);
     }
 
-    private Position positionParam() {
+    private ContentPosition positionParam() {
         Object value = scope().parameter(POSITION_PARAM);
-        return value instanceof Position position ? position : null;
+        return value instanceof ContentPosition position ? position : null;
     }
 
     /**

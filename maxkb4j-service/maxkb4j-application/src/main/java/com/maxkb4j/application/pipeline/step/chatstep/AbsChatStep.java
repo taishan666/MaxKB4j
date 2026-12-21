@@ -161,7 +161,6 @@ public abstract class AbsChatStep extends AbsStep {
                 "AI 对话",
                 contentType,
                 content,
-                null,
                 "RUNNING");
     }
 

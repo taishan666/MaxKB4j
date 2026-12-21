@@ -14,11 +14,11 @@ import com.maxkb4j.core.langchain4j.AiServiceFactory;
 import com.maxkb4j.model.service.IModelProviderApi;
 import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.tool.service.IToolFormatterService;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.WorkflowContext;
 import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.logic.LfNode;
-import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.message.ReasoningContent;
 import com.maxkb4j.workflow.message.TextContent;
 import com.maxkb4j.workflow.message.ToolContent;
@@ -175,7 +175,7 @@ public abstract class StreamingModelNode extends WorkflowNode {
                     reasoningText.append(thinking.text());
                     if (options.isResult() && options.reasoningContentEnable()) {
                         emit(new ReasoningContent(thinkingId, thinking.text(),
-                                NodeStatus.RUNNING, nodeInfo(), Position.of(id())));
+                                NodeStatus.RUNNING, nodeInfo(), ContentPosition.of(id())));
                     }
                 })
                 .beforeToolExecution(toolExecute -> {
@@ -186,7 +186,7 @@ public abstract class StreamingModelNode extends WorkflowNode {
                     if (options.isResult() && options.toolOutputEnable()) {
                         emit(new ToolContent(toolExecute.request().id(), toolName.get(),
                                 toolExecute.request().arguments(), "",
-                                NodeStatus.RUNNING, nodeInfo(), Position.of(id())));
+                                NodeStatus.RUNNING, nodeInfo(), ContentPosition.of(id())));
                     }
                 })
                 .onToolExecuted(toolExecute -> {
@@ -197,7 +197,7 @@ public abstract class StreamingModelNode extends WorkflowNode {
                         emit(new ToolContent(toolExecute.request().id(), toolName.get(), "",
                                 toolExecute.result(),
                                 toolExecute.hasFailed() ? NodeStatus.FAIL : NodeStatus.SUCCESS,
-                                nodeInfo(), Position.of(id())));
+                                nodeInfo(), ContentPosition.of(id())));
                     }
                 })
                 .onPartialResponse(content -> {
@@ -207,12 +207,12 @@ public abstract class StreamingModelNode extends WorkflowNode {
                     if (thinkingEnded.compareAndSet(false, true)
                             && options.isResult() && options.reasoningContentEnable()) {
                         emit(new ReasoningContent(thinkingId, "",
-                                NodeStatus.SUCCESS, nodeInfo(), Position.of(id())));
+                                NodeStatus.SUCCESS, nodeInfo(), ContentPosition.of(id())));
                     }
                     answerText.append(content);
                     if (options.isResult()) {
                         emit(new TextContent(answerId, content,
-                                NodeStatus.RUNNING, nodeInfo(), Position.of(id())));
+                                NodeStatus.RUNNING, nodeInfo(), ContentPosition.of(id())));
                     }
                 })
                 .onCompleteResponse(response -> completion.complete(response.tokenUsage()))

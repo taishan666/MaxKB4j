@@ -1,4 +1,5 @@
 package com.maxkb4j.workflow.message;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 
@@ -16,7 +17,7 @@ public final class ToolContent extends Content {
     private final String content;
 
     public ToolContent(String id, String name, String arguments, String content,
-                       NodeStatus status, NodeInfo nodeInfo, Position position) {
+                       NodeStatus status, NodeInfo nodeInfo, ContentPosition position) {
         super(id, ContentType.TOOL, status, nodeInfo, position);
         this.name = name;
         this.arguments = arguments;

@@ -3,6 +3,7 @@ package com.maxkb4j.workflow.nodes.impl;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
@@ -10,7 +11,6 @@ import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.message.FormContent;
-import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.nodes.WorkflowNode;
 import com.maxkb4j.workflow.signal.Signal;
 import lombok.Data;
@@ -56,8 +56,8 @@ public class FormNode extends WorkflowNode {
         Params params = scope().params(Params.class);
 
         // 前端回传的暂停位置指向本节点即为提交
-        Position position = positionParam();
-        boolean isFormSubmit = position != null && id().equals(position.id());
+        ContentPosition position = positionParam();
+        boolean isFormSubmit = position != null && id().equals(position.getId());
 
         List<Map<String, Object>> formFieldList = resolveFieldList(params);
         String formContentFormat = renderOrRaw(params.getFormContentFormat());
@@ -96,7 +96,7 @@ public class FormNode extends WorkflowNode {
         detail().put(FormField.FORM_DATA, scope().read(FormField.FORM_DATA));
 
         emit(new FormContent(chunkId, resetFields, formContentFormat, submitted,
-                NodeStatus.SUCCESS, nodeInfo(), Position.of(id()), formData));
+                NodeStatus.SUCCESS, nodeInfo(), ContentPosition.of(id()), formData));
 
         complete(NodeStatus.SUCCESS, null, null, submitted ? Signal.NONE : Signal.FORM);
     }
@@ -304,9 +304,9 @@ public class FormNode extends WorkflowNode {
         return value instanceof Map<?, ?> ? asMutableMap(value) : null;
     }
 
-    private Position positionParam() {
+    private ContentPosition positionParam() {
         Object value = scope().parameter(ParamField.POSITION);
-        return value instanceof Position position ? position : null;
+        return value instanceof ContentPosition position ? position : null;
     }
 
     private String stringParam(String key) {

@@ -1,5 +1,6 @@
 package com.maxkb4j.workflow.message;
 
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.enums.NodeStatus;
 
 import java.util.Map;
@@ -9,7 +10,7 @@ import java.util.Map;
  */
 public final class ProgressContent extends Content {
 
-    public ProgressContent(String id, NodeStatus status, NodeInfo nodeInfo, Position position) {
+    public ProgressContent(String id, NodeStatus status, NodeInfo nodeInfo, ContentPosition position) {
         super(id, ContentType.PROGRESS, status, nodeInfo, position);
     }
 

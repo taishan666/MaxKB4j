@@ -5,7 +5,6 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 
 import com.maxkb4j.common.domain.vo.*;
 import com.maxkb4j.workflow.message.Content;
-import com.maxkb4j.workflow.message.Position;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -39,8 +38,8 @@ public final class ChatMessageAdapter {
     public static MessageContent toContent(Content content) {
         Map<String, Object> fields = content.toMap();
         com.maxkb4j.workflow.message.NodeInfo info = content.nodeInfo();
-        Position position = content.position();
-        String nodeId = position != null ? position.id() : (info == null ? null : info.id());
+        ContentPosition position = content.position();
+        String nodeId = position != null ? position.getId() : (info == null ? null : info.id());
         return MessageContent.builder()
                 .id(content.id())
                 .type(content.type().name())
@@ -55,26 +54,14 @@ public final class ChatMessageAdapter {
                         .build())
                 .position(ContentPosition.builder()
                         .id(nodeId)
-                        .index(position == null ? null : position.index())
-                        .children(toChildNode(position == null ? null : position.children()))
+                        .index(position == null ? null : position.getIndex())
+                        .children(position == null ? null : position.getChildren())
                         .build())
                 .formFieldList(mapList(fields.get(FormField.FORM_FIELD_LIST)))
                 .formContentFormat(string(fields, FormField.FORM_CONTENT_FORMAT))
                 .isSubmit(bool(fields.get(FormField.IS_SUBMIT)))
                 .formData(map(fields.get(FormField.FORM_DATA)))
                 .build();
-    }
-
-    /**
-     * 嵌套位置逐层转成子节点引用，循环与子应用的层级由此保留。
-     */
-    private static ChildNode toChildNode(Position position) {
-        if (position == null) {
-            return null;
-        }
-        ChildNode child = new ChildNode(null, position.id());
-        child.setChildNode(toChildNode(position.children()));
-        return child;
     }
 
     private static String string(Map<String, Object> fields, String key) {

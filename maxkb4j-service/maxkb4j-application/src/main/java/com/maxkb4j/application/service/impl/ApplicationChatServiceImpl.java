@@ -44,9 +44,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -119,7 +122,19 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         chatState.setChatHistory(historyChatRecordList);
         String chatRecordId=chatParams.getChatRecordId();
         if(StringUtils.isBlank(chatRecordId)){
+            if (chatParams.getPosition() != null) {
+                // 带位置却不带记录 id：定位不到要续跑的记录，只能新建空快照记录整轮重跑。
+                // 服务端不替调用方猜记录（可能续跑错会话），这里显式告警而不是静默降级。
+                log.warn("续跑请求缺少对话记录 id，本次按全新运行处理, chatId=" + chatId);
+            }
             chatParams.setChatRecordId(IdWorker.get32UUID());
+            defaultChatRecordSave(chatParams);
+        } else if(!chatRecordService.lambdaQuery()
+                .eq(ApplicationChatRecordEntity::getId, chatRecordId)
+                .eq(ApplicationChatRecordEntity::getChatId, chatId)
+                .exists()){
+            // 内部嵌套调用（子应用 / 触发器 / MCP）会自带预先生成的记录 id：记录尚未落库时补建，
+            // 否则后续 updateChatRecord 无处可写、chatHistory.append 会拿到 null
             defaultChatRecordSave(chatParams);
         }
         ApplicationChatEntity chatEntity = ensureChat(chatId,chatState,chatParams.getMessage().getContent());
@@ -128,9 +143,8 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         // 非流式对话 / MCP tools/call 等调用方不传 callback，归一化为空回调，避免链路中 NPE
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
         ChatResponse chatResponse = chatService.chatMessage(application, chatParams, chatState, safeCallback);
-        long chatRecordCount=chatRecordService.lambdaQuery().eq(ApplicationChatRecordEntity::getChatId,chatId).count();
         updateChat(chatId,chatResponse.getChatVariable());
-        updateChatRecord(chatParams.getChatRecordId(),chatResponse);
+        updateChatRecord(chatParams,chatResponse);
         chatHistory.append(chatId,chatRecordService.getById(chatParams.getChatRecordId()));
         safeCallback.onComplete();
         return chatResponse;
@@ -193,16 +207,52 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         super.updateById(chat);
     }
 
-    private void updateChatRecord(String chatRecordId, ChatResponse chatResponse) {
+    private void updateChatRecord(ChatParams chatParams, ChatResponse chatResponse) {
+        String chatRecordId = chatParams.getChatRecordId();
         ApplicationChatRecordEntity chatRecordEntity = new ApplicationChatRecordEntity();
         chatRecordEntity.setId(chatRecordId);
         chatRecordEntity.setRunTime(chatResponse.getRunTime());
         chatRecordEntity.setMessageTokens(chatResponse.getMessageTokens());
         chatRecordEntity.setAnswerTokens(chatResponse.getAnswerTokens());
         chatRecordEntity.setDetails(chatResponse.getRunDetails());
-        chatRecordEntity.setMessages(chatResponse.getMessages());
+        chatRecordEntity.setMessages(mergeMessages(chatParams, chatResponse.getMessages()));
         chatRecordEntity.setWorkflowContext(chatResponse.getWorkflowContext());
         chatRecordService.updateById(chatRecordEntity);
+    }
+
+    /**
+     * 续跑时按 id 合并上一轮落库的 messages：本轮只产出暂停点之后的内容，暂停前已输出的块
+     * （含未提交的表单）若被整体覆盖，刷新后表单会退回未提交态而可被重复提交。
+     *
+     * <p>新块按 id 覆盖旧块并保留原位置，其余旧块原样保留；非续跑轮次直接返回本轮结果。</p>
+     */
+    private JSONArray mergeMessages(ChatParams chatParams, JSONArray current) {
+        if (chatParams.getPosition() == null || current == null) {
+            return current;
+        }
+        JSONArray persisted = chatRecordService.getMessages(chatParams.getChatRecordId());
+        if (persisted == null || persisted.isEmpty()) {
+            return current;
+        }
+        Map<String, Object> merged = new LinkedHashMap<>();
+        for (Object item : persisted) {
+            putById(merged, item);
+        }
+        for (Object item : current) {
+            putById(merged, item);
+        }
+        return new JSONArray(new ArrayList<>(merged.values()));
+    }
+
+    /**
+     * 以块 id 为键登记内容块；缺 id 的块无法参与合并，退化为各自保留，避免互相覆盖。
+     */
+    private static void putById(Map<String, Object> merged, Object item) {
+        if (!(item instanceof Map<?, ?> block)) {
+            return;
+        }
+        Object id = block.get("id");
+        merged.put(id == null ? UUID.randomUUID().toString() : String.valueOf(id), block);
     }
 
 

@@ -4,11 +4,11 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.Defaults;
 
 import com.alibaba.fastjson.JSON;
+import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.common.util.ObjectUtil;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.logic.LfNode;
-import com.maxkb4j.workflow.message.Position;
 import com.maxkb4j.workflow.message.TextContent;
 import com.maxkb4j.workflow.nodes.WorkflowNode;
 import lombok.Data;
@@ -38,7 +38,7 @@ public class ReplyNode extends WorkflowNode {
         detail().put(NodeField.IS_RESULT, isResult);
         if (isResult) {
             detail().put(NodeField.ANSWER, answer);
-            emit(new TextContent(id(), answer, NodeStatus.SUCCESS, nodeInfo(), Position.of(id())));
+            emit(new TextContent(id(), answer, NodeStatus.SUCCESS, nodeInfo(), ContentPosition.of(id())));
         }
     }
 
