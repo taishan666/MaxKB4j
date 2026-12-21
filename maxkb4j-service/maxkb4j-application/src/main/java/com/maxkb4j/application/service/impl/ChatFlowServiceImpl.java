@@ -5,7 +5,6 @@ import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.application.dto.ChatResponse;
 import com.maxkb4j.application.service.IApplicationChatRecordService;
 import com.maxkb4j.application.service.IChatService;
-import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
@@ -31,12 +30,7 @@ public class ChatFlowServiceImpl implements IChatService {
     private final IApplicationChatRecordService chatRecordService;
 
     @Override
-    public ChatResponse chatMessage(ApplicationVO application, ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
-        return chatMessage(application.getWorkFlow(),chatParams,chatState,callback);
-    }
-
-    @Override
-    public ChatResponse chatMessage(JSONObject workFlow, ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
+    public ChatResponse chatWorkFLow(JSONObject workFlow, ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
         LogicFlow logicFlow = LogicFlow.newInstance(workFlow);
         WorkflowSpec.Builder spec = WorkflowSpec.application(logicFlow)
                 .chatParams(chatParams)
