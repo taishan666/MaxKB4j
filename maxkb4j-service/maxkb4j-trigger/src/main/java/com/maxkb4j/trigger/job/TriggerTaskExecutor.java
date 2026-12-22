@@ -160,7 +160,7 @@ public class TriggerTaskExecutor {
                 TaskState state = success ? TaskState.SUCCESS : TaskState.FAILURE;
                 JSONObject meta =  new JSONObject();
                 meta.put("input",chatParams.getMessage());
-                meta.put("output",chatParams.getMessage());
+                meta.put("output",response.getMessages());
                 if (!success && chatError.get() != null) {
                     meta.putAll(buildErrorMeta(chatError.get()));
                 }
