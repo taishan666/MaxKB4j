@@ -161,8 +161,6 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
         vo.setNickname(entity.getNickname());
         vo.setUsername(entity.getUsername());
         vo.setPermission(permissionMap.getOrDefault(entity.getId(), Permission.NOT_AUTH));
-        vo.setWorkspaceId(DEFAULT_ID);
-        vo.setAuthTargetType(type);
         return vo;
     }
 

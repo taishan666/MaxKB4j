@@ -2,8 +2,6 @@ package com.maxkb4j.core.support.vo;
 
 import lombok.Data;
 
-import java.util.List;
-
 /**
  * 用户资源权限视图对象。
  *
@@ -21,8 +19,6 @@ public class UserResourcePermissionVO {
     private String workspaceId;
     private String authTargetType;
     private String resourceType;
-    private String targetId;
-    private List<String> permissionList;
     private String userId;
 
 }

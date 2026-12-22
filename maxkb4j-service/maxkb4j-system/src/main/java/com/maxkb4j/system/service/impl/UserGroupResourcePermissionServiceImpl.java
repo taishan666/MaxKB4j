@@ -1,12 +1,16 @@
 package com.maxkb4j.system.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.common.constant.AppConst;
+import com.maxkb4j.common.constant.Permission;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.core.support.IResourcePermissionProvider;
+import com.maxkb4j.core.support.ResourcePermissionQuerySupport;
 import com.maxkb4j.core.support.vo.UserGroupResourceAuthVO;
 import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
 import com.maxkb4j.system.dto.UserGroupResourceAuthDTO;
@@ -18,9 +22,12 @@ import com.maxkb4j.system.mapper.UserGroupResourcePermissionMapper;
 import com.maxkb4j.system.service.IChatUserGroupRelationService;
 import com.maxkb4j.system.service.IChatUserGroupService;
 import com.maxkb4j.system.service.IChatUserService;
+import com.maxkb4j.system.service.ISystemUserGroupRelationService;
+import com.maxkb4j.system.service.ISystemUserGroupService;
 import com.maxkb4j.system.service.IUserGroupResourcePermissionService;
 import com.maxkb4j.system.util.PermissionDef;
 import com.maxkb4j.system.util.PermissionDefUtil;
+import com.maxkb4j.system.vo.ResourceUserGroupPermissionVO;
 import com.maxkb4j.system.vo.ResourceUserGroupUserAuthVO;
 import com.maxkb4j.system.vo.UserGroupAuthCountVO;
 import com.maxkb4j.system.vo.UserPermissionUpdateVO;
@@ -38,6 +45,8 @@ public class UserGroupResourcePermissionServiceImpl extends ServiceImpl<UserGrou
 
     private final List<IResourcePermissionProvider> resourcePermissionProviders;
     private final IChatUserGroupService userGroupService;
+    private final ISystemUserGroupService systemUserGroupService;
+    private final ISystemUserGroupRelationService systemUserGroupRelationService;
     private final IChatUserGroupRelationService userGroupRelationService;
     private final IChatUserService userService;
     private final ResourceChatUserAuthorizeMapper resourceChatUserAuthorizeMapper;
@@ -77,6 +86,89 @@ public class UserGroupResourcePermissionServiceImpl extends ServiceImpl<UserGrou
             return entity;
         }).toList();
         return this.saveBatch(entityList);
+    }
+
+    @Override
+    public IPage<ResourceUserGroupPermissionVO> resourceUserGroupPermissionPage(String resourceId, String type, int current, int size, String name, String[] permissions) {
+        Set<String> permissionFilter = permissions == null ? Set.of() : Arrays.stream(permissions).collect(Collectors.toSet());
+        LambdaQueryWrapper<SystemUserGroupEntity> groupWrapper = Wrappers.<SystemUserGroupEntity>lambdaQuery()
+                .select(SystemUserGroupEntity::getId, SystemUserGroupEntity::getName)
+                .eq(SystemUserGroupEntity::getWorkspaceId, AppConst.DEFAULT_ID)
+                .like(StringUtils.isNotBlank(name), SystemUserGroupEntity::getName, name)
+                .orderByAsc(SystemUserGroupEntity::getCreateTime);
+        // 无权限过滤时 VO 仅需本页用户组的权限，先分页再按本页 ID 批量加载，避免全量拉取该资源的所有权限记录
+        if (permissionFilter.isEmpty()) {
+            Page<SystemUserGroupEntity> groupPage = systemUserGroupService.page(new Page<>(current, size), groupWrapper);
+            List<String> pageGroupIds = groupPage.getRecords().stream().map(SystemUserGroupEntity::getId).toList();
+            Map<String, String> pagePermissionMap = resolveResourcePermissionMap(resourceId, type, pageGroupIds);
+            Map<String, Integer> pageUserCountMap = resolveGroupUserCountMap(pageGroupIds);
+            return BeanUtil.copyPage(groupPage, e -> buildUserGroupPermissionVO(e, pagePermissionMap, pageUserCountMap));
+        }
+        // 有权限过滤时需全量权限记录计算 include/exclude ID 集合
+        Map<String, String> permissionMap = resolveResourcePermissionMap(resourceId, type, null);
+        ResourcePermissionQuerySupport.PermissionIdFilter filter = ResourcePermissionQuerySupport.buildPermissionIdFilter(permissionMap, permissionFilter);
+        if (filter.emptyResult()) {
+            return new Page<>(current, size, 0);
+        }
+        if (CollectionUtils.isNotEmpty(filter.includeIds())) {
+            groupWrapper.in(SystemUserGroupEntity::getId, filter.includeIds());
+        }
+        if (CollectionUtils.isNotEmpty(filter.excludeIds())) {
+            groupWrapper.notIn(SystemUserGroupEntity::getId, filter.excludeIds());
+        }
+        Page<SystemUserGroupEntity> groupPage = systemUserGroupService.page(new Page<>(current, size), groupWrapper);
+        Map<String, Integer> userCountMap = resolveGroupUserCountMap(groupPage.getRecords().stream().map(SystemUserGroupEntity::getId).toList());
+        return BeanUtil.copyPage(groupPage, e -> buildUserGroupPermissionVO(e, permissionMap, userCountMap));
+    }
+
+    /**
+     * 统计给定用户组下的用户数量，groupIds 为空时返回空映射。
+     */
+    private Map<String, Integer> resolveGroupUserCountMap(List<String> groupIds) {
+        if (CollectionUtils.isEmpty(groupIds)) {
+            return Map.of();
+        }
+        return systemUserGroupRelationService.lambdaQuery()
+                .select(SystemUserGroupRelationEntity::getGroupId, SystemUserGroupRelationEntity::getUserId)
+                .in(SystemUserGroupRelationEntity::getGroupId, groupIds)
+                .list()
+                .stream()
+                .collect(Collectors.groupingBy(SystemUserGroupRelationEntity::getGroupId,
+                        Collectors.collectingAndThen(
+                                Collectors.mapping(SystemUserGroupRelationEntity::getUserId, Collectors.toSet()),
+                                Set::size)));
+    }
+
+    /**
+     * 加载指定资源下给定用户组的权限映射，groupIds 为空集合时返回空映射，为 null 时加载全部。
+     */
+    private Map<String, String> resolveResourcePermissionMap(String resourceId, String type, List<String> groupIds) {
+        if (groupIds != null && groupIds.isEmpty()) {
+            return Map.of();
+        }
+        LambdaQueryWrapper<UserGroupResourcePermissionEntity> wrapper = Wrappers.<UserGroupResourcePermissionEntity>lambdaQuery()
+                .select(UserGroupResourcePermissionEntity::getUserGroupId,
+                        UserGroupResourcePermissionEntity::getAuthType,
+                        UserGroupResourcePermissionEntity::getPermissionList)
+                .eq(UserGroupResourcePermissionEntity::getTargetId, resourceId)
+                .eq(UserGroupResourcePermissionEntity::getAuthTargetType, type)
+                .eq(UserGroupResourcePermissionEntity::getWorkspaceId, AppConst.DEFAULT_ID);
+        if (CollectionUtils.isNotEmpty(groupIds)) {
+            wrapper.in(UserGroupResourcePermissionEntity::getUserGroupId, groupIds);
+        }
+        return this.list(wrapper).stream()
+                .collect(Collectors.toMap(UserGroupResourcePermissionEntity::getUserGroupId,
+                        entity -> PermissionDefUtil.findKey(entity.getAuthType(), entity.getPermissionList()),
+                        (first, second) -> first));
+    }
+
+    private ResourceUserGroupPermissionVO buildUserGroupPermissionVO(SystemUserGroupEntity entity,Map<String, String> permissionMap, Map<String, Integer> userCountMap) {
+        ResourceUserGroupPermissionVO vo = new ResourceUserGroupPermissionVO();
+        vo.setId(entity.getId());
+        vo.setName(entity.getName());
+        vo.setCount(userCountMap.getOrDefault(entity.getId(), 0));
+        vo.setPermission(permissionMap.getOrDefault(entity.getId(), Permission.NOT_AUTH));
+        return vo;
     }
 
     @Override

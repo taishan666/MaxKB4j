@@ -11,6 +11,7 @@ import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
 import com.maxkb4j.system.dto.UserGroupResourceAuthDTO;
 import com.maxkb4j.system.dto.UserResourceAuthDTO;
 import com.maxkb4j.system.service.IUserGroupResourcePermissionService;
+import com.maxkb4j.system.vo.ResourceUserGroupPermissionVO;
 import com.maxkb4j.system.vo.ResourceUserGroupUserAuthVO;
 import com.maxkb4j.system.vo.UserPermissionUpdateVO;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,12 @@ public class UserGroupResourcePermissionController {
     @PutMapping("/user_group_resource_permission/user_group/{groupId}/resource/{type}")
     public R<Boolean> userGroupResourcePage(@PathVariable String groupId, @PathVariable String type, @RequestBody List<UserPermissionUpdateVO> list) {
         return R.data(userGroupResourcePermissionService.userGroupPermissionUpdate(groupId, type, list));
+    }
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @GetMapping("/resource_user_group_permission/resource/{resourceId}/resource/{type}/{current}/{size}")
+    public R<IPage<ResourceUserGroupPermissionVO>> resourceUserGroupPage(@PathVariable String resourceId, @PathVariable String type, @PathVariable int current, @PathVariable int size, String name, String[] permission) {
+        return R.data(userGroupResourcePermissionService.resourceUserGroupPermissionPage(resourceId, type, current, size, name, permission));
     }
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
