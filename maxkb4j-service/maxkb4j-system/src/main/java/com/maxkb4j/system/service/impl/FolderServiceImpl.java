@@ -12,9 +12,11 @@ import com.maxkb4j.system.dto.FolderVO;
 import com.maxkb4j.system.entity.FolderEntity;
 import com.maxkb4j.system.mapper.FolderMapper;
 import com.maxkb4j.system.service.IFolderService;
+import com.maxkb4j.system.strategy.FolderResourceDeleter;
 import com.maxkb4j.user.service.IUserResourcePermissionApi;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +36,11 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
     private final IUserResourcePermissionApi userResourcePermApi;
 
     private final DataPermissionSupport dataPermissionSupport;
+
+    /**
+     * 延迟解析各业务模块的文件夹资源清理实现，避免与业务模块服务形成构造期循环依赖。
+     */
+    private final ObjectProvider<FolderResourceDeleter> folderResourceDeleterProvider;
 
     public List<FolderVO> tree(String source) {
         FolderVO root = new FolderVO(AppConst.DEFAULT_ID, "");
@@ -112,8 +119,19 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
         if (this.lambdaQuery().eq(FolderEntity::getParentId, id).exists()) {
             throw new ApiException("folder.delete.has.children");
         }
+        // 先清理该文件夹下当前用户有管理权限的资源，避免文件夹删除后资源成为孤儿数据
+        deleteFolderResources(entity.getSource(), id);
         this.removeById(entity.getId());
         return  userResourcePermApi.remove(entity.getSource(),id);
+    }
+
+    /**
+     * 按文件夹所属资源类型分发到对应业务模块，删除该文件夹下当前用户有管理权限的资源。
+     */
+    private void deleteFolderResources(String source, String folderId) {
+        folderResourceDeleterProvider.stream()
+                .filter(deleter -> StringUtils.equals(deleter.resourceType(), source))
+                .forEach(deleter -> deleter.deleteByFolderId(folderId));
     }
 
     @Override
