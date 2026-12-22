@@ -42,6 +42,14 @@ public interface IApplicationService extends IApplicationApi, IService<Applicati
 
     List<ApplicationListVO> listApps(String folderId);
 
+    /**
+     * 将应用移动到指定文件夹。
+     *
+     * @param appId    应用 ID
+     * @param folderId 目标文件夹 ID
+     */
+    boolean moveToFolder(String appId, String folderId);
+
     boolean deleteBatch(List<String> idList);
 
     boolean batchCleanTime(@Valid ApplicationBatchEditDTO dto);

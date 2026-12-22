@@ -96,6 +96,18 @@ public class ToolServiceImpl extends ServiceImpl<ToolMapper, ToolEntity> impleme
         }
     }
 
+    @Override
+    public boolean moveToFolder(String toolId, String folderId) {
+        if (StringUtils.isBlank(toolId) || StringUtils.isBlank(folderId)) {
+            throw new ApiException("common.illegal.argument");
+        }
+        dataPermissionSupport.checkManagePermission(AuthTargetType.TOOL, List.of(toolId));
+        return this.lambdaUpdate()
+                .set(ToolEntity::getFolderId, folderId)
+                .eq(ToolEntity::getId, toolId)
+                .update();
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public boolean removeToolById(String id) {
         ToolEntity entity = this.getById(id);

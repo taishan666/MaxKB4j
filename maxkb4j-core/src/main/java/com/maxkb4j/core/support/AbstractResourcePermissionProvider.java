@@ -46,6 +46,13 @@ public abstract class AbstractResourcePermissionProvider<E extends BaseEntity> i
     }
 
     /**
+     * 资源所属文件夹字段；无文件夹字段返回 null，VO.folderId 回退为默认文件夹 ID。
+     */
+    protected SFunction<E, String> folderIdField() {
+        return null;
+    }
+
+    /**
      * 额外查询条件；默认无，子类按需覆写（如工具限定 scope）。
      */
     protected Consumer<LambdaQueryWrapper<E>> extraConditions() {
@@ -63,10 +70,10 @@ public abstract class AbstractResourcePermissionProvider<E extends BaseEntity> i
                                                        Set<String> permissionFilter) {
         List<UserResourcePermissionVO> result = new ArrayList<>();
         result.add(buildRootFolder());
-        listFolders().stream().map(this::buildFolder).forEach(result::add);
+        listFolders().stream().map(e-> buildFolder(e,permissionMap.getOrDefault(e.id(), Permission.NOT_AUTH))).forEach(result::add);
         result.addAll(ResourcePermissionQuerySupport.listResource(
                 mapper(), nameField(), idField(),
-                name, iconField(),
+                name, iconField(), folderIdField(),
                 permissionMap, permissionFilter, supportType(), extraConditions()));
         return result;
     }
@@ -82,13 +89,13 @@ public abstract class AbstractResourcePermissionProvider<E extends BaseEntity> i
         return vo;
     }
 
-    private UserResourcePermissionVO buildFolder(FolderInfo folder) {
+    private UserResourcePermissionVO buildFolder(FolderInfo folder,String permission) {
         UserResourcePermissionVO vo = new UserResourcePermissionVO();
         vo.setId(folder.id());
         vo.setName(folder.name());
         vo.setFolderId(folder.parentId());
         vo.setWorkspaceId(AppConst.DEFAULT_ID);
-        vo.setPermission(Permission.NOT_AUTH);
+        vo.setPermission(permission);
         vo.setResourceType("folder");
         vo.setAuthTargetType(supportType());
         return vo;

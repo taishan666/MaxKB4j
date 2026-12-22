@@ -36,6 +36,14 @@ public interface ITooService extends IToolApi, IService<ToolEntity> {
 
     boolean testConnection(String code);
 
+    /**
+     * 将工具移动到指定文件夹。
+     *
+     * @param toolId   工具 ID
+     * @param folderId 目标文件夹 ID
+     */
+    boolean moveToFolder(String toolId, String folderId);
+
     boolean removeToolById(String id);
 
     List<ToolItemVO> listTools(String folderId, String scope, String[] toolTypeList);

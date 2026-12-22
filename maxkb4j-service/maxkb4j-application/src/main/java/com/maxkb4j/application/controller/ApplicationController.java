@@ -104,6 +104,12 @@ public class ApplicationController {
         return R.data(appDTO);
     }
 
+    @SaCheckPerm(PermissionEnum.APPLICATION_EDIT)
+    @PutMapping("/application/{id}/move/{folderId}")
+    public R<Boolean> moveToFolder(@PathVariable("id") String id, @PathVariable("folderId") String folderId) {
+        return R.status(applicationService.moveToFolder(id, folderId));
+    }
+
     @SaCheckPerm(PermissionEnum.APPLICATION_DELETE)
     @DeleteMapping("/application/{id}")
     public R<Boolean> deleteByAppId(@PathVariable("id") String id) {

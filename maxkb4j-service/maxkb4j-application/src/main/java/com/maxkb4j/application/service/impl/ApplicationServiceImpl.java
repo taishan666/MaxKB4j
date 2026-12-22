@@ -18,6 +18,7 @@ import com.maxkb4j.application.vo.ApplicationListVO;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.context.UserContext;
+import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.DateTimeUtil;
@@ -359,5 +360,17 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
         query.setFolderId(folderId);
         dataPermissionSupport.fill(query, AuthTargetType.APPLICATION);
         return baseMapper.listApps(query);
+    }
+
+    @Override
+    public boolean moveToFolder(String appId, String folderId) {
+        if (StringUtils.isBlank(folderId)) {
+            throw new ApiException("common.illegal.argument");
+        }
+        dataPermissionSupport.checkManagePermission(AuthTargetType.APPLICATION, List.of(appId));
+        return this.lambdaUpdate()
+                .set(ApplicationEntity::getFolderId, folderId)
+                .eq(ApplicationEntity::getId, appId)
+                .update();
     }
 }

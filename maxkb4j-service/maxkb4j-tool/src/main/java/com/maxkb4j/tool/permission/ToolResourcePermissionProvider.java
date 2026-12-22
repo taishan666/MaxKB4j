@@ -55,6 +55,11 @@ public class ToolResourcePermissionProvider extends AbstractResourcePermissionPr
     }
 
     @Override
+    protected SFunction<ToolEntity, String> folderIdField() {
+        return ToolEntity::getFolderId;
+    }
+
+    @Override
     protected Consumer<LambdaQueryWrapper<ToolEntity>> extraConditions() {
         return wrapper -> wrapper.eq(ToolEntity::getScope, "WORKSPACE");
     }

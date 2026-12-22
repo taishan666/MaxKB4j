@@ -38,6 +38,11 @@ public class KnowledgeResourcePermissionProvider extends AbstractResourcePermiss
     }
 
     @Override
+    protected SFunction<KnowledgeEntity, String> folderIdField() {
+        return KnowledgeEntity::getFolderId;
+    }
+
+    @Override
     protected SFunction<KnowledgeEntity, String> nameField() {
         return KnowledgeEntity::getName;
     }

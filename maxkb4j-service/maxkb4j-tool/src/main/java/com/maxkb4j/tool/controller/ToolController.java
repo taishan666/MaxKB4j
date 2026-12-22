@@ -160,6 +160,12 @@ public class ToolController {
         }
     }
 
+    @SaCheckPerm(PermissionEnum.TOOL_EDIT)
+    @PutMapping("/tool/{id}/move/{folderId}")
+    public R<Boolean> moveToFolder(@PathVariable("id") String id, @PathVariable("folderId") String folderId) {
+        return R.status(toolService.moveToFolder(id, folderId));
+    }
+
     @SaCheckPerm(PermissionEnum.TOOL_DELETE)
     @DeleteMapping("/tool/{id}")
     public R<Boolean> tool(@PathVariable String id) {

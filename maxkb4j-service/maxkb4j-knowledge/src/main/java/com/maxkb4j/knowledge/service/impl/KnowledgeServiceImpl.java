@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.context.UserContext;
+import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.core.support.permission.DataPermissionSupport;
 import com.maxkb4j.knowledge.dto.KnowledgeQuery;
@@ -284,6 +285,18 @@ public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, Knowledge
         knowledge.setId(id);
         this.updateById(knowledge);
         this.saveResourceMappings(knowledge);
+    }
+
+    @Override
+    public boolean moveToFolder(String knowledgeId, String folderId) {
+        if (!StringUtils.hasText(knowledgeId) || !StringUtils.hasText(folderId)) {
+            throw new ApiException("common.illegal.argument");
+        }
+        dataPermissionSupport.checkManagePermission(AuthTargetType.KNOWLEDGE, List.of(knowledgeId));
+        return this.lambdaUpdate()
+                .set(KnowledgeEntity::getFolderId, folderId)
+                .eq(KnowledgeEntity::getId, knowledgeId)
+                .update();
     }
 
     @Override

@@ -2,15 +2,12 @@ package com.maxkb4j.core.support;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.Permission;
 import com.maxkb4j.common.mp.base.BaseEntity;
-import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
 import org.apache.commons.lang3.StringUtils;
 
@@ -32,34 +29,6 @@ import java.util.stream.Collectors;
  */
 public final class ResourcePermissionQuerySupport {
 
-    private ResourcePermissionQuerySupport() {
-    }
-
-    /**
-     * 分页查询某类资源，并按名称和权限过滤。
-     * 仅查询 id/name/icon 列，避免带出资源表的大字段（work_flow、credential 等）。
-     *
-     * @param iconField       资源图标的列引用，不同资源类型图标来源不同（应用/工具取 icon，模型取 provider），无图标字段时传 null
-     * @param extraConditions 额外的 wrapper 条件，可为 null
-     */
-    public static <E extends BaseEntity> IPage<UserResourcePermissionVO> pageResource(
-            Page<E> page,
-            BaseMapper<E> mapper,
-            SFunction<E, String> nameField,
-            SFunction<E, String> idField,
-            String name,
-            SFunction<E, String> iconField,
-            Map<String, String> permissionMap,
-            Set<String> permissionFilter,
-            String type,
-            Consumer<LambdaQueryWrapper<E>> extraConditions) {
-        PermissionIdFilter filter = buildPermissionIdFilter(permissionMap, permissionFilter);
-        if (filter.emptyResult()) {
-            return new Page<>(page.getCurrent(), page.getSize(), 0);
-        }
-        mapper.selectPage(page, buildQueryWrapper(nameField, idField, name, iconField, filter, extraConditions));
-        return BeanUtil.copyPage(page, e -> buildResourceVO(e.getId(), nameField.apply(e), iconField == null ? "" : iconField.apply(e), type, permissionMap.getOrDefault(e.getId(), Permission.NOT_AUTH)));
-    }
 
     /**
      * 不分页查询某类资源，并按名称和权限过滤。查询列与分页查询一致。
@@ -74,13 +43,37 @@ public final class ResourcePermissionQuerySupport {
             Set<String> permissionFilter,
             String type,
             Consumer<LambdaQueryWrapper<E>> extraConditions) {
+        return listResource(mapper, nameField, idField, name, iconField, null,
+                permissionMap, permissionFilter, type, extraConditions);
+    }
+
+    /**
+     * 不分页查询某类资源，并按名称和权限过滤，返回资源所属的真实文件夹 ID。
+     *
+     * @param folderIdField 资源所属文件夹字段；为 null 或字段值为空时回退到 {@link AppConst#DEFAULT_ID}
+     */
+    public static <E extends BaseEntity> List<UserResourcePermissionVO> listResource(
+            BaseMapper<E> mapper,
+            SFunction<E, String> nameField,
+            SFunction<E, String> idField,
+            String name,
+            SFunction<E, String> iconField,
+            SFunction<E, String> folderIdField,
+            Map<String, String> permissionMap,
+            Set<String> permissionFilter,
+            String type,
+            Consumer<LambdaQueryWrapper<E>> extraConditions) {
         PermissionIdFilter filter = buildPermissionIdFilter(permissionMap, permissionFilter);
         if (filter.emptyResult()) {
             return List.of();
         }
-        return mapper.selectList(buildQueryWrapper(nameField, idField, name, iconField, filter, extraConditions)).stream()
-                .map(e -> buildResourceVO(e.getId(), nameField.apply(e), iconField == null ? "" : iconField.apply(e), type,
-                        permissionMap.getOrDefault(e.getId(), Permission.NOT_AUTH)))
+        return mapper.selectList(buildQueryWrapper(nameField, idField, name, iconField, folderIdField, filter, extraConditions)).stream()
+                .map(e -> {
+                    String folderId = folderIdField == null ? null : folderIdField.apply(e);
+                    return buildResourceVO(e.getId(), nameField.apply(e), iconField == null ? "" : iconField.apply(e),
+                            StringUtils.isBlank(folderId) ? AppConst.DEFAULT_ID : folderId, type,
+                            permissionMap.getOrDefault(e.getId(), Permission.NOT_AUTH));
+                })
                 .toList();
     }
 
@@ -89,14 +82,19 @@ public final class ResourcePermissionQuerySupport {
             SFunction<E, String> idField,
             String name,
             SFunction<E, String> iconField,
+            SFunction<E, String> folderIdField,
             PermissionIdFilter filter,
             Consumer<LambdaQueryWrapper<E>> extraConditions) {
         LambdaQueryWrapper<E> wrapper = Wrappers.<E>lambdaQuery()
                 .like(StringUtils.isNotBlank(name), nameField, name);
-        if (iconField == null) {
+        if (iconField == null && folderIdField == null) {
             wrapper.select(idField, nameField);
-        } else {
+        } else if (iconField == null) {
+            wrapper.select(idField, nameField, folderIdField);
+        } else if (folderIdField == null) {
             wrapper.select(idField, nameField, iconField);
+        } else {
+            wrapper.select(idField, nameField, iconField, folderIdField);
         }
         if (CollectionUtils.isNotEmpty(filter.includeIds())) {
             wrapper.in(idField, filter.includeIds());
@@ -110,12 +108,17 @@ public final class ResourcePermissionQuerySupport {
         wrapper.orderByDesc(BaseEntity::getCreateTime);
         return wrapper;
     }
+
     public static UserResourcePermissionVO buildResourceVO(String id, String name, String icon, String type, String permission) {
+        return buildResourceVO(id, name, icon, AppConst.DEFAULT_ID, type, permission);
+    }
+
+    public static UserResourcePermissionVO buildResourceVO(String id, String name, String icon, String folderId, String type, String permission) {
         UserResourcePermissionVO vo = new UserResourcePermissionVO();
         vo.setId(id);
         vo.setName(name);
         vo.setIcon(icon);
-        vo.setFolderId(AppConst.DEFAULT_ID);
+        vo.setFolderId(folderId);
         vo.setWorkspaceId(AppConst.DEFAULT_ID);
         vo.setAuthTargetType(type);
         vo.setResourceType(type.toLowerCase());

@@ -139,6 +139,12 @@ public class KnowledgeController {
         return R.data(BeanUtil.copy(knowledge, KnowledgeVO.class));
     }
 
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_EDIT)
+    @PutMapping("/knowledge/{id}/move/{folderId}")
+    public R<Boolean> moveToFolder(@PathVariable("id") String id, @PathVariable("folderId") String folderId) {
+        return R.status(knowledgeService.moveToFolder(id, folderId));
+    }
+
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_VECTOR)
     @PutMapping("/knowledge/{id}/embedding")
     public R<Boolean> embeddingKnowledge(@PathVariable("id") String id) {

@@ -37,5 +37,13 @@ public interface IKnowledgeService extends IKnowledgeApi, IService<KnowledgeEnti
 
     void updateKnowledge(String id, KnowledgeEntity knowledge);
 
+    /**
+     * 将知识库移动到指定文件夹。
+     *
+     * @param knowledgeId 知识库 ID
+     * @param folderId    目标文件夹 ID
+     */
+    boolean moveToFolder(String knowledgeId, String folderId);
+
     boolean batchAssociation(ProblemBatchAssociation dto);
 }

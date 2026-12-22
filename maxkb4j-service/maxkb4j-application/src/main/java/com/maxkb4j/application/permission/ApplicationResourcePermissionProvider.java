@@ -52,6 +52,11 @@ public class ApplicationResourcePermissionProvider extends AbstractResourcePermi
     }
 
     @Override
+    protected SFunction<ApplicationEntity, String> folderIdField() {
+        return ApplicationEntity::getFolderId;
+    }
+
+    @Override
     protected List<FolderInfo> listFolders() {
         return folderApi.listBySource(supportType()).stream()
                 .map(folder -> new FolderInfo(folder.getId(), folder.getName(), folder.getParentId()))
