@@ -3,7 +3,7 @@ package com.maxkb4j.system.controller;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.system.service.IFolderService;
-import com.maxkb4j.system.vo.FolderVO;
+import com.maxkb4j.system.dto.FolderVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 

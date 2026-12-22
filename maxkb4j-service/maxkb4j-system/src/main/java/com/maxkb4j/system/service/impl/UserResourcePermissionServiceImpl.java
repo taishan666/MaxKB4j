@@ -11,7 +11,7 @@ import com.maxkb4j.common.constant.AuthType;
 import com.maxkb4j.common.constant.Permission;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.util.BeanUtil;
-import com.maxkb4j.core.support.IResourcePermissionPageProvider;
+import com.maxkb4j.core.support.IResourcePermissionProvider;
 import com.maxkb4j.core.support.ResourcePermissionQuerySupport;
 import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
 import com.maxkb4j.system.entity.UserEntity;
@@ -45,7 +45,7 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
      * 按资源类型分派的权限分页查询 SPI 集合，由各业务模块（application/knowledge/tool/model）
      * 在运行期注册实现，避免本模块反向编译依赖业务模块。
      */
-    private final List<IResourcePermissionPageProvider> resourcePermissionProviders;
+    private final List<IResourcePermissionProvider> resourcePermissionProviders;
 
 
     @Override
@@ -81,16 +81,6 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
         return this.lambdaUpdate().eq(UserResourcePermissionEntity::getAuthTargetType, type).eq(UserResourcePermissionEntity::getTargetId, targetId).eq(UserResourcePermissionEntity::getUserId, userId).update();
     }
 
-
-    public IPage<UserResourcePermissionVO> userResourcePermissionPage(String userId, String type, int current, int size, String name, String[] permissions) {
-        Map<String, String> permissionMap = resolveUserPermissionMap(userId, type);
-        Set<String> permissionFilter = toPermissionSet(permissions);
-        return resourcePermissionProviders.stream()
-                .filter(provider -> provider.supportType().equals(type))
-                .findFirst()
-                .map(provider -> provider.pageResource(current, size, name, permissionMap, permissionFilter))
-                .orElseGet(() -> new Page<>(current, size));
-    }
 
     @Override
     public List<UserResourcePermissionVO> userResourcePermissionList(String userId, String type, String name, String[] permissions) {

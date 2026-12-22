@@ -46,6 +46,12 @@ public class ParagraphController {
         return R.data(BeanUtil.copyPage(paragraphService.pageParagraphByDocId(id, docId, current, size, title, content), ParagraphPageVO.class));
     }
 
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_EDIT)
+    @GetMapping("/knowledge/{id}/document/{docId}/paragraph/{paragraphId}")
+    public R<ParagraphBaseVO> updateParagraphById(@PathVariable String id, @PathVariable("docId") String docId, @PathVariable("paragraphId") String paragraphId) {
+        ParagraphEntity e = paragraphService.getByKnowledgeIdAndDocIdAndId(id, docId, paragraphId);
+        return R.data(e == null ? null : BeanUtil.copy(e, ParagraphBaseVO.class));
+    }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_EDIT)
     @PutMapping("/knowledge/{id}/document/{docId}/paragraph/{paragraphId}")

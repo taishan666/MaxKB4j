@@ -100,6 +100,14 @@
             <if test="query.hitHandlingMethod != null and query.hitHandlingMethod != ''">
                 AND d.hit_handling_method = #{query.hitHandlingMethod}
             </if>
+            <choose>
+                <when test="query.resourceType != null and query.resourceType != ''">
+                    AND d.resource_type = #{query.resourceType}
+                </when>
+                <otherwise>
+                    AND d.resource_type = 'document'
+                </otherwise>
+            </choose>
             <if test="query.status != null">
                 <choose>
                     <when test="query.status == 2">

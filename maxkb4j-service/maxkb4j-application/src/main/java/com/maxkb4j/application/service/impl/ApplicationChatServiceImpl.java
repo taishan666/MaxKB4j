@@ -122,19 +122,15 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
 
     public ChatResponse chatMessage(ApplicationVO application,ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
         String chatId=chatParams.getChatId();
+        ApplicationChatEntity chatEntity = ensureChat(chatId,chatState,chatParams.getMessage().getContent());
+        chatState.setChatVariable(chatEntity.getMeta());
         List<ChatRecordDTO> historyChatRecordList = chatHistory.load(chatId);
         chatState.setChatHistory(historyChatRecordList);
         String chatRecordId=chatParams.getChatRecordId();
         if(StringUtils.isBlank(chatRecordId)){
             chatParams.setChatRecordId(IdWorker.get32UUID());
             defaultChatRecordSave(chatParams);
-        }else if(chatRecordService.getById(chatRecordId)==null){
-            // 记录 id 可能由调用方预先生成（如应用节点派生的子应用记录）：id 非空不代表记录已落库，
-            // 缺失时补建，否则后续 updateById 与历史追加都会落空；已存在则保持原样，续跑上下文才不被覆盖
-            defaultChatRecordSave(chatParams);
         }
-        ApplicationChatEntity chatEntity = ensureChat(chatId,chatState,chatParams.getMessage().getContent());
-        chatState.setChatVariable(chatEntity.getMeta());
         // 非流式对话 / MCP tools/call 等调用方不传 callback，归一化为空回调，避免链路中 NPE
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
         ChatResponse chatResponse = chatService.chatWorkFLow(getWorkFlow(application), chatParams, chatState, safeCallback);
@@ -774,7 +770,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         JSONObject searchNodeData = nodeData(workflow, SEARCH_KNOWLEDGE_NODE_ID);
         searchNodeData.put("knowledgeIds", application.getKnowledgeIds() == null ? List.of() : application.getKnowledgeIds());
         searchNodeData.put("knowledgeSetting", knowledgeSetting == null
-                ? new JSONObject() : (JSONObject) JSON.toJSON(knowledgeSetting));
+                ? new JSONObject() : JSON.toJSON(knowledgeSetting));
 
         // 命中知识库的 AI 对话
         JSONObject aiChatNodeData = nodeData(workflow, AI_CHAT_NODE_ID);

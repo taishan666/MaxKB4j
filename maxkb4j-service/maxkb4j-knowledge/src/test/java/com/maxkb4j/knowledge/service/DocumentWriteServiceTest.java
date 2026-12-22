@@ -108,7 +108,7 @@ class DocumentWriteServiceTest {
         assertEquals(Integer.valueOf(KnowledgeType.BASE), savedDoc.getType());
         assertEquals(6, savedDoc.getCharLength());
         assertEquals("file-1", savedDoc.getMeta().getString("sourceFileId"));
-        assertEquals(Boolean.TRUE, savedDoc.getMeta().getBoolean("allow_download"));
+        assertEquals(Boolean.TRUE, savedDoc.getMeta().getBoolean("allowDownload"));
 
         // 段落：两个段落按顺序落库
         verify(paragraphService).saveBatch(paragraphsCaptor.capture());

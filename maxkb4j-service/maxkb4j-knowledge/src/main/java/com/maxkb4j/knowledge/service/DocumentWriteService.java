@@ -115,7 +115,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
             doc.setCharLength(docCharLength.get());
             String sourceFileId = Optional.ofNullable(d.getSourceFileId()).orElse("");
             JSONObject meta = Optional.ofNullable(d.getMeta()).orElseGet(JSONObject::new);
-            meta.put("allow_download", true);
+            meta.put("allowDownload", true);
             meta.put("sourceFileId", sourceFileId);
             doc.setMeta(meta);
             documentEntities.add(doc);

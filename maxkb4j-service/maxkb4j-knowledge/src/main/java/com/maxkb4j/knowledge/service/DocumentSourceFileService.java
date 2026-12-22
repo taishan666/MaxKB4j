@@ -18,7 +18,7 @@ import java.io.InputStream;
 public class DocumentSourceFileService {
 
     private static final String META_SOURCE_FILE_ID = "sourceFileId";
-    private static final String META_ALLOW_DOWNLOAD = "allow_download";
+    private static final String META_allowDownload = "allowDownload";
 
     private final IDocumentService documentService;
     private final IOssFileApi ossFileApi;
@@ -44,7 +44,7 @@ public class DocumentSourceFileService {
         // 在原 meta 上合并，保留 Web 文档的 sourceUrl/selector 等字段，避免 syncWebDoc 失效
         JSONObject meta = doc.getMeta() == null ? new JSONObject() : doc.getMeta();
         meta.put(META_SOURCE_FILE_ID, fileId);
-        meta.put(META_ALLOW_DOWNLOAD, true);
+        meta.put(META_allowDownload, true);
         doc.setMeta(meta);
         return documentService.updateById(doc);
     }

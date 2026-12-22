@@ -115,9 +115,10 @@ public final class ResourcePermissionQuerySupport {
         vo.setId(id);
         vo.setName(name);
         vo.setIcon(icon);
-        vo.setFolderId(id);
+        vo.setFolderId(AppConst.DEFAULT_ID);
         vo.setWorkspaceId(AppConst.DEFAULT_ID);
         vo.setAuthTargetType(type);
+        vo.setResourceType(type.toLowerCase());
         vo.setPermission(permission);
         return vo;
     }

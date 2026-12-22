@@ -8,7 +8,7 @@ import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.system.entity.FolderEntity;
 import com.maxkb4j.system.mapper.FolderMapper;
 import com.maxkb4j.system.service.IFolderService;
-import com.maxkb4j.system.vo.FolderVO;
+import com.maxkb4j.system.dto.FolderVO;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -32,15 +32,14 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
     public List<FolderVO> tree(String source) {
         FolderVO root = new FolderVO(DEFAULT_FOLDER_ID, "");
         root.setChildren(new ArrayList<>());
-        List<FolderEntity> folders = listBySource(source);
+        List<FolderVO> folders = listBySource(source);
         if (folders.isEmpty()) {
             return List.of(root);
         }
 
         Map<String, FolderVO> nodes = new LinkedHashMap<>();
         nodes.put(DEFAULT_FOLDER_ID, root);
-        for (FolderEntity entity : folders) {
-            FolderVO vo = toVO(entity);
+        for (FolderVO vo : folders) {
             nodes.put(vo.getId(), vo);
         }
         for (FolderVO vo : nodes.values()) {
@@ -111,15 +110,17 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
         return this.removeById(entity.getId());
     }
 
-    private List<FolderEntity> listBySource(String source) {
+    @Override
+    public List<FolderVO> listBySource(String source) {
         if (StringUtils.isBlank(source)) {
             return List.of();
         }
-        return this.lambdaQuery()
+        List<FolderEntity> list= this.lambdaQuery()
                 .eq(FolderEntity::getSource, source)
                 .eq(StringUtils.isNotBlank(userContext.getUserId()), FolderEntity::getUserId, userContext.getUserId())
                 .orderByAsc(FolderEntity::getCreateTime)
                 .list();
+        return list.stream().map(this::toVO).toList();
     }
 
     private FolderEntity getOwnedFolder(String source, String id) {

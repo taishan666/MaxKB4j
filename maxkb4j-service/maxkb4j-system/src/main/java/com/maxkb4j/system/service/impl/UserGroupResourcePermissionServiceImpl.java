@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.util.BeanUtil;
-import com.maxkb4j.core.support.IResourcePermissionPageProvider;
+import com.maxkb4j.core.support.IResourcePermissionProvider;
 import com.maxkb4j.core.support.vo.UserGroupResourceAuthVO;
 import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
 import com.maxkb4j.system.dto.UserGroupResourceAuthDTO;
@@ -15,7 +15,10 @@ import com.maxkb4j.system.entity.*;
 import com.maxkb4j.system.mapper.ResourceChatUserAuthorizeMapper;
 import com.maxkb4j.system.mapper.ResourceChatUserGroupAuthorizeMapper;
 import com.maxkb4j.system.mapper.UserGroupResourcePermissionMapper;
-import com.maxkb4j.system.service.*;
+import com.maxkb4j.system.service.IChatUserGroupRelationService;
+import com.maxkb4j.system.service.IChatUserGroupService;
+import com.maxkb4j.system.service.IChatUserService;
+import com.maxkb4j.system.service.IUserGroupResourcePermissionService;
 import com.maxkb4j.system.util.PermissionDef;
 import com.maxkb4j.system.util.PermissionDefUtil;
 import com.maxkb4j.system.vo.ResourceUserGroupUserAuthVO;
@@ -33,7 +36,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserGroupResourcePermissionServiceImpl extends ServiceImpl<UserGroupResourcePermissionMapper, UserGroupResourcePermissionEntity> implements IUserGroupResourcePermissionService {
 
-    private final List<IResourcePermissionPageProvider> resourcePermissionProviders;
+    private final List<IResourcePermissionProvider> resourcePermissionProviders;
     private final IChatUserGroupService userGroupService;
     private final IChatUserGroupRelationService userGroupRelationService;
     private final IChatUserService userService;
@@ -44,11 +47,13 @@ public class UserGroupResourcePermissionServiceImpl extends ServiceImpl<UserGrou
     public List<UserResourcePermissionVO> userGroupResourcePermissionList(String groupId, String type, String name, String[] permissions) {
         Map<String, String> permissionMap = resolveUserGroupPermissionMap(groupId, type);
         Set<String> permissionFilter = permissions == null ? Set.of() : Arrays.stream(permissions).collect(Collectors.toSet());
-        return resourcePermissionProviders.stream()
+        return new ArrayList<>(resourcePermissionProviders.stream()
                 .filter(provider -> provider.supportType().equals(type))
                 .findFirst()
                 .map(provider -> provider.listResource(name, permissionMap, permissionFilter))
-                .orElseGet(List::of);
+                .orElseGet(List::of)
+                .stream()
+                .toList());
     }
 
     @Override

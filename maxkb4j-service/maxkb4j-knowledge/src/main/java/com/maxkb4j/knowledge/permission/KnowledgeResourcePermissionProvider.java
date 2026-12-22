@@ -1,34 +1,31 @@
 package com.maxkb4j.knowledge.permission;
 
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.maxkb4j.core.support.AbstractResourcePermissionProvider;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
 import com.maxkb4j.system.constant.AuthTargetType;
-import com.maxkb4j.core.support.IResourcePermissionPageProvider;
-import com.maxkb4j.core.support.ResourcePermissionQuerySupport;
-import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
+import com.maxkb4j.system.service.IFolderApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
- * 知识库资源的权限分页查询实现。
+ * 知识库资源的权限查询实现。
  *
- * <p>实现 user-api 中的 {@link IResourcePermissionPageProvider} SPI，
- * 由 system 模块的 {@code UserResourcePermissionServiceImpl} 在运行期注入，
-     * 避免 system 模块反向编译依赖 knowledge。知识库无图标字段，icon 传 null 取空串。
+ * <p>实现 core 中的 {@link AbstractResourcePermissionProvider} 模板，
+ * 由 system 模块在运行期注入，避免 system 模块反向编译依赖 knowledge。
+ * 知识库无图标字段，iconField 保持默认 null（不查询该列，VO.icon 为空串）。
  *
  * @author tarzan
  */
 @Service
 @RequiredArgsConstructor
-public class KnowledgeResourcePermissionProvider implements IResourcePermissionPageProvider {
+public class KnowledgeResourcePermissionProvider extends AbstractResourcePermissionProvider<KnowledgeEntity> {
 
     private final KnowledgeMapper knowledgeMapper;
+    private final IFolderApi folderApi;
 
     @Override
     public String supportType() {
@@ -36,24 +33,24 @@ public class KnowledgeResourcePermissionProvider implements IResourcePermissionP
     }
 
     @Override
-    public IPage<UserResourcePermissionVO> pageResource(int current, int size, String name,
-                                                        Map<String, String> permissionMap,
-                                                        Set<String> permissionFilter) {
-        return ResourcePermissionQuerySupport.pageResource(
-                new Page<>(current, size), knowledgeMapper,
-                KnowledgeEntity::getName, KnowledgeEntity::getId,
-                name, null,
-                permissionMap, permissionFilter, supportType(), null);
+    protected KnowledgeMapper mapper() {
+        return knowledgeMapper;
     }
 
     @Override
-    public List<UserResourcePermissionVO> listResource(String name,
-                                                       Map<String, String> permissionMap,
-                                                       Set<String> permissionFilter) {
-        return ResourcePermissionQuerySupport.listResource(
-                knowledgeMapper,
-                KnowledgeEntity::getName, KnowledgeEntity::getId,
-                name, null,
-                permissionMap, permissionFilter, supportType(), null);
+    protected SFunction<KnowledgeEntity, String> nameField() {
+        return KnowledgeEntity::getName;
+    }
+
+    @Override
+    protected SFunction<KnowledgeEntity, String> idField() {
+        return KnowledgeEntity::getId;
+    }
+
+    @Override
+    protected List<FolderInfo> listFolders() {
+        return folderApi.listBySource(supportType()).stream()
+                .map(folder -> new FolderInfo(folder.getId(), folder.getName(), folder.getParentId()))
+                .toList();
     }
 }

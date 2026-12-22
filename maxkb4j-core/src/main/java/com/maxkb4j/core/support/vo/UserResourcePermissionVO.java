@@ -20,8 +20,8 @@ public class UserResourcePermissionVO {
     private String permission;
     private String workspaceId;
     private String authTargetType;
+    private String resourceType;
     private String targetId;
-    private String authType;
     private List<String> permissionList;
     private String userId;
 

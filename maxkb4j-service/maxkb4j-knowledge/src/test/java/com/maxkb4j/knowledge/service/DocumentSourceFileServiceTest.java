@@ -77,7 +77,7 @@ class DocumentSourceFileServiceTest {
         assertTrue(result);
         JSONObject meta = doc.getMeta();
         assertEquals("oss-file-id", meta.getString("sourceFileId"));
-        assertEquals(true, meta.getBoolean("allow_download"));
+        assertEquals(true, meta.getBoolean("allowDownload"));
         // Web 文档的同步字段必须保留，否则 syncWebDoc 永久失效
         assertEquals("https://example.com/page", meta.getString("sourceUrl"));
         assertEquals("body", meta.getString("selector"));
@@ -96,7 +96,7 @@ class DocumentSourceFileServiceTest {
         assertTrue(result);
         JSONObject meta = doc.getMeta();
         assertEquals("oss-file-id", meta.getString("sourceFileId"));
-        assertEquals(true, meta.getBoolean("allow_download"));
+        assertEquals(true, meta.getBoolean("allowDownload"));
     }
 
     @Test

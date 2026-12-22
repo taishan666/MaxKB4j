@@ -44,11 +44,6 @@ public class UserResourcePermissionController {
         return R.data(users);
     }
 
-    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
-    @GetMapping("/user_resource_permission/user/{userId}/resource/{type}/{current}/{size}")
-    public R<IPage<UserResourcePermissionVO>> userResourcePage(@PathVariable String userId, @PathVariable String type, @PathVariable int current, @PathVariable int size, String name, String[] permission) {
-        return R.data(userResourcePermissionService.userResourcePermissionPage(userId, type, current, size, name, permission));
-    }
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
     @GetMapping("/user_resource_permission/user/{userId}/resource/{type}")

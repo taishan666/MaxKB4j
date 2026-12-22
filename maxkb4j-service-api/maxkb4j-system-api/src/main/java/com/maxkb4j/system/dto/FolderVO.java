@@ -1,4 +1,4 @@
-package com.maxkb4j.system.vo;
+package com.maxkb4j.system.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
