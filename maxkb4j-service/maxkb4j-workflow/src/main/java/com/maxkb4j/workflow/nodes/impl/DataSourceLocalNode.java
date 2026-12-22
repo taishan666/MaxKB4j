@@ -16,9 +16,6 @@ import java.util.List;
  */
 public class DataSourceLocalNode extends WorkflowNode {
 
-    /** 执行参数中数据源的键。 */
-    private static final String DATA_SOURCE_PARAM = ParamField.DATA_SOURCE;
-
     public DataSourceLocalNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
     }
@@ -33,7 +30,7 @@ public class DataSourceLocalNode extends WorkflowNode {
     }
 
     private DataSource dataSource() {
-        Object value = scope().parameter(DATA_SOURCE_PARAM);
+        Object value = scope().parameter(ParamField.DATA_SOURCE);
         return value instanceof DataSource dataSource ? dataSource : null;
     }
 

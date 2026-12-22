@@ -30,9 +30,6 @@ import java.util.List;
  */
 public class QuestionNode extends WorkflowNode {
 
-    /** 全局作用域中会话 id 的键。 */
-    private static final String CHAT_ID = ChatField.CHAT_ID;
-
     private final IModelProviderApi modelProviderApi;
 
     public QuestionNode(LfNode definition, NodeScope scope, IModelProviderApi modelProviderApi) {
@@ -55,7 +52,7 @@ public class QuestionNode extends WorkflowNode {
         String question = scope().renderPrompt(params.getPrompt());
         String systemPrompt = scope().renderPrompt(params.getSystem());
 
-        Object chatId = scope().readFrom(WorkflowContext.GLOBAL, CHAT_ID);
+        Object chatId = scope().readFrom(WorkflowContext.GLOBAL, ChatField.CHAT_ID);
         Assistant assistant = AiServiceFactory.builder(Assistant.class)
                 .systemMessage(systemPrompt)
                 .chatMemory(AiChatMemory.withMessages(

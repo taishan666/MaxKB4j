@@ -1,6 +1,5 @@
 package com.maxkb4j.workflow.nodes.impl;
 
-import com.maxkb4j.workflow.consts.WorkflowConstants.ChatField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.VariableField;
@@ -22,15 +21,6 @@ import java.util.Map;
  * <p>会话变量除了写进上下文，还要同步到会话缓存，否则下一轮对话读不到。</p>
  */
 public class VariableAssignNode extends WorkflowNode {
-
-    private static final String FIELDS = NodeField.FIELDS;
-    private static final String SOURCE = NodeField.SOURCE;
-    private static final String REFERENCE = VariableField.REFERENCE;
-    private static final String VALUE = CommonField.VALUE;
-    private static final String NAME = CommonField.NAME;
-    private static final String INPUT_VALUE = VariableField.INPUT_VALUE;
-    private static final String OUTPUT_VALUE = VariableField.OUTPUT_VALUE;
-    private static final String CHAT_ID = ChatField.CHAT_ID;
 
     public VariableAssignNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
@@ -60,7 +50,7 @@ public class VariableAssignNode extends WorkflowNode {
         if (variable == null) {
             return;
         }
-        Object rawFields = variable.get(FIELDS);
+        Object rawFields = variable.get(NodeField.FIELDS);
         if (!(rawFields instanceof List<?> fields) || fields.size() < 2) {
             return;
         }
@@ -79,21 +69,21 @@ public class VariableAssignNode extends WorkflowNode {
         }
 
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put(NAME, variable.get(NAME));
-        result.put(INPUT_VALUE, inputValue);
-        result.put(OUTPUT_VALUE, value);
+        result.put(CommonField.NAME, variable.get(CommonField.NAME));
+        result.put(VariableField.INPUT_VALUE, inputValue);
+        result.put(VariableField.OUTPUT_VALUE, value);
         resultList.add(result);
     }
 
     @SuppressWarnings("unchecked")
     private Object resolveValue(Map<String, Object> variable) {
-        if (ValueType.referencing.name().equals(variable.get(SOURCE))) {
-            Object reference = variable.get(REFERENCE);
+        if (ValueType.referencing.name().equals(variable.get(NodeField.SOURCE))) {
+            Object reference = variable.get(VariableField.REFERENCE);
             if (reference instanceof List<?> list && list.size() >= 2) {
                 return scope().resolve((List<String>) list);
             }
         }
-        Object value = variable.get(VALUE);
+        Object value = variable.get(CommonField.VALUE);
         return scope().renderPrompt(String.valueOf(value));
     }
 

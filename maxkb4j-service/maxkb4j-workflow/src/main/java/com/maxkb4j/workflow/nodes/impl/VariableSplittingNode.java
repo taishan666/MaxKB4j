@@ -23,9 +23,6 @@ import java.util.Map;
 @Slf4j
 public class VariableSplittingNode extends WorkflowNode {
 
-    /** 取不到值时的占位。 */
-    private static final String NONE = Defaults.NONE;
-
     public VariableSplittingNode(LfNode definition, NodeScope scope) {
         super(definition, scope);
     }
@@ -47,7 +44,7 @@ public class VariableSplittingNode extends WorkflowNode {
         if (variableList != null) {
             for (Variable variable : variableList) {
                 Object value = JSONPath.eval(input, variable.getExpression());
-                result.put(variable.getField(), value == null ? NONE : value);
+                result.put(variable.getField(), value == null ? Defaults.NONE : value);
             }
         }
 

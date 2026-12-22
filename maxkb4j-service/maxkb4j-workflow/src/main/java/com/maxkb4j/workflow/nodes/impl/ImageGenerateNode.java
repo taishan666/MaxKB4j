@@ -26,8 +26,6 @@ public class ImageGenerateNode extends WorkflowNode {
 
     /** 单次生成的图片张数在模型参数里的键。 */
     private static final String N = "n";
-    /** 反向提示词在模型参数里的键。 */
-    private static final String NEGATIVE_PROMPT = NodeField.NEGATIVE_PROMPT;
 
     private final IModelProviderApi modelProviderApi;
 
@@ -44,7 +42,7 @@ public class ImageGenerateNode extends WorkflowNode {
         ModelConfig modelConfig = ModelConfigResolver.resolve(scope(), params);
         JSONObject modelParamsSetting = modelConfig.getModelParamsSetting();
         if (modelParamsSetting != null) {
-            modelParamsSetting.put(NEGATIVE_PROMPT, params.getNegativePrompt());
+            modelParamsSetting.put(NodeField.NEGATIVE_PROMPT, params.getNegativePrompt());
         }
         ImageModel imageModel = modelProviderApi.buildImageModel(modelConfig.getModelId(), modelParamsSetting);
 

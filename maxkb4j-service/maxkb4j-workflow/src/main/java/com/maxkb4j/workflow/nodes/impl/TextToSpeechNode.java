@@ -26,11 +26,6 @@ import static com.maxkb4j.workflow.consts.WorkflowConstants.MessageCode;
  */
 public class TextToSpeechNode extends WorkflowNode {
 
-    /** 生成音频的文件名前缀。 */
-    private static final String AUDIO_PREFIX = AudioField.GENERATED_AUDIO_PREFIX;
-    /** 生成音频的文件扩展名。 */
-    private static final String AUDIO_SUFFIX = AudioField.MP3_SUFFIX;
-
     private final IOssFileApi ossFileApi;
     private final IModelProviderApi modelProviderApi;
 
@@ -56,7 +51,7 @@ public class TextToSpeechNode extends WorkflowNode {
 
         byte[] audioData = ttsModel.textToSpeech(content.toString());
         OssFile ossFile = ossFileApi.uploadFile(
-                AUDIO_PREFIX + UUID.randomUUID() + AUDIO_SUFFIX, audioData);
+                AudioField.GENERATED_AUDIO_PREFIX + UUID.randomUUID() + AudioField.MP3_SUFFIX, audioData);
 
         detail().put(NodeField.CONTENT, content);
         if (Boolean.TRUE.equals(params.getIsResult())) {

@@ -20,11 +20,6 @@ import java.util.Map;
  */
 public class DataSourceWebNode extends WorkflowNode {
 
-    /** 执行参数中数据源的键。 */
-    private static final String DATA_SOURCE_PARAM = ParamField.DATA_SOURCE;
-    /** 选择器缺省值：抓取整个 body。 */
-    private static final String DEFAULT_SELECTOR = HttpField.BODY;
-
     private final IDocumentWebApi documentWebApi;
 
     public DataSourceWebNode(LfNode definition, NodeScope scope, IDocumentWebApi documentWebApi) {
@@ -34,14 +29,14 @@ public class DataSourceWebNode extends WorkflowNode {
 
     @Override
     protected void execute() {
-        Object value = scope().parameter(DATA_SOURCE_PARAM);
+        Object value = scope().parameter(ParamField.DATA_SOURCE);
         if (!(value instanceof DataSource dataSource) || dataSource.getSourceUrl() == null) {
             scope().write(NodeField.DOCUMENT_LIST, List.of());
             return;
         }
 
         String sourceUrl = dataSource.getSourceUrl();
-        String selector = dataSource.getSelector() == null ? DEFAULT_SELECTOR : dataSource.getSelector();
+        String selector = dataSource.getSelector() == null ? HttpField.BODY : dataSource.getSelector();
         List<DocumentSimple> documents = documentWebApi.getDocumentList(sourceUrl, selector, true);
 
         Map<String, Object> inputParams = new LinkedHashMap<>();

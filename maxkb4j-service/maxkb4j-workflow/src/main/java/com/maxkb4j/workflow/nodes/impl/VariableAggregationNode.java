@@ -18,16 +18,12 @@ import java.util.function.Function;
  */
 public class VariableAggregationNode extends WorkflowNode {
 
-    /** 取第一个非空值。 */
-    private static final String STRATEGY_FIRST_NON_NULL = VariableStrategy.FIRST_NON_NULL;
-    /** 把所有值收集成列表。 */
-    private static final String STRATEGY_VARIABLE_TO_JSON = VariableStrategy.VARIABLE_TO_JSON;
     /** 引用不完整时展示的节点名。 */
     private static final String UNKNOWN_NODE = "未知节点";
 
     private static final Map<String, Function<List<Variable>, Object>> STRATEGIES = Map.of(
-            STRATEGY_FIRST_NON_NULL, VariableAggregationNode::firstNonNull,
-            STRATEGY_VARIABLE_TO_JSON, VariableAggregationNode::collectAll);
+            VariableStrategy.FIRST_NON_NULL, VariableAggregationNode::firstNonNull,
+            VariableStrategy.VARIABLE_TO_JSON, VariableAggregationNode::collectAll);
 
     public VariableAggregationNode(LfNode definition, NodeScope scope) {
         super(definition, scope);

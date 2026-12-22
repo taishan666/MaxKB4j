@@ -21,9 +21,6 @@ import java.util.Map;
  */
 public class ToolNode extends WorkflowNode {
 
-    /** 字段取值来源为引用变量。 */
-    private static final String SOURCE_REFERENCE = VariableField.REFERENCE;
-
     private final IToolExecuteService toolExecuteService;
 
     public ToolNode(LfNode definition, NodeScope scope, IToolExecuteService toolExecuteService) {
@@ -62,7 +59,7 @@ public class ToolNode extends WorkflowNode {
         }
         for (ToolInputField field : inputFieldList) {
             boolean isReference = field.getValue() instanceof List<?>
-                    || SOURCE_REFERENCE.equals(field.getSource());
+                    || VariableField.REFERENCE.equals(field.getSource());
             if (!isReference) {
                 continue;
             }
@@ -74,7 +71,7 @@ public class ToolNode extends WorkflowNode {
      * 引用来源取上下文值，其余按字面量返回。
      */
     private Object resolveFieldValue(Object value, String source) {
-        if (!SOURCE_REFERENCE.equals(source) && !(value instanceof List<?>)) {
+        if (!VariableField.REFERENCE.equals(source) && !(value instanceof List<?>)) {
             return value;
         }
         if (value instanceof List<?> list && list.size() >= 2) {

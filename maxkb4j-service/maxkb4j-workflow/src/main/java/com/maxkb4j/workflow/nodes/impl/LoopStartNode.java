@@ -23,8 +23,6 @@ import java.util.Map;
  */
 public class LoopStartNode extends WorkflowNode {
 
-    /** 循环变量未赋值时的占位。 */
-    private static final String NONE = Defaults.NONE;
     /** 节点属性中循环变量声明的键名。 */
     private static final String LOOP_INPUT_FIELD_LIST = "loopInputFieldList";
 
@@ -38,9 +36,9 @@ public class LoopStartNode extends WorkflowNode {
         Object item = scope().parameter(LoopField.ITEM);
 
         scope().write("index", index == null ? 0 : index);
-        scope().write(LoopField.ITEM, item == null ? NONE : item);
+        scope().write(LoopField.ITEM, item == null ? Defaults.NONE : item);
         detail().put(LoopField.CURRENT_INDEX, index == null ? 0 : index);
-        detail().put(LoopField.CURRENT_ITEM, item == null ? NONE : item);
+        detail().put(LoopField.CURRENT_ITEM, item == null ? Defaults.NONE : item);
 
         List<Map<String, Object>> declared = declareLoopVariables();
         if (!declared.isEmpty()) {
@@ -68,8 +66,8 @@ public class LoopStartNode extends WorkflowNode {
             if (key != null) {
                 Object current = scope().readFrom(WorkflowContext.LOOP, key);
                 if (current == null) {
-                    scope().writeTo(WorkflowContext.LOOP, key, NONE);
-                    current = NONE;
+                    scope().writeTo(WorkflowContext.LOOP, key, Defaults.NONE);
+                    current = Defaults.NONE;
                 }
                 copy.put(CommonField.VALUE, current);
             }

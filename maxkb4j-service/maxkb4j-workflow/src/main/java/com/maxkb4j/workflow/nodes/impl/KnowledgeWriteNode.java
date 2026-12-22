@@ -20,11 +20,6 @@ import java.util.List;
  */
 public class KnowledgeWriteNode extends WorkflowNode {
 
-    /** 执行参数中知识库 id 的键。 */
-    private static final String KNOWLEDGE_ID_PARAM = ParamField.KNOWLEDGE_ID;
-    /** 执行参数中调试标记的键。 */
-    private static final String DEBUG_PARAM = ParamField.DEBUG;
-
     private final IDocumentApi documentApi;
 
     public KnowledgeWriteNode(LfNode definition, NodeScope scope, IDocumentApi documentApi) {
@@ -38,10 +33,10 @@ public class KnowledgeWriteNode extends WorkflowNode {
         Object value = scope().resolve(params.getDocumentList());
         detail().put(NodeField.WRITE_CONTENT, value);
 
-        if (Boolean.TRUE.equals(scope().parameter(DEBUG_PARAM))) {
+        if (Boolean.TRUE.equals(scope().parameter(ParamField.DEBUG))) {
             return;
         }
-        Object knowledgeId = scope().parameter(KNOWLEDGE_ID_PARAM);
+        Object knowledgeId = scope().parameter(ParamField.KNOWLEDGE_ID);
         if (knowledgeId == null) {
             return;
         }

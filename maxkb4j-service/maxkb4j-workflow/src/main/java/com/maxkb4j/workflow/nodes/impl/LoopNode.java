@@ -44,16 +44,8 @@ public class LoopNode extends WorkflowNode {
 
     /** 无限循环的轮数上限，防止配置错误导致无限执行。 */
     private static final int MAX_LOOP_COUNT = 1000;
-    /** 数组遍历模式。 */
-    private static final String LOOP_TYPE_ARRAY = LoopField.LOOP_TYPE_ARRAY;
-    /** 无限循环模式。 */
-    private static final String LOOP_TYPE_INFINITE = LoopField.LOOP_TYPE_INFINITE;
-    /** 循环体起始节点 id。 */
-    private static final String LOOP_START_NODE_ID = NodeType.LOOP_START.getKey();
     /** 单轮子执行的超时时间。 */
     private static final long ITERATION_TIMEOUT_MINUTES = 30;
-    /** 执行参数中暂停位置的键。 */
-    private static final String POSITION_PARAM = ParamField.POSITION;
 
     private final NodeRegistry registry;
 
@@ -184,11 +176,11 @@ public class LoopNode extends WorkflowNode {
         if (childPosition != null && childPosition.getId() != null && bodyGraph.contains(childPosition.getId())) {
             return childPosition.getId();
         }
-        return bodyGraph.contains(LOOP_START_NODE_ID) ? LOOP_START_NODE_ID : NodeType.START.getKey();
+        return bodyGraph.contains(NodeType.LOOP_START.getKey()) ? NodeType.LOOP_START.getKey() : NodeType.START.getKey();
     }
 
     private ContentPosition positionParam() {
-        Object value = scope().parameter(POSITION_PARAM);
+        Object value = scope().parameter(ParamField.POSITION);
         return value instanceof ContentPosition position ? position : null;
     }
 
@@ -196,11 +188,11 @@ public class LoopNode extends WorkflowNode {
      * 按循环类型解析本轮要遍历的元素。
      */
     private List<Object> resolveItems(Params params) {
-        if (LOOP_TYPE_ARRAY.equals(params.getLoopType())) {
+        if (LoopField.LOOP_TYPE_ARRAY.equals(params.getLoopType())) {
             Object value = scope().resolve(params.getArray());
             return toList(value);
         }
-        int count = LOOP_TYPE_INFINITE.equals(params.getLoopType())
+        int count = LoopField.LOOP_TYPE_INFINITE.equals(params.getLoopType())
                 ? MAX_LOOP_COUNT
                 : clamp(params.getNumber());
         List<Object> indices = new ArrayList<>(count);
