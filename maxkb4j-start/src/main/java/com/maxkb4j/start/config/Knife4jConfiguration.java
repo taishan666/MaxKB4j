@@ -1,5 +1,6 @@
 package com.maxkb4j.start.config;
 
+import com.maxkb4j.common.constant.AppConst;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
@@ -59,7 +60,7 @@ public class Knife4jConfiguration {
     @Bean
     public GroupedOpenApi defaultGroup() {
         return GroupedOpenApi.builder()
-                .group("default") // 分组名称
+                .group(AppConst.DEFAULT_ID) // 分组名称
                 .packagesToScan("com.maxkb4j.chat.controller")
                 .addOperationCustomizer(customize())
                 .build();

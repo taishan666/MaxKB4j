@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.common.cache.SystemSettingStore;
 import com.maxkb4j.common.cache.UserTokenRevokeCache;
+import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.RoleConst;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.exception.ApiException;
@@ -313,7 +314,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         roleInfo.add(Map.of("roleId", "ADMIN", "roleName", "ADMIN"));
         user.setRoleInfo(roleInfo);
         List<Map<String, String>> workspaceList = new ArrayList<>();
-        workspaceList.add(Map.of("id", "default", "name", "default"));
+        workspaceList.add(Map.of("id", AppConst.DEFAULT_ID, "name", "default"));
         user.setWorkspaceList(workspaceList);
         String defaultPassword = systemProperties.getDefaultPassword();
         user.setIsEditPassword(StringUtils.isNotBlank(defaultPassword)

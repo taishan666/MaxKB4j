@@ -93,7 +93,6 @@ public final class ToolConstants {
      * 默认值
      */
     public static final class Defaults {
-        public static final String DEFAULT_FOLDER_ID = "default";
         public static final String DEFAULT_VERSION = "1.0.0";
 
         private Defaults() {

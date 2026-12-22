@@ -3,6 +3,7 @@ package com.maxkb4j.system.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.system.entity.FolderEntity;
@@ -23,14 +24,12 @@ import java.util.Map;
 @Service
 public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> implements IFolderService {
 
-    private static final String DEFAULT_FOLDER_ID = "default";
-    private static final String DEFAULT_WORKSPACE_ID = "default";
     private static final int MAX_PARENT_DEPTH = 100;
 
     private final UserContext userContext;
 
     public List<FolderVO> tree(String source) {
-        FolderVO root = new FolderVO(DEFAULT_FOLDER_ID, "");
+        FolderVO root = new FolderVO(AppConst.DEFAULT_ID, "");
         root.setChildren(new ArrayList<>());
         List<FolderVO> folders = listBySource(source);
         if (folders.isEmpty()) {
@@ -38,12 +37,12 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
         }
 
         Map<String, FolderVO> nodes = new LinkedHashMap<>();
-        nodes.put(DEFAULT_FOLDER_ID, root);
+        nodes.put(AppConst.DEFAULT_ID, root);
         for (FolderVO vo : folders) {
             nodes.put(vo.getId(), vo);
         }
         for (FolderVO vo : nodes.values()) {
-            if (DEFAULT_FOLDER_ID.equals(vo.getId())) {
+            if (AppConst.DEFAULT_ID.equals(vo.getId())) {
                 continue;
             }
             FolderVO parent = nodes.get(vo.getParentId());
@@ -69,7 +68,7 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
 
         FolderEntity entity = new FolderEntity();
         entity.setName(name);
-        entity.setDesc(folder.getDesc() == null ? "" : folder.getDesc());
+        entity.setDesc("");
         entity.setSource(source);
         entity.setParentId(parentId);
         entity.setUserId(userContext.getUserId());
@@ -90,7 +89,7 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
         }
 
         entity.setName(name);
-        entity.setDesc(folder.getDesc() == null ? "" : folder.getDesc());
+        entity.setDesc("");
         entity.setParentId(parentId);
         return this.updateById(entity);
     }
@@ -100,7 +99,7 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
         if (StringUtils.isBlank(id)) {
             throw new ApiException("common.illegal.argument");
         }
-        if (DEFAULT_FOLDER_ID.equals(id)) {
+        if (AppConst.DEFAULT_ID.equals(id)) {
             throw new ApiException("folder.delete.default.forbidden");
         }
         FolderEntity entity = getOwnedFolder(null, id);
@@ -138,11 +137,11 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
     }
 
     private void validateParent(String source, String folderId, String parentId) {
-        if (DEFAULT_FOLDER_ID.equals(parentId)) {
+        if (AppConst.DEFAULT_ID.equals(parentId)) {
             return;
         }
         String current = parentId;
-        for (int depth = 0; depth < MAX_PARENT_DEPTH && StringUtils.isNotBlank(current) && !DEFAULT_FOLDER_ID.equals(current); depth++) {
+        for (int depth = 0; depth < MAX_PARENT_DEPTH && StringUtils.isNotBlank(current) && !AppConst.DEFAULT_ID.equals(current); depth++) {
             if (current.equals(folderId)) {
                 throw new ApiException("folder.parent.invalid");
             }
@@ -156,7 +155,7 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
             }
             current = parent.getParentId();
         }
-        if (StringUtils.isNotBlank(current) && !DEFAULT_FOLDER_ID.equals(current)) {
+        if (StringUtils.isNotBlank(current) && !AppConst.DEFAULT_ID.equals(current)) {
             throw new ApiException("folder.parent.invalid");
         }
     }
@@ -167,9 +166,9 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
                 .eq(FolderEntity::getName, name)
                 .ne(StringUtils.isNotBlank(excludeId), FolderEntity::getId, excludeId)
                 .eq(StringUtils.isNotBlank(userContext.getUserId()), FolderEntity::getUserId, userContext.getUserId());
-        if (DEFAULT_FOLDER_ID.equals(parentId)) {
+        if (AppConst.DEFAULT_ID.equals(parentId)) {
             wrapper.and(w -> w.isNull(FolderEntity::getParentId)
-                    .or().eq(FolderEntity::getParentId, DEFAULT_FOLDER_ID));
+                    .or().eq(FolderEntity::getParentId, AppConst.DEFAULT_ID));
         } else {
             wrapper.eq(FolderEntity::getParentId, parentId);
         }
@@ -180,14 +179,13 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
         FolderVO vo = new FolderVO();
         vo.setId(entity.getId());
         vo.setName(entity.getName());
-        vo.setDesc(entity.getDesc() == null ? "" : entity.getDesc());
         vo.setParentId(normalizeParentId(entity.getParentId()));
-        vo.setWorkspaceId(DEFAULT_WORKSPACE_ID);
+        vo.setWorkspaceId(AppConst.DEFAULT_ID);
         vo.setChildren(new ArrayList<>());
         return vo;
     }
 
     private String normalizeParentId(String parentId) {
-        return StringUtils.isBlank(parentId) ? DEFAULT_FOLDER_ID : parentId.trim();
+        return StringUtils.isBlank(parentId) ? AppConst.DEFAULT_ID : parentId.trim();
     }
 }

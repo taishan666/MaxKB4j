@@ -82,7 +82,7 @@ public class ToolController {
         entity.setTemplateId(templateId);
         entity.setScope(ToolConstants.Scope.WORKSPACE);
         if (StringUtils.isBlank(entity.getFolderId())) {
-            entity.setFolderId(ToolConstants.Defaults.DEFAULT_FOLDER_ID);
+            entity.setFolderId(AppConst.DEFAULT_ID);
         }
         String downloadUrl = dto.getDownloadUrl();
         if (StringUtils.isNotBlank(downloadUrl)) {
@@ -124,7 +124,7 @@ public class ToolController {
             entity.setToolType(ToolConstants.ToolType.CUSTOM);
         }
         if (StringUtils.isBlank(entity.getFolderId())) {
-            entity.setFolderId(ToolConstants.Defaults.DEFAULT_FOLDER_ID);
+            entity.setFolderId(AppConst.DEFAULT_ID);
         }
         entity.setUserId(userId);
         entity.setScope("WORKSPACE");

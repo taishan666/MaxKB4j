@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.AuthType;
 import com.maxkb4j.common.constant.Permission;
 import com.maxkb4j.common.context.UserContext;
@@ -38,7 +39,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Service
 public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourcePermissionMapper, UserResourcePermissionEntity> implements IUserResourcePermissionService {
-    private final String DEFAULT_ID = "default";
     private final UserMapper userMapper;
     private final UserContext userContext;
     /**
@@ -58,7 +58,7 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
             entity.setUserId(userId);
             entity.setPermissionList(List.of(Permission.VIEW, Permission.MANAGE));
             entity.setAuthType(AuthType.RESOURCE_PERMISSION_GROUP);
-            entity.setWorkspaceId(DEFAULT_ID);
+            entity.setWorkspaceId(AppConst.DEFAULT_ID);
             return entity;
         }).toList();
         return this.saveBatch(entityList);
@@ -98,7 +98,7 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
                 Wrappers.<UserResourcePermissionEntity>lambdaQuery()
                         .eq(UserResourcePermissionEntity::getUserId, userId)
                         .eq(UserResourcePermissionEntity::getAuthTargetType, type)
-                        .eq(UserResourcePermissionEntity::getWorkspaceId, DEFAULT_ID),
+                        .eq(UserResourcePermissionEntity::getWorkspaceId, AppConst.DEFAULT_ID),
                 UserResourcePermissionEntity::getTargetId);
     }
 
@@ -123,7 +123,7 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
                 Wrappers.<UserResourcePermissionEntity>lambdaQuery()
                         .eq(UserResourcePermissionEntity::getTargetId, resourceId)
                         .eq(UserResourcePermissionEntity::getAuthTargetType, type)
-                        .eq(UserResourcePermissionEntity::getWorkspaceId, DEFAULT_ID),
+                        .eq(UserResourcePermissionEntity::getWorkspaceId, AppConst.DEFAULT_ID),
                 UserResourcePermissionEntity::getUserId);
         ResourcePermissionQuerySupport.PermissionIdFilter filter = ResourcePermissionQuerySupport.buildPermissionIdFilter(permissionMap, permissionFilter);
         if (filter.emptyResult()) {
@@ -150,7 +150,7 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
                 Wrappers.<UserResourcePermissionEntity>lambdaQuery()
                         .eq(UserResourcePermissionEntity::getTargetId, resourceId)
                         .eq(UserResourcePermissionEntity::getAuthTargetType, type)
-                        .eq(UserResourcePermissionEntity::getWorkspaceId, DEFAULT_ID)
+                        .eq(UserResourcePermissionEntity::getWorkspaceId, AppConst.DEFAULT_ID)
                         .in(UserResourcePermissionEntity::getUserId, userIds),
                 UserResourcePermissionEntity::getUserId);
     }
@@ -186,7 +186,7 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
         this.remove(Wrappers.<UserResourcePermissionEntity>lambdaUpdate().eq(UserResourcePermissionEntity::getUserId, userId).eq(UserResourcePermissionEntity::getAuthTargetType, resourceType).in(UserResourcePermissionEntity::getTargetId, targetIds));
         List<UserResourcePermissionEntity> saveList = list.stream().map(vo -> {
             UserResourcePermissionEntity entity = new UserResourcePermissionEntity();
-            entity.setWorkspaceId(DEFAULT_ID);
+            entity.setWorkspaceId(AppConst.DEFAULT_ID);
             entity.setAuthTargetType(resourceType);
             entity.setTargetId(vo.getTargetId());
             entity.setUserId(userId);
@@ -204,7 +204,7 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
         this.remove(Wrappers.<UserResourcePermissionEntity>lambdaUpdate().eq(UserResourcePermissionEntity::getTargetId, resourceId).eq(UserResourcePermissionEntity::getAuthTargetType, resourceType).in(UserResourcePermissionEntity::getUserId, userIds));
         List<UserResourcePermissionEntity> saveList = list.stream().map(vo -> {
             UserResourcePermissionEntity entity = new UserResourcePermissionEntity();
-            entity.setWorkspaceId(DEFAULT_ID);
+            entity.setWorkspaceId(AppConst.DEFAULT_ID);
             entity.setAuthTargetType(resourceType);
             entity.setTargetId(resourceId);
             entity.setUserId(vo.getUserId());

@@ -24,10 +24,9 @@ import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.DateTimeUtil;
 import com.maxkb4j.core.support.permission.DataPermissionSupport;
 import com.maxkb4j.system.constant.AuthTargetType;
-import com.maxkb4j.tool.consts.ToolConstants;
 import com.maxkb4j.tool.dto.ToolDTO;
-import com.maxkb4j.user.service.IUserResourcePermissionApi;
 import com.maxkb4j.user.service.IUserApi;
+import com.maxkb4j.user.service.IUserResourcePermissionApi;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -198,7 +197,7 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
         applicationModelService.normalizeAppModels(application);
         if (application.getId() == null) {
             if (StringUtils.isBlank(application.getFolderId())) {
-                application.setFolderId(ToolConstants.Defaults.DEFAULT_FOLDER_ID);
+                application.setFolderId(AppConst.DEFAULT_ID);
             }
             if (StringUtils.isBlank(application.getIcon())) {
                 application.setIcon("./favicon.ico");

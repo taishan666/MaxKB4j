@@ -4,6 +4,7 @@ import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelReader;
 import com.alibaba.excel.read.metadata.ReadSheet;
 import com.alibaba.fastjson.JSONObject;
+import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
@@ -223,7 +224,7 @@ public class KnowledgeImportHandler {
         String embeddingModelId = knowledgeJson.getString("embeddingModelId");
         // 设置embedding_model_id，默认为向量模型的第一个
         knowledge.setEmbeddingModelId(modelApi.getSafeModelId(embeddingModelId, ModelType.EMBEDDING));
-        knowledge.setFolderId("default");
+        knowledge.setFolderId(AppConst.DEFAULT_ID);
 
         return knowledgeService.createKnowledge(knowledge);
     }

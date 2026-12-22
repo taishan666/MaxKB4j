@@ -3,6 +3,7 @@ package com.maxkb4j.workflow.nodes.impl;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.domain.vo.ContentPosition;
 import com.maxkb4j.workflow.consts.WorkflowConstants.CommonField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.FormField;
@@ -213,7 +214,7 @@ public class FormNode extends WorkflowNode {
             if (options != null && !options.isEmpty()) {
                 List<Object> defaults = new ArrayList<>();
                 for (Map<String, Object> option : options) {
-                    if (isTruthy(option.get("default"))) {
+                    if (isTruthy(option.get(AppConst.DEFAULT_ID))) {
                         defaults.add(option.get(valueField));
                     }
                 }

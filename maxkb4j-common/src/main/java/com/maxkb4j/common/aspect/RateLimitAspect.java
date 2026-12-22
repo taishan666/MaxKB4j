@@ -3,6 +3,7 @@ package com.maxkb4j.common.aspect;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.maxkb4j.common.annotation.RateLimit;
+import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.exception.RateLimitExceededException;
 import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.StpKit;
@@ -108,7 +109,7 @@ public class RateLimitAspect {
      * 解析 SpEL 表达式，支持通过 #paramName 引用方法参数
      */
     private String evaluateSpEL(ProceedingJoinPoint joinPoint, MethodSignature signature, String expression) {
-        if (expression == null || expression.isBlank()) return "default";
+        if (expression == null || expression.isBlank()) return AppConst.DEFAULT_ID;
         try {
             Method method = signature.getMethod();
             String[] paramNames = nameDiscoverer.getParameterNames(method);
