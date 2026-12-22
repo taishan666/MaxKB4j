@@ -32,11 +32,6 @@ public class ChatInfo implements Serializable {
         this.chatUserId = chatUserId;
     }
 
-    public void putChatVariables(Map<String, Object> chatVariables) {
-        this.chatVariables.putAll(chatVariables);
-    }
-
-
     public synchronized void addChatRecord(ChatRecordDTO chatRecord) {
         String chatRecordId = chatRecord.getId();
         // 存在相同 id 的记录时替换，否则添加；id 为空的记录（外部注入的历史消息）没有可比身份，直接追加，

@@ -1,14 +1,12 @@
 package com.maxkb4j.common.util;
 
-import com.alibaba.fastjson.JSON;
 import com.maxkb4j.common.constant.ContentType;
 import com.maxkb4j.common.domain.vo.MessageContent;
 
-import java.util.Map;
 import java.util.Set;
 
 /**
- * 聚合器工厂：判断内容块是否可聚合、按类型获取聚合策略、字典转内容块。
+ * 聚合器工厂：判断内容块是否可聚合、按类型获取聚合策略。
  */
 public final class AggregatorFactory {
 
@@ -47,20 +45,6 @@ public final class AggregatorFactory {
      */
     public static ContentAggregator getAggregator(String type) {
         return CONCAT_AGGREGATOR;
-    }
-
-    /**
-     * 字典转内容块，无法解析时返回 null。
-     */
-    public static MessageContent contentFromMap(Map<String, Object> data) {
-        if (data == null || data.isEmpty()) {
-            return null;
-        }
-        try {
-            return JSON.parseObject(JSON.toJSONString(data), MessageContent.class);
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     private static String concat(String a, String b) {

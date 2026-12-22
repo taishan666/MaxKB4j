@@ -23,8 +23,6 @@ public interface WorkflowConstants {
         String REASONING_CONTENT_SNAKE = "reasoning_content";
         String REASONING_CONTENT_ENABLE = "reasoningContentEnable";
         String CONTENT = "content";
-        String BRANCH_ID = "branchId";
-        String BRANCH_NAME = "branchName";
         /** 分支节点使用下划线风格，值需保持兼容。 */
         String BRANCH_ID_SNAKE = "branchId";
         String BRANCH_NAME_SNAKE = "branchName";
@@ -41,7 +39,6 @@ public interface WorkflowConstants {
         String DATA = "data";
         String SQL = "sql";
         String FILE_LIST = "fileList";
-        String VARIABLE_LIST = "variableList";
         String GROUP_LIST = "groupList";
         String HAS_IMAGES = "hasImages";
         String CONFIG = "config";
@@ -61,9 +58,7 @@ public interface WorkflowConstants {
         String RELEVANCE_SCORE = "relevanceScore";
         String DIRECTLY_RETURN = "directlyReturn";
         String IS_HIT_HANDLING_METHOD_LIST = "isHitHandlingMethodList";
-        String IS_INTERRUPT_EXEC = "is_interrupt_exec";
         String ENABLE_EXCEPTION = "enableException";
-        String EXCEPTION = "exception";
         /** 节点/连线上的 AND 汇聚标记与禁用标记。 */
         String CONDITION = "condition";
         String DISABLED = "disabled";
@@ -84,9 +79,6 @@ public interface WorkflowConstants {
         String ERR_MESSAGE = "errMessage";
         String RUN_TIME = "runTime";
         String ERROR = "error";
-        String ERROR_TIME = "errorTime";
-        String ERROR_CLASS = "errorClass";
-        String EXCEPTION_MESSAGE = "exceptionMessage";
         /** 部分节点上下文使用下划线风格的异常信息键，值需保持兼容。 */
         String EXCEPTION_MESSAGE_SNAKE = "exception_message";
     }
@@ -173,25 +165,10 @@ public interface WorkflowConstants {
     }
 
     /**
-     * 文档分段策略键名
-     */
-    interface DocumentStrategy {
-        String QA = "qa";
-    }
-
-    /**
      * 用户选择节点字段键名
      */
     interface UserSelectField {
         String SELECT_CARD = "select-card";
-    }
-
-    /**
-     * 条件组合逻辑键名
-     */
-    interface LogicField {
-        String AND = "and";
-        String OR = "or";
     }
 
     /**
@@ -227,28 +204,17 @@ public interface WorkflowConstants {
     }
 
     /**
-     * 答案展示类型（viewType）
-     */
-    interface ViewType {
-        String SINGLE_VIEW = "single_view";
-        String MANY_VIEW = "many_view";
-    }
-
-    /**
      * 循环节点字段键名
      */
     interface LoopField {
-        String LOOP_NODE_DATA = "loop_node_data";
         String CURRENT_INDEX = "current_index";
         String CURRENT_ITEM = "current_item";
         String ITEM = "item";
         String IS_BREAK = "is_break";
         String IS_CONTINUE = "is_continue";
         String LOOP_INPUT_FIELD_LIST = "loopInputFieldList";
-        String LOOP_TYPE = "loop_type";
         String LOOP_TYPE_ARRAY = "ARRAY";
         String LOOP_TYPE_INFINITE = "LOOP";
-        String NUMBER = "number";
         String BREAK = "BREAK";
         String CONTINUE = "continue";
     }
@@ -278,7 +244,6 @@ public interface WorkflowConstants {
         String SYSTEM = "system";
         String TEXT = "text";
         String TYPE = "type";
-        String IMAGE_URL = "image_url";
         String URL = "url";
         String TIME = "time";
         String HISTORY_CONTEXT = "historyContext";
@@ -309,7 +274,6 @@ public interface WorkflowConstants {
         String CONDITION_NO_MATCH = "workflow.condition.no.match";
         String INTENT_NO_MATCH = "workflow.intent.no.match";
         String REFERENCE_NOT_RESOLVED = "workflow.reference.not.resolved";
-        String NODE_DATA_MISSING = "workflow.node.data.missing";
     }
 
     /**
@@ -319,9 +283,7 @@ public interface WorkflowConstants {
         String GLOBAL = "global";
         String CHAT = "chat";
         String LOOP = "loop";
-        String GLOBAL_PREFIX = "global.";
         String CHAT_PREFIX = "chat.";
-        String LOOP_PREFIX = "loop.";
     }
 
     /**

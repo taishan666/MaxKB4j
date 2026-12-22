@@ -7,6 +7,7 @@ import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
 import com.maxkb4j.system.constant.AuthTargetType;
 import com.maxkb4j.system.service.IFolderApi;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -25,7 +26,10 @@ import java.util.List;
 public class KnowledgeResourcePermissionProvider extends AbstractResourcePermissionProvider<KnowledgeEntity> {
 
     private final KnowledgeMapper knowledgeMapper;
-    private final IFolderApi folderApi;
+    /**
+     * 延迟解析 IFolderApi，避免 UserResourcePermissionServiceImpl → Provider → FolderServiceImpl → UserResourcePermissionServiceImpl 循环依赖。
+     */
+    private final ObjectProvider<IFolderApi> folderApiProvider;
 
     @Override
     public String supportType() {
@@ -54,7 +58,7 @@ public class KnowledgeResourcePermissionProvider extends AbstractResourcePermiss
 
     @Override
     protected List<FolderInfo> listFolders() {
-        return folderApi.listBySource(supportType()).stream()
+        return folderApiProvider.getObject().listBySource(supportType()).stream()
                 .map(folder -> new FolderInfo(folder.getId(), folder.getName(), folder.getParentId()))
                 .toList();
     }

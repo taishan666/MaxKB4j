@@ -60,7 +60,6 @@ public final class WorkflowGraph {
     private final Map<String, LfNode> nodeMap;
     private final Map<String, List<LfEdge>> downstream;
     private final Map<String, List<LfEdge>> upstream;
-    private final Map<String, String> nameToNodeId;
 
     private WorkflowGraph(List<LfNode> nodes, List<LfEdge> edges) {
         this.nodes = List.copyOf(nodes);
@@ -86,16 +85,6 @@ public final class WorkflowGraph {
         }
         this.downstream = Collections.unmodifiableMap(downstream);
         this.upstream = Collections.unmodifiableMap(upstream);
-
-        // 提示词里用「节点显示名.字段」引用变量，这里预先建好显示名到节点 id 的映射
-        Map<String, String> nameToNodeId = new LinkedHashMap<>();
-        for (LfNode node : this.nodes) {
-            String name = nodeName(node);
-            if (name != null && node.getId() != null) {
-                nameToNodeId.putIfAbsent(name, node.getId());
-            }
-        }
-        this.nameToNodeId = Collections.unmodifiableMap(nameToNodeId);
     }
 
     public static WorkflowGraph of(LogicFlow flow) {
@@ -152,13 +141,6 @@ public final class WorkflowGraph {
             }
         }
         return List.copyOf(ids);
-    }
-
-    /**
-     * 按显示名反查节点 id，供提示词变量解析使用。
-     */
-    public String nodeIdByName(String displayName) {
-        return nameToNodeId.get(displayName);
     }
 
     /**

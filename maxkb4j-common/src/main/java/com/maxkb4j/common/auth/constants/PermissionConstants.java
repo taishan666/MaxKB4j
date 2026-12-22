@@ -4,12 +4,10 @@ import com.maxkb4j.common.auth.struct.Permission;
 import com.maxkb4j.common.auth.struct.PermissionMeta;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * 权限枚举
@@ -3826,56 +3824,8 @@ public enum PermissionConstants {
         return grouped;
     }
 
-    public static Map<PermissionScopeConstants, List<PermissionConstants>> groupPermissionsByScope() {
-        Map<PermissionScopeConstants, List<PermissionConstants>> grouped = new LinkedHashMap<>();
-        for (PermissionConstants permission : values()) {
-            List<PermissionScopeConstants> scopes = permission.getMeta().getScope();
-            if (scopes == null || scopes.isEmpty()) {
-                continue;
-            }
-            for (PermissionScopeConstants scope : scopes) {
-                grouped.computeIfAbsent(scope, key -> new ArrayList<>()).add(permission);
-            }
-        }
-        return grouped;
-    }
-
-    public static Map<String, List<PermissionConstants>> groupPermissionsByRole() {
-        Map<String, List<PermissionConstants>> grouped = new LinkedHashMap<>();
-        for (PermissionConstants permission : values()) {
-            List<RoleConstants> roles = permission.getMeta().getRoleList();
-            if (roles == null || roles.isEmpty()) {
-                continue;
-            }
-            for (RoleConstants role : roles) {
-                grouped.computeIfAbsent(role.toString(), key -> new ArrayList<>()).add(permission);
-            }
-        }
-        return grouped;
-    }
-
-    /**
-     * 权限字符串与权限对象的Map
-     */
-    public static final Map<String, PermissionConstants> PERMISSION_STR_MAP = Arrays.stream(values())
-            .collect(Collectors.toMap(
-                    permission -> permission.getValue().toString(),
-                    permission -> permission,
-                    (first, second) -> second,
-                    LinkedHashMap::new));
-
     /**
      * 资源组Map
      */
     public static final Map<String, List<PermissionConstants>> RESOURCE_PERMISSION_MAP = groupByAllResourcePermissions();
-
-    /**
-     * 权限 SCOPE Map
-     */
-    public static final Map<PermissionScopeConstants, List<PermissionConstants>> SCOPE_PERMISSION_MAP = groupPermissionsByScope();
-
-    /**
-     * 角色 Map
-     */
-    public static final Map<String, List<PermissionConstants>> ROLE_PERMISSION_MAP = groupPermissionsByRole();
 }

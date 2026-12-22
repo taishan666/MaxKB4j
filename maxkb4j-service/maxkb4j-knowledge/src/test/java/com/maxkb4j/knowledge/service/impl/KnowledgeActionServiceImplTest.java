@@ -1,6 +1,6 @@
 package com.maxkb4j.knowledge.service.impl;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson.JSONArray;
 import com.maxkb4j.knowledge.entity.KnowledgeActionEntity;
 import com.maxkb4j.knowledge.mapper.KnowledgeActionMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,8 +48,8 @@ class KnowledgeActionServiceImplTest {
         entity.setCreateTime(new Date(System.currentTimeMillis() - 5000));
         when(knowledgeActionMapper.selectById(ACTION_ID)).thenReturn(entity);
 
-        JSONObject details = new JSONObject();
-        details.put("node", "ok");
+        JSONArray details = new JSONArray();
+        details.add("ok");
         knowledgeActionService.updateState(ACTION_ID, details, "SUCCESS");
 
         assertSame(details, entity.getDetails());
@@ -64,7 +64,7 @@ class KnowledgeActionServiceImplTest {
         when(knowledgeActionMapper.selectById(ACTION_ID)).thenReturn(null);
 
         assertDoesNotThrow(() ->
-                knowledgeActionService.updateState(ACTION_ID, new JSONObject(), "SUCCESS"));
+                knowledgeActionService.updateState(ACTION_ID, new JSONArray(), "SUCCESS"));
 
         verify(knowledgeActionMapper, never()).updateById(any(KnowledgeActionEntity.class));
     }

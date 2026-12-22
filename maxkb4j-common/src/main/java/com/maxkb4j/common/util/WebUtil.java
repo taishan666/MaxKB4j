@@ -26,7 +26,6 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 public class WebUtil extends WebUtils {
-    public static final String USER_AGENT_HEADER = "user-agent";
     private static final Logger log = LoggerFactory.getLogger(WebUtil.class);
     private static final String XFF_HEADER = "x-forwarded-for";
     private static final String X_REAL_IP_HEADER = "x-real-ip";
@@ -53,10 +52,6 @@ public class WebUtil extends WebUtils {
     public static String getCookieVal(HttpServletRequest request, String name) {
         Cookie cookie = getCookie(request, name);
         return cookie != null ? cookie.getValue() : null;
-    }
-
-    public static void removeCookie(HttpServletResponse response, String key) {
-        setCookie(response, key, null, 0);
     }
 
     public static void setCookie(HttpServletResponse response, String name, @Nullable String value, int maxAgeInSeconds) {

@@ -323,4 +323,24 @@ public class UserGroupResourcePermissionServiceImpl extends ServiceImpl<UserGrou
                         entity -> PermissionDefUtil.findKey(entity.getAuthType(), entity.getPermissionList()),
                         (first, second) -> first));
     }
+
+    @Override
+    public List<String> getTargetIds(String authTargetType, List<String> groupIds, String permission) {
+        if (CollectionUtils.isEmpty(groupIds) || StringUtils.isBlank(permission)) {
+            return List.of();
+        }
+        List<UserGroupResourcePermissionEntity> groupResourcePermissions = this.lambdaQuery()
+                .select(UserGroupResourcePermissionEntity::getTargetId,
+                        UserGroupResourcePermissionEntity::getPermissionList)
+                .in(UserGroupResourcePermissionEntity::getUserGroupId, groupIds)
+                .eq(UserGroupResourcePermissionEntity::getAuthTargetType, authTargetType)
+                .eq(UserGroupResourcePermissionEntity::getWorkspaceId, AppConst.DEFAULT_ID)
+                .list();
+        return groupResourcePermissions.stream()
+                .filter(entity -> CollectionUtils.isNotEmpty(entity.getPermissionList())
+                        && entity.getPermissionList().contains(permission))
+                .map(UserGroupResourcePermissionEntity::getTargetId)
+                .distinct()
+                .toList();
+    }
 }

@@ -22,8 +22,6 @@ public interface IUserApi {
 
     UserDTO getByUsernameOrEmail(String username, String email);
 
-    void saveDTO(UserDTO user);
-
     IPage<UserDTO> pageList(String role, int current, int size, UserQuery query);
 
     Boolean removeMember(String role, String id);

@@ -73,14 +73,6 @@ public class RSAUtil {
      */
     private static final String PEM_PUBLIC_KEY_FOOTER = "-----END PUBLIC KEY-----";
     /**
-     * PEM 加密私钥头标记
-     */
-    private static final String PEM_ENCRYPTED_PRIVATE_KEY_HEADER = "-----BEGIN ENCRYPTED PRIVATE KEY-----";
-    /**
-     * PEM 加密私钥尾标记
-     */
-    private static final String PEM_ENCRYPTED_PRIVATE_KEY_FOOTER = "-----END ENCRYPTED PRIVATE KEY-----";
-    /**
      * PEM 公钥类型标识
      */
     private static final String PEM_TYPE_PUBLIC_KEY = "PUBLIC KEY";
@@ -210,25 +202,6 @@ public class RSAUtil {
                 .replace(PEM_PUBLIC_KEY_HEADER, "")
                 .replace(PEM_PUBLIC_KEY_FOOTER, "")
                 .replaceAll("\\s", "");
-    }
-
-    private static byte[] readEncryptPrivatePEM(String pemContent) {
-        // 去除PEM头尾标记和换行符
-        String base64Encoded = pemContent
-                .replace(PEM_ENCRYPTED_PRIVATE_KEY_HEADER, "")
-                .replace(PEM_ENCRYPTED_PRIVATE_KEY_FOOTER, "")
-                .replaceAll("\\s", "");
-        return Base64.getDecoder().decode(base64Encoded);
-    }
-
-
-    private static PrivateKey decryptPrivateKey1(String encodedKey, String passphrase) throws Exception {
-        // 解析并解密 PKCS#8 加密私钥
-        PKCS8EncryptedPrivateKeyInfo encPrivateInfo = new PKCS8EncryptedPrivateKeyInfo(readEncryptPrivatePEM(encodedKey));
-        JcePKCSPBEInputDecryptorProviderBuilder builder = new JcePKCSPBEInputDecryptorProviderBuilder().setProvider(PROVIDER);
-        InputDecryptorProvider idp = builder.build(passphrase.toCharArray());
-        PrivateKeyInfo privateInfo = encPrivateInfo.decryptPrivateKeyInfo(idp);
-        return KeyFactory.getInstance(ALGORITHM).generatePrivate(new PKCS8EncodedKeySpec(privateInfo.getEncoded()));
     }
 
     private static String encryptPrivateKeyPem(PrivateKey privateKey, String passphrase) throws Exception {

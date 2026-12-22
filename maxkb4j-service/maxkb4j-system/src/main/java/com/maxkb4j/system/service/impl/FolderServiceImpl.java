@@ -6,10 +6,13 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.exception.ApiException;
+import com.maxkb4j.core.support.permission.DataPermissionScope;
+import com.maxkb4j.core.support.permission.DataPermissionSupport;
+import com.maxkb4j.system.dto.FolderVO;
 import com.maxkb4j.system.entity.FolderEntity;
 import com.maxkb4j.system.mapper.FolderMapper;
 import com.maxkb4j.system.service.IFolderService;
-import com.maxkb4j.system.dto.FolderVO;
+import com.maxkb4j.user.service.IUserResourcePermissionApi;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -27,6 +30,10 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
     private static final int MAX_PARENT_DEPTH = 100;
 
     private final UserContext userContext;
+
+    private final IUserResourcePermissionApi userResourcePermApi;
+
+    private final DataPermissionSupport dataPermissionSupport;
 
     public List<FolderVO> tree(String source) {
         FolderVO root = new FolderVO(AppConst.DEFAULT_ID, "");
@@ -65,14 +72,15 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
         if (existsSameName(source, null, parentId, name)) {
             throw new ApiException("folder.name.exists");
         }
-
+        String userId = userContext.getUserId();
         FolderEntity entity = new FolderEntity();
         entity.setName(name);
         entity.setDesc("");
         entity.setSource(source);
         entity.setParentId(parentId);
-        entity.setUserId(userContext.getUserId());
-        return this.save(entity);
+        entity.setUserId(userId);
+        this.save(entity);
+        return  userResourcePermApi.ownerSave(source,entity.getId(),userId);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -87,9 +95,7 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
         if (existsSameName(source, id, parentId, name)) {
             throw new ApiException("folder.name.exists");
         }
-
         entity.setName(name);
-        entity.setDesc("");
         entity.setParentId(parentId);
         return this.updateById(entity);
     }
@@ -106,7 +112,8 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
         if (this.lambdaQuery().eq(FolderEntity::getParentId, id).exists()) {
             throw new ApiException("folder.delete.has.children");
         }
-        return this.removeById(entity.getId());
+        this.removeById(entity.getId());
+        return  userResourcePermApi.remove(entity.getSource(),id);
     }
 
     @Override
@@ -114,9 +121,15 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderEntity> i
         if (StringUtils.isBlank(source)) {
             return List.of();
         }
-        List<FolderEntity> list= this.lambdaQuery()
+        // source 与 AuthTargetType 取值一致（APPLICATION/KNOWLEDGE/TOOL/MODEL），
+        // 按当前登录用户的数据权限范围过滤文件夹
+        DataPermissionScope scope = dataPermissionSupport.resolve(source);
+        if (scope.isEmptyResult()) {
+            return List.of();
+        }
+        List<FolderEntity> list = this.lambdaQuery()
                 .eq(FolderEntity::getSource, source)
-                .eq(StringUtils.isNotBlank(userContext.getUserId()), FolderEntity::getUserId, userContext.getUserId())
+                .in(!scope.isAdmin(), FolderEntity::getId, scope.getTargetIds())
                 .orderByAsc(FolderEntity::getCreateTime)
                 .list();
         return list.stream().map(this::toVO).toList();

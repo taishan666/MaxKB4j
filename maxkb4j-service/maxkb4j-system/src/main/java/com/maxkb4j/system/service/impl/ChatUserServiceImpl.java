@@ -5,18 +5,14 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.common.enums.ChatUserType;
-import com.maxkb4j.system.dto.ChatUserGroup;
 import com.maxkb4j.system.entity.ChatUserEntity;
 import com.maxkb4j.system.mapper.ChatUserMapper;
-import com.maxkb4j.system.service.IChatUserGroupService;
 import com.maxkb4j.system.service.IChatUserService;
 import com.maxkb4j.system.vo.ChatUserSimpleVO;
 import com.maxkb4j.system.vo.ChatUserVO;
 import com.maxkb4j.user.dto.UserQuery;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -24,10 +20,7 @@ import java.util.Map;
  * @date 2024-12-25 11:27:27
  */
 @Service
-@RequiredArgsConstructor
 public class ChatUserServiceImpl extends ServiceImpl<ChatUserMapper, ChatUserEntity> implements IChatUserService {
-
-    private final IChatUserGroupService chatUserGroupService;
 
     @Override
     public IPage<ChatUserVO> pageList(Page<ChatUserEntity> userPage, UserQuery query) {
@@ -54,11 +47,5 @@ public class ChatUserServiceImpl extends ServiceImpl<ChatUserMapper, ChatUserEnt
             }
         }
         return new JSONObject(Map.of("id", chatUserId,"username", "游客"));
-    }
-
-    @Override
-    public List<ChatUserGroup> resolveChatUserGroup(String chatUserId) {
-        //TODO
-        return List.of();
     }
 }

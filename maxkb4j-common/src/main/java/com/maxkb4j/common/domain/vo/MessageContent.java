@@ -1,6 +1,5 @@
 package com.maxkb4j.common.domain.vo;
 
-import com.alibaba.fastjson.annotation.JSONField;
 import lombok.Builder;
 import lombok.Data;
 

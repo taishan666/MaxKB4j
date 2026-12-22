@@ -81,51 +81,6 @@ public class WebContentCleaner {
     }
 
     /**
-     * 清洗Elements中的HTML内容
-     */
-    public static Elements cleanElements(Elements elements) {
-        for (Element element : elements) {
-            cleanElementRecursive(element);
-        }
-        return elements;
-    }
-
-    /**
-     * 递归清洗单个Element及其子元素
-     */
-    private static void cleanElementRecursive(Element element) {
-        Elements toRemove = new Elements();
-
-        for (Element child : element.children()) {
-            String tagName = child.tagName().toLowerCase();
-
-            if (NOISE_TAGS.contains(tagName)) {
-                toRemove.add(child);
-                continue;
-            }
-            if (isNoiseClassOrId(child)) {
-                toRemove.add(child);
-                continue;
-            }
-            if (isHiddenElement(child)) {
-                toRemove.add(child);
-                continue;
-            }
-
-            cleanElementRecursive(child);
-        }
-
-        toRemove.remove();
-
-        for (int i = element.childNodes().size() - 1; i >= 0; i--) {
-            Node node = element.childNodes().get(i);
-            if (node.nodeName().equals("#comment")) {
-                node.remove();
-            }
-        }
-    }
-
-    /**
      * 移除噪音标签
      */
     private static void removeNoiseTags(Document doc) {

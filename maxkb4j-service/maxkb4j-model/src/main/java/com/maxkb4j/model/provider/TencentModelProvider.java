@@ -5,7 +5,6 @@ import com.maxkb4j.model.consts.ProviderModels;
 import org.springframework.stereotype.Component;
 
 
-import com.maxkb4j.model.enums.ModelType;
 import com.maxkb4j.model.vo.ModelInfo;
 
 import java.util.List;

@@ -45,8 +45,4 @@ public class NodeRegistry {
         }
         return factory.create(definition, scope);
     }
-
-    public boolean supports(String typeKey) {
-        return factories.containsKey(typeKey);
-    }
 }

@@ -47,9 +47,5 @@ public interface IApplicationChatRecordService extends IApplicationChatRecordApi
 
     List<ParagraphDTO> improveChatLog(String appId, String chatId, String chatRecordId);
 
-    List<ApplicationChatRecordEntity> listByAppIdAndChatUserId(String applicationId, String chatUserId, int pageSize, int offset);
-
-    long countByAppIdAndChatUserId(String applicationId, String chatUserId);
-
     List<ChatRecordVO> listVOByIds(String chatId, List<String> ids);
 }

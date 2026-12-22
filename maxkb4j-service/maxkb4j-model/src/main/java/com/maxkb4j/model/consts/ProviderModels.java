@@ -211,5 +211,4 @@ public interface ProviderModels {
             new ModelInfo(ModelConstants.ModelName.COGVIEW_3_FLASH, "", ModelType.TTI)
     );
 
-    List<ModelInfo> LOCAL = List.of();
 }

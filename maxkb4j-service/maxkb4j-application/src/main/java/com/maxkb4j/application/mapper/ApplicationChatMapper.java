@@ -37,15 +37,4 @@ public interface ApplicationChatMapper extends BaseMapper<ApplicationChatEntity>
      * 统计时间范围内指定应用的 Token 总数（message_tokens + answer_tokens）。
      */
     Integer tokensCount(@Param("appId") String appId, @Param("query") ChatQueryDTO query);
-
-    /**
-     * 原子 upsert 会话：不存在则插入（chat_record_count = 1），已存在则 chat_record_count 原子 +1。
-     * <p>
-     * 依赖主键 id 的唯一约束。并发创建会话不能用"先插、唯一键冲突再回退 UPDATE"的写法：
-     * PostgreSQL 中语句失败会中止整个事务，同一事务内的回退 UPDATE 无法执行。
-     * </p>
-     *
-     * @return 1 表示插入或更新了会话行
-     */
-    int insertOrIncrementRecordCount(ApplicationChatEntity entity);
 }

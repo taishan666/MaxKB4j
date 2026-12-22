@@ -7,6 +7,7 @@ import com.maxkb4j.core.support.AbstractResourcePermissionProvider;
 import com.maxkb4j.system.constant.AuthTargetType;
 import com.maxkb4j.system.service.IFolderApi;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -24,7 +25,12 @@ import java.util.List;
 public class ApplicationResourcePermissionProvider extends AbstractResourcePermissionProvider<ApplicationEntity> {
 
     private final ApplicationMapper applicationMapper;
-    private final IFolderApi folderApi;
+    /**
+     * 延迟解析 IFolderApi：FolderServiceImpl 依赖 IUserResourcePermissionApi，
+     * 而本类作为 IResourcePermissionProvider 会被 UserResourcePermissionServiceImpl 构造期注入，
+     * 直接注入会形成 UserResourcePermissionServiceImpl → Provider → FolderServiceImpl → UserResourcePermissionServiceImpl 循环依赖。
+     */
+    private final ObjectProvider<IFolderApi> folderApiProvider;
 
     @Override
     public String supportType() {
@@ -58,7 +64,7 @@ public class ApplicationResourcePermissionProvider extends AbstractResourcePermi
 
     @Override
     protected List<FolderInfo> listFolders() {
-        return folderApi.listBySource(supportType()).stream()
+        return folderApiProvider.getObject().listBySource(supportType()).stream()
                 .map(folder -> new FolderInfo(folder.getId(), folder.getName(), folder.getParentId()))
                 .toList();
     }

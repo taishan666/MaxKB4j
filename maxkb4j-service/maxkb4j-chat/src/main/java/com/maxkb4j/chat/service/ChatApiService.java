@@ -1,6 +1,5 @@
 package com.maxkb4j.chat.service;
 
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
@@ -24,10 +23,8 @@ import com.maxkb4j.common.util.StpKit;
 import com.maxkb4j.common.util.WebUtil;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter;
 
 import java.util.HashMap;
 import java.util.List;
@@ -88,12 +85,6 @@ public class ChatApiService {
         return applicationChatApi.page(appId, userId, current, size);
     }
 
-    public boolean historicalConversationClear() {
-        String appId = (String) StpKit.USER.getExtra("applicationId");
-        String userId = StpKit.USER.getLoginIdAsString();
-        return applicationChatApi.clear(appId, userId);
-    }
-
     /**
      * 校验会话属于当前聊天用户，防止越权读取/修改/删除他人会话（IDOR）。
      */
@@ -119,20 +110,6 @@ public class ChatApiService {
         chatDTO.setStarNum(starNum);
         chatDTO.setTrampleNum(trampleNum);
         return applicationChatApi.updateDtoById(chatDTO);
-    }
-
-    @Async
-    public void mcpHandleAsync(ApplicationApiKeyDTO apiKey, McpRequest req, ResponseBodyEmitter emitter) {
-        try {
-            McpResponse resp = this.mcpHandle(apiKey, req);
-            String line = JSON.toJSONString(resp) + "\n";
-            emitter.send(line);
-            emitter.complete();
-        } catch (Exception e) {
-            // 任何异常（含 JSON 序列化的 RuntimeException、emitter 已终止等）都必须收尾 emitter，
-            // 否则 MCP 客户端将一直挂起直至容器异步超时
-            emitter.completeWithError(e);
-        }
     }
 
     public McpResponse mcpHandle(ApplicationApiKeyDTO apiKey, McpRequest req) {

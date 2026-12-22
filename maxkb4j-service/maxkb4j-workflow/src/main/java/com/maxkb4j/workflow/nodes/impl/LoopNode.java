@@ -54,8 +54,6 @@ public class LoopNode extends WorkflowNode {
     private static final long ITERATION_TIMEOUT_MINUTES = 30;
     /** 执行参数中暂停位置的键。 */
     private static final String POSITION_PARAM = ParamField.POSITION;
-    /** 执行参数中内容块 id 的键。 */
-    private static final String CHUNK_ID_PARAM = "chunk_id";
 
     private final NodeRegistry registry;
 

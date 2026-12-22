@@ -19,20 +19,20 @@ import com.maxkb4j.common.props.SystemProperties;
 import com.maxkb4j.common.util.*;
 import com.maxkb4j.system.cache.AuthCodeCache;
 import com.maxkb4j.system.constant.UserLanguage;
+import com.maxkb4j.system.constant.UserSource;
+import com.maxkb4j.system.dto.PasswordDTO;
 import com.maxkb4j.system.dto.UserLoginDTO;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.mapper.UserMapper;
 import com.maxkb4j.system.security.CaptchaSessionStore;
 import com.maxkb4j.system.security.LoginAttemptLimiter;
 import com.maxkb4j.system.security.PasswordService;
-import com.maxkb4j.system.service.EmailService;
-import com.maxkb4j.system.service.IUserService;
+import com.maxkb4j.system.service.IEmailService;
 import com.maxkb4j.system.service.IUserResourcePermissionService;
+import com.maxkb4j.system.service.IUserService;
 import com.maxkb4j.system.vo.UserNameVO;
 import com.maxkb4j.system.vo.UserProfileVO;
 import com.maxkb4j.system.vo.UserVO;
-import com.maxkb4j.system.constant.UserSource;
-import com.maxkb4j.system.dto.PasswordDTO;
 import com.maxkb4j.user.dto.UserDTO;
 import com.maxkb4j.user.dto.UserQuery;
 import jakarta.mail.MessagingException;
@@ -64,7 +64,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> implements IUserService {
 
-    private final EmailService emailService;
+    private final IEmailService emailService;
     private final StpInterface stpInterface;
     private final SystemProperties systemProperties;
     private final ClientIpResolver clientIpResolver;
@@ -499,11 +499,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                 .last("limit 1")
                 .one();
         return user == null ? null : BeanUtil.copy(user, UserDTO.class);
-    }
-
-    @Override
-    public void saveDTO(UserDTO user) {
-        super.save(BeanUtil.copy(user, UserEntity.class));
     }
 
     @Override

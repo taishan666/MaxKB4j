@@ -379,22 +379,6 @@ public class SseHttpMcpTransport implements McpTransport {
         httpClient.close();
     }
 
-    /**
-     * @deprecated use {@link #sendMessage(McpClientMessage)}
-     */
-    @Deprecated(since = "1.20.0", forRemoval = true)
-    public void executeOperationWithoutResponse(McpClientMessage request) {
-        sendMessage(request);
-    }
-
-    /**
-     * @deprecated use {@link #sendMessage(McpCallContext)}
-     */
-    @Deprecated(since = "1.20.0", forRemoval = true)
-    public void executeOperationWithoutResponse(McpCallContext context) {
-        sendMessage(context);
-    }
-
     public static class Builder {
 
         private String sseUrl;

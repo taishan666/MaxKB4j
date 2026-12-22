@@ -1155,26 +1155,6 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public boolean clear(String appId, String userId) {
-        // 先查出所有待删除的 chatId，避免孤儿记录
-        List<String> chatIds = this.lambdaQuery()
-                .select(ApplicationChatEntity::getId)
-                .eq(ApplicationChatEntity::getApplicationId, appId)
-                .eq(ApplicationChatEntity::getChatUserId, userId)
-                .list()
-                .stream()
-                .map(ApplicationChatEntity::getId)
-                .toList();
-        if (!chatIds.isEmpty()) {
-            chatRecordService.lambdaUpdate().in(ApplicationChatRecordEntity::getChatId, chatIds).remove();
-        }
-        LambdaQueryWrapper<ApplicationChatEntity> wrapper = Wrappers.lambdaQuery();
-        wrapper.eq(ApplicationChatEntity::getApplicationId, appId).eq(ApplicationChatEntity::getChatUserId, userId);
-        return this.remove(wrapper);
-    }
-
-    @Override
     public boolean updateDtoById(ApplicationChatDTO applicationChatDTO) {
         ApplicationChatEntity entity = new ApplicationChatEntity();
         entity.setId(applicationChatDTO.getId());

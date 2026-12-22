@@ -12,7 +12,6 @@ import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.mapper.UserMapper;
 import com.maxkb4j.system.security.LoginAttemptLimiter;
 import com.maxkb4j.system.security.PasswordService;
-import com.maxkb4j.system.service.EmailService;
 import com.maxkb4j.system.service.IUserResourcePermissionService;
 import com.maxkb4j.system.dto.PasswordDTO;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -43,7 +42,7 @@ class UserServiceImplTest {
     private static final String USER_ID = "user-1";
     private static final String ADMIN_ID = "admin-1";
 
-    private EmailService emailService;
+    private EmailServiceImpl emailService;
     private PasswordService passwordService;
     private IUserResourcePermissionService userResourcePermissionService;
     private UserTokenRevokeCache tokenRevokeCache;
@@ -61,7 +60,7 @@ class UserServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        emailService = mock(EmailService.class);
+        emailService = mock(EmailServiceImpl.class);
         passwordService = mock(PasswordService.class);
         userResourcePermissionService = mock(IUserResourcePermissionService.class);
         tokenRevokeCache = mock(UserTokenRevokeCache.class);

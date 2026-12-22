@@ -10,10 +10,11 @@ import com.maxkb4j.system.entity.UserGroupResourcePermissionEntity;
 import com.maxkb4j.system.vo.ResourceUserGroupPermissionVO;
 import com.maxkb4j.system.vo.ResourceUserGroupUserAuthVO;
 import com.maxkb4j.system.vo.UserPermissionUpdateVO;
+import com.maxkb4j.user.service.IUserGroupResourcePermissionApi;
 
 import java.util.List;
 
-public interface IUserGroupResourcePermissionService extends IService<UserGroupResourcePermissionEntity> {
+public interface IUserGroupResourcePermissionService extends IUserGroupResourcePermissionApi,IService<UserGroupResourcePermissionEntity> {
 
     List<UserResourcePermissionVO> userGroupResourcePermissionList(String groupId, String type, String name, String[] permissions);
 

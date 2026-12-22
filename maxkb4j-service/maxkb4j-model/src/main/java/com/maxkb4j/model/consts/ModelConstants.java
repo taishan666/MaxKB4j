@@ -66,7 +66,6 @@ public interface ModelConstants {
         String ANTHROPIC = "https://api.anthropic.com";
         String DEEP_SEEK = "https://api.deepseek.com/v1";
         String KIMI = "https://api.moonshot.cn/v1";
-        String LOCAL_AI = "http://host.docker.internal:8080";
         String MIN_MAX = "https://api.minimaxi.com/v1";
         String OLLAMA = "http://host.docker.internal:11434";
         String SILICON_FLOW = "https://api.siliconflow.cn/v1";
@@ -269,7 +268,6 @@ public interface ModelConstants {
         String INVERSE_TEXT_NORMALIZATION = "inverse_text_normalization";
         String FIELD = "field";
         String DEFAULT_VALUE = "default_value";
-        String MAX_RETRIES = "maxRetries";
     }
 
     /**

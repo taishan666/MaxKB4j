@@ -1,4 +1,4 @@
-package com.maxkb4j.system.service;
+package com.maxkb4j.system.service.impl;
 
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;

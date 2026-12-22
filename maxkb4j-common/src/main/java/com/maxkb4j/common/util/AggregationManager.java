@@ -60,18 +60,6 @@ public class AggregationManager {
     }
 
     /**
-     * 聚合字典形式的内容块（如消息队列里的数据），规则与 {@link #aggregate(MessageContent)} 相同。
-     *
-     * @param data 内容块的字典形式
-     */
-    public void aggregateDict(Map<String, Object> data) {
-        MessageContent chunk = AggregatorFactory.contentFromMap(data);
-        if (chunk != null) {
-            aggregate(chunk);
-        }
-    }
-
-    /**
      * 清空聚合器。
      */
     public void clear() {

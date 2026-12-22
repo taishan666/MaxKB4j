@@ -50,8 +50,6 @@ public interface IApplicationChatApi {
 
     IPage<ApplicationChatDTO> page(String appId, String userId, int current, int size);
 
-    boolean clear(String appId, String userId);
-
     boolean updateDtoById(ApplicationChatDTO applicationChatDTO);
 
     /**

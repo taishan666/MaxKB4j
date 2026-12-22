@@ -42,7 +42,6 @@ public final class ToolConstants {
      */
     public static final class Status {
         public static final boolean ACTIVE = true;
-        public static final boolean INACTIVE = false;
 
         private Status() {
             // 工具类，不允许实例化
@@ -64,27 +63,10 @@ public final class ToolConstants {
      * MCP服务器类型
      */
     public static final class McpType {
-        public static final String STDIO = "stdio";
         public static final String SSE = "sse";
         public static final String STREAMABLE_HTTP = "streamable_http";
 
         private McpType() {
-            // 工具类，不允许实例化
-        }
-    }
-
-    /**
-     * 输入字段类型
-     */
-    public static final class InputType {
-        public static final String STRING = "string";
-        public static final String INTEGER = "int";
-        public static final String NUMBER = "number";
-        public static final String BOOLEAN = "boolean";
-        public static final String ARRAY = "array";
-        public static final String OBJECT = "object";
-
-        private InputType() {
             // 工具类，不允许实例化
         }
     }

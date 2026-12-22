@@ -4,18 +4,12 @@ import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.model.entity.ModelCredential;
 import com.maxkb4j.model.enums.ModelType;
 import com.maxkb4j.model.form.BaseField;
-import com.maxkb4j.model.form.SliderField;
 import com.maxkb4j.model.vo.ModelInfo;
 import dev.langchain4j.model.ModelDisabledException;
-import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.DisabledChatModel;
 import dev.langchain4j.model.chat.DisabledStreamingChatModel;
-import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.embedding.DisabledEmbeddingModel;
-import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.image.DisabledImageModel;
-import dev.langchain4j.model.image.ImageModel;
-import dev.langchain4j.model.scoring.ScoringModel;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

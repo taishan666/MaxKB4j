@@ -1,13 +1,13 @@
-package com.maxkb4j.system.service;
+package com.maxkb4j.system.service.impl;
 
 
 import com.alibaba.fastjson.JSONObject;
+import com.maxkb4j.system.service.IEmailService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -17,21 +17,11 @@ import org.thymeleaf.spring6.SpringTemplateEngine;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class EmailService {
+public class EmailServiceImpl implements IEmailService {
 
     private final MailConfigService mailConfigService;
     private final SpringTemplateEngine springTemplateEngine;
 
-
-    public void sendTextMessage(String to, String subject, String text) {
-        JavaMailSenderImpl mailSender = mailConfigService.createMailSender();
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(mailSender.getUsername());
-        message.setTo(to);
-        message.setSubject(subject);
-        message.setText(text);
-        mailSender.send(message);
-    }
 
     public void sendMessage(String to, String subject, String templateName, Context context) throws MessagingException {
         JavaMailSenderImpl mailSender = mailConfigService.createMailSender();
@@ -55,6 +45,7 @@ public class EmailService {
         mailSender.send(mimeMessage);
     }
 
+    @Override
     public boolean testConnect(JSONObject meta) {
         JavaMailSenderImpl mailSender = mailConfigService.createJavaMailSender(meta);
         try {

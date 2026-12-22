@@ -2,12 +2,12 @@ package com.maxkb4j.system.service.impl;
 
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.maxkb4j.common.enums.SettingType;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.system.dto.SystemSetting;
 import com.maxkb4j.system.entity.SystemSettingEntity;
-import com.maxkb4j.common.enums.SettingType;
 import com.maxkb4j.system.mapper.SystemSettingMapper;
-import com.maxkb4j.system.service.EmailService;
+import com.maxkb4j.system.service.IEmailService;
 import com.maxkb4j.system.service.ISystemSettingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,7 +23,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SystemSettingServiceImpl extends ServiceImpl<SystemSettingMapper, SystemSettingEntity> implements ISystemSettingService {
 
-    private final EmailService emailService;
+    private final IEmailService emailService;
 
     public boolean testConnect(JSONObject meta) {
         return emailService.testConnect(meta);

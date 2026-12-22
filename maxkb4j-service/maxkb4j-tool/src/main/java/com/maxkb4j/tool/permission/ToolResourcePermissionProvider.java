@@ -8,6 +8,7 @@ import com.maxkb4j.system.service.IFolderApi;
 import com.maxkb4j.tool.entity.ToolEntity;
 import com.maxkb4j.tool.mapper.ToolMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,7 +28,10 @@ import java.util.function.Consumer;
 public class ToolResourcePermissionProvider extends AbstractResourcePermissionProvider<ToolEntity> {
 
     private final ToolMapper toolMapper;
-    private final IFolderApi folderApi;
+    /**
+     * 延迟解析 IFolderApi，避免 UserResourcePermissionServiceImpl → Provider → FolderServiceImpl → UserResourcePermissionServiceImpl 循环依赖。
+     */
+    private final ObjectProvider<IFolderApi> folderApiProvider;
 
     @Override
     public String supportType() {
@@ -66,7 +70,7 @@ public class ToolResourcePermissionProvider extends AbstractResourcePermissionPr
 
     @Override
     protected List<FolderInfo> listFolders() {
-        return folderApi.listBySource(supportType()).stream()
+        return folderApiProvider.getObject().listBySource(supportType()).stream()
                 .map(folder -> new FolderInfo(folder.getId(), folder.getName(), folder.getParentId()))
                 .toList();
     }

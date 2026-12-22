@@ -13,7 +13,6 @@ public interface ResourceGroup {
     String KNOWLEDGE_TAG = "KNOWLEDGE_TAG";
     String KNOWLEDGE_DOCUMENT = "KNOWLEDGE_DOCUMENT";
     String KNOWLEDGE_PROBLEM = "KNOWLEDGE_PROBLEM";
-    String KNOWLEDGE_TERMBASE = "KNOWLEDGE_TERMBASE";
     String TOOL = "TOOL";
     String MODEL = "MODEL";
     String TRIGGER = "TRIGGER";
