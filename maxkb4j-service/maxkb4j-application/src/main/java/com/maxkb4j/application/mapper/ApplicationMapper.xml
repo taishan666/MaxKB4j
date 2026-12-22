@@ -88,7 +88,9 @@
         FROM application a
         LEFT JOIN "user" u ON a.user_id = u.id
         WHERE a.is_publish = true
-        AND COALESCE(a.folder_id, 'default') = #{query.folderId}
+        <if test="query.folderId != null and query.folderId != ''">
+            AND a.folder_id = #{query.folderId}
+        </if>
         <if test="query.isAdmin == null or !query.isAdmin">
             <choose>
                 <when test="query.targetIds != null and !query.targetIds.isEmpty()">

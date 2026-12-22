@@ -352,9 +352,6 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
 
     @Override
     public List<ApplicationListVO> listApps(String folderId) {
-        if (StringUtils.isBlank(folderId)) {
-            return Collections.emptyList();
-        }
         ApplicationQuery query = new ApplicationQuery();
         query.setFolderId(folderId);
         dataPermissionSupport.fill(query, AuthTargetType.APPLICATION);

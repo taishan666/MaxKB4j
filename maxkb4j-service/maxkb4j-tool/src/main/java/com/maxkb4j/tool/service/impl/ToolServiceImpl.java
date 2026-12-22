@@ -234,7 +234,7 @@ public class ToolServiceImpl extends ServiceImpl<ToolMapper, ToolEntity> impleme
     private LambdaQueryWrapper<ToolEntity> buildListWrapper(String scope) {
         LambdaQueryWrapper<ToolEntity> wrapper = Wrappers.lambdaQuery();
         wrapper.eq(ToolEntity::getIsActive, ToolConstants.Status.ACTIVE);
-        wrapper.eq(ToolEntity::getScope, scope);
+        wrapper.eq(StringUtils.isNotBlank(scope),ToolEntity::getScope, scope);
         wrapper.orderByDesc(ToolEntity::getCreateTime);
         permissionHandler.applyRoleFilter(wrapper);
         return wrapper;
