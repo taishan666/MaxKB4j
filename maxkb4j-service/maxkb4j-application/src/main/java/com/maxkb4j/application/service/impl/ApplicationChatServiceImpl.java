@@ -23,6 +23,7 @@ import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.application.vo.ChatRecordDetailVO;
 import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ShareChatVO;
+import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
@@ -34,6 +35,7 @@ import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.AccessNumLimitException;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
+import com.maxkb4j.common.sse.ChatSseStream;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.StpKit;
@@ -43,6 +45,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -115,42 +119,58 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         return chatEntity.getId();
     }
 
-    public ChatResponse chatMessage(ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
-        ApplicationVO application = applicationService.getAppDetail(chatState.getAppId(), chatState.getDebug());
-        return chatMessage(application,chatParams,chatState,callback);
+    @Override
+    public Object chatMessage(ChatParams chatParams, ChatState chatState) {
+        ApplicationVO application = this.checkChatAccess(chatParams, chatState);
+        this.checkChatLimit(chatState);
+        if (Boolean.FALSE.equals(chatParams.getStream())) {
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(R.data(this.chatMessage(application, chatParams, chatState, null)));
+
+        }
+        return ChatSseStream.of(chatParams, callback -> this.chatMessageAsync(application, chatParams, chatState, callback));
     }
 
-    public ChatResponse chatMessage(ApplicationVO application,ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
-        String chatId=chatParams.getChatId();
-        ApplicationChatEntity chatEntity = ensureChat(chatId,chatState,chatParams.getMessage().getContent());
+    @Override
+    public ChatResponse chatMessage(ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
+        ApplicationVO application = applicationService.getAppDetail(chatState.getAppId(), chatState.getDebug());
+        return chatMessage(application, chatParams, chatState, callback);
+    }
+
+    public ChatResponse chatMessage(ApplicationVO application, ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
+        String chatId = chatParams.getChatId();
+        ApplicationChatEntity chatEntity = ensureChat(chatId, chatState, chatParams.getMessage().getContent());
         chatState.setChatVariable(chatEntity.getMeta());
         List<ChatRecordDTO> historyChatRecordList = chatHistory.load(chatId);
         chatState.setChatHistory(historyChatRecordList);
-        String chatRecordId=chatParams.getChatRecordId();
-        if(StringUtils.isBlank(chatRecordId)){
+        String chatRecordId = chatParams.getChatRecordId();
+        if (StringUtils.isBlank(chatRecordId)) {
             chatParams.setChatRecordId(IdWorker.get32UUID());
             defaultChatRecordSave(chatParams);
         }
         // 非流式对话 / MCP tools/call 等调用方不传 callback，归一化为空回调，避免链路中 NPE
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
         ChatResponse chatResponse = chatService.chatWorkFLow(getWorkFlow(application), chatParams, chatState, safeCallback);
-        updateChat(chatId,chatResponse.getChatVariable());
-        updateChatRecord(chatParams,chatResponse);
-        chatHistory.append(chatId,chatRecordService.getById(chatParams.getChatRecordId()));
+        updateChat(chatId, chatResponse.getChatVariable());
+        updateChatRecord(chatParams, chatResponse);
+        chatHistory.append(chatId, chatRecordService.getById(chatParams.getChatRecordId()));
         safeCallback.onComplete();
         return chatResponse;
     }
 
-    private JSONObject getWorkFlow(ApplicationVO application){
+    private JSONObject getWorkFlow(ApplicationVO application) {
         if (AppType.WORK_FLOW.name().equals(application.getType())) {
-           return application.getWorkFlow();
+            return application.getWorkFlow();
         }
         return buildWorkflow(application);
     }
 
     // ==================== 简单应用转工作流 ====================
 
-    /** 模板节点 id：与 {@link #SIMPLE_WORKFLOW_TEMPLATE} 中的节点一一对应。 */
+    /**
+     * 模板节点 id：与 {@link #SIMPLE_WORKFLOW_TEMPLATE} 中的节点一一对应。
+     */
     private static final String BASE_NODE_ID = "base-node";
     private static final String START_NODE_ID = "start-node";
     private static final String SEARCH_KNOWLEDGE_NODE_ID = "fd0324fc-f5e4-4fa6-a2d9-cb251b467605";
@@ -159,7 +179,9 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     private static final String QUESTION_NODE_ID = "a0089772-3821-474f-bb4f-9bfe32c1d95f";
     private static final String NO_REFERENCE_AI_CHAT_NODE_ID = "dd02a0d8-0ea1-41c4-8b64-0cb7d8963fd9";
 
-    /** 提示词中引用开始节点问题、知识库检索结果的模板变量。 */
+    /**
+     * 提示词中引用开始节点问题、知识库检索结果的模板变量。
+     */
     private static final String QUESTION_REFERENCE = "{{开始.question}}";
     private static final String DATA_REFERENCE = "{{知识库检索.data}}";
     private static final String MEMORY_REFERENCE = "{{开始.memory}}";
@@ -723,7 +745,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
      * <p>对应 Python 版 {@code chat/template/agent_simple.build_workflow}：
      * 把应用上的问题优化、知识库、模型、提示词、工具等配置写进模板的对应节点。</p>
      */
-    private JSONObject buildWorkflow(ApplicationVO application){
+    private JSONObject buildWorkflow(ApplicationVO application) {
         JSONObject workflow = JSON.parseObject(SIMPLE_WORKFLOW_TEMPLATE);
 
         KnowledgeSetting knowledgeSetting = application.getKnowledgeSetting();
@@ -863,7 +885,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     private ApplicationChatEntity ensureChat(String chatId, ChatState chatState, String question) {
         ApplicationChatEntity chat = super.getById(chatId);
         if (Objects.isNull(chat)) {
-            chat=new ApplicationChatEntity();
+            chat = new ApplicationChatEntity();
             chat.setId(chatId);
             chat.setApplicationId(chatState.getAppId());
             chat.setChatUserId(chatState.getChatUserId());
@@ -889,7 +911,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     private void updateChat(String chatId, JSONObject chatVariable) {
-        long count=chatRecordService.lambdaQuery().eq(ApplicationChatRecordEntity::getChatId,chatId).count();
+        long count = chatRecordService.lambdaQuery().eq(ApplicationChatRecordEntity::getChatId, chatId).count();
         ApplicationChatEntity chat = new ApplicationChatEntity();
         chat.setId(chatId);
         chat.setChatRecordCount((int) count);
@@ -946,32 +968,10 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
 
-    /**
-     * 异步执行对话，并负责统一收尾。
-     * <p>
-     * 错误出口唯一：业务抛出异常时由本方法的 whenComplete 统一走 callback.onError；
-     * 业务正常返回时由业务侧自行调用 callback.onComplete，本方法不再重复收尾。
-     * 约定：下层（pipeline/workflow）不得先向 callback 报错再抛异常，否则会重复收尾。
-     * </p>
-     */
-    public CompletableFuture<Void> chatMessageAsync(ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
+    public CompletableFuture<Void> chatMessageAsync(ApplicationVO application, ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
         CompletableFuture<Void> task = CompletableFuture
-                .runAsync(() -> chatMessage(chatParams, chatState, safeCallback), chatTaskExecutor);
-        task.whenComplete((ignored, throwable) -> {
-            if (throwable == null) {
-                return;
-            }
-            log.error("Async chatMessage failed", throwable);
-            safeCallback.onError(throwable);
-        });
-        return task;
-    }
-
-    public CompletableFuture<Void> chatMessageAsync(ApplicationVO application,ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
-        ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
-        CompletableFuture<Void> task = CompletableFuture
-                .runAsync(() -> chatMessage(application,chatParams, chatState, safeCallback), chatTaskExecutor);
+                .runAsync(() -> chatMessage(application, chatParams, chatState, safeCallback), chatTaskExecutor);
         task.whenComplete((ignored, throwable) -> {
             if (throwable == null) {
                 return;
@@ -983,7 +983,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     @Override
-    public ChatState buildChatState(String appId, ChatParams chatParams,boolean debug) {
+    public ChatState buildChatState(String appId, ChatParams chatParams, boolean debug) {
         String chatUserId = userContext.getUserId();
         return ChatState.builder()
                 .appId(appId)
@@ -997,7 +997,6 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
                 .build();
     }
 
-    @Override
     public ApplicationVO checkChatAccess(ChatParams chatParams, ChatState chatState) {
         String chatId = chatParams.getChatId();
         ApplicationChatEntity chat = this.getById(chatId);
@@ -1027,7 +1026,6 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
      * 统计行必须提前建好：后置处理 ChatPostHandler 会对其执行原子自增。
      * </p>
      */
-    @Override
     public void checkChatLimit(ChatState chatState) {
         ChatUserType chatUserType = chatState.getChatUserType();
         String appId = chatState.getAppId();
@@ -1047,8 +1045,8 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         if (limit == null || limit <= 0) {
             return;
         }
-        int updated = chatUserStatsService.updateAccessNumIfLessThanLimit(chatUserId, appId,limit);
-        if (updated==0) {
+        int updated = chatUserStatsService.updateAccessNumIfLessThanLimit(chatUserId, appId, limit);
+        if (updated == 0) {
             throw new AccessNumLimitException();
         }
     }

@@ -79,8 +79,7 @@ public class ChatApiService {
         return application;
     }
 
-    public IPage<ApplicationChatDTO> historicalConversation(int current, int size) {
-        String appId = (String) StpKit.USER.getExtra("applicationId");
+    public IPage<ApplicationChatDTO> historicalConversation(String appId,int current, int size) {
         String userId = StpKit.USER.getLoginIdAsString();
         return applicationChatApi.page(appId, userId, current, size);
     }

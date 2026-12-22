@@ -1,12 +1,8 @@
 package com.maxkb4j.application.service;
 
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.maxkb4j.application.dto.ApplicationBatchEditDTO;
-import com.maxkb4j.application.dto.ApplicationDTO;
-import com.maxkb4j.application.dto.ApplicationQuery;
-import com.maxkb4j.application.dto.ApplicationSimple;
+import com.maxkb4j.application.dto.*;
 import com.maxkb4j.application.entity.ApplicationEntity;
 import com.maxkb4j.application.vo.ApplicationListVO;
 import com.maxkb4j.application.vo.ApplicationVO;
@@ -38,7 +34,7 @@ public interface IApplicationService extends IApplicationApi, IService<Applicati
 
     void updateAppById(ApplicationDTO appDTO);
 
-    ApplicationEntity publish(String id, JSONObject params);
+    ApplicationEntity publish(String id, PublishDTO dto);
 
     List<ApplicationListVO> listApps(String folderId);
 

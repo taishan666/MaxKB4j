@@ -88,14 +88,21 @@
         </where>
         GROUP BY "day";
     </select>
-    <select id="userTokenUsage" resultType="com.maxkb4j.application.vo.ApplicationStatisticsVO">
+    <resultMap id="tokenAndChatRecordCountResultMap" type="com.maxkb4j.application.vo.TokenAndChatRecordCountVO">
+        <result property="asker" column="asker" typeHandler="com.maxkb4j.common.typehandler.JSONBTypeHandler"/>
+    </resultMap>
+
+    <select id="userTokenUsage" resultMap="tokenAndChatRecordCountResultMap">
         SELECT
-        SUM(chat_record.tokens_num) as tokenUsage,
-        COALESCE("user".nickname, NULLIF(chat.asker ->> 'username', ''), '游客') as userName
+        chat.chat_user_id,
+        chat.chat_user_type,
+        chat.asker,
+        COALESCE(SUM(chat_record.tokens_num), 0) AS total_tokens,
+        COALESCE(SUM(chat.chat_record_count), 0) AS chat_record_count
         FROM
         application_chat chat
         LEFT JOIN (
-        select r.chat_id, ( SUM (r.message_tokens)+ SUM (r.answer_tokens)) as tokens_num
+        SELECT r.chat_id, (SUM(COALESCE(r.message_tokens, 0)) + SUM(COALESCE(r.answer_tokens, 0))) AS tokens_num
         FROM
         application_chat_record r
         INNER JOIN application_chat c ON r.chat_id = c.id
@@ -110,9 +117,8 @@
         </where>
         GROUP BY r.chat_id
         ) chat_record ON chat."id" = chat_record.chat_id
-        LEFT JOIN "user" ON chat.chat_user_id = "user"."id"
         <where>
-            APPLICATION_ID = #{appId}
+            chat.APPLICATION_ID = #{appId}
             <if test="query.startTime != null and query.startTime != ''">
                 and  <![CDATA[chat.CREATE_TIME >= CAST(#{query.startTime} AS TIMESTAMP) ]]>
             </if>
@@ -120,18 +126,36 @@
                 and  <![CDATA[chat.CREATE_TIME < CAST(#{query.endTime} AS TIMESTAMP) + INTERVAL '1 day' ]]>
             </if>
         </where>
-        GROUP BY chat.chat_user_id, chat.asker, "user".nickname
-        ORDER BY tokenUsage DESC, userName
+        GROUP BY chat.chat_user_id, chat.chat_user_type, chat.asker
+        ORDER BY total_tokens DESC, chat.chat_user_id
     </select>
-    <select id="topQuestions" resultType="com.maxkb4j.application.vo.ApplicationStatisticsVO">
+    <select id="userTokenUsageExport" resultMap="tokenAndChatRecordCountResultMap">
         SELECT
-        SUM(chat.chat_record_count) as chat_record_count,
-        COALESCE("user".nickname, NULLIF(chat.asker ->> 'username', ''), '游客') as userName
+        chat.chat_user_id,
+        chat.chat_user_type,
+        chat.asker,
+        COALESCE(SUM(chat_record.tokens_num), 0) AS total_tokens,
+        COALESCE(SUM(chat.chat_record_count), 0) AS chat_record_count
         FROM
         application_chat chat
-        LEFT JOIN "user" ON chat.chat_user_id = "user"."id"
+        LEFT JOIN (
+        SELECT r.chat_id, (SUM(COALESCE(r.message_tokens, 0)) + SUM(COALESCE(r.answer_tokens, 0))) AS tokens_num
+        FROM
+        application_chat_record r
+        INNER JOIN application_chat c ON r.chat_id = c.id
         <where>
-            APPLICATION_ID = #{appId}
+            c.APPLICATION_ID = #{appId}
+            <if test="query.startTime != null and query.startTime != ''">
+                and  <![CDATA[c.CREATE_TIME >= CAST(#{query.startTime} AS TIMESTAMP) ]]>
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                and  <![CDATA[c.CREATE_TIME < CAST(#{query.endTime} AS TIMESTAMP) + INTERVAL '1 day' ]]>
+            </if>
+        </where>
+        GROUP BY r.chat_id
+        ) chat_record ON chat."id" = chat_record.chat_id
+        <where>
+            chat.APPLICATION_ID = #{appId}
             <if test="query.startTime != null and query.startTime != ''">
                 and  <![CDATA[chat.CREATE_TIME >= CAST(#{query.startTime} AS TIMESTAMP) ]]>
             </if>
@@ -139,8 +163,82 @@
                 and  <![CDATA[chat.CREATE_TIME < CAST(#{query.endTime} AS TIMESTAMP) + INTERVAL '1 day' ]]>
             </if>
         </where>
-        GROUP BY chat.chat_user_id, chat.asker, "user".nickname
-        ORDER BY chat_record_count DESC, userName
+        GROUP BY chat.chat_user_id, chat.chat_user_type, chat.asker
+        ORDER BY total_tokens DESC, chat.chat_user_id
+    </select>
+    <select id="topQuestions" resultMap="tokenAndChatRecordCountResultMap">
+        SELECT
+        chat.chat_user_id,
+        chat.chat_user_type,
+        chat.asker,
+        COALESCE(SUM(chat_record.tokens_num), 0) AS total_tokens,
+        COALESCE(SUM(chat.chat_record_count), 0) AS chat_record_count
+        FROM
+        application_chat chat
+        LEFT JOIN (
+        SELECT r.chat_id, (SUM(COALESCE(r.message_tokens, 0)) + SUM(COALESCE(r.answer_tokens, 0))) AS tokens_num
+        FROM
+        application_chat_record r
+        INNER JOIN application_chat c ON r.chat_id = c.id
+        <where>
+            c.APPLICATION_ID = #{appId}
+            <if test="query.startTime != null and query.startTime != ''">
+                and  <![CDATA[c.CREATE_TIME >= CAST(#{query.startTime} AS TIMESTAMP) ]]>
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                and  <![CDATA[c.CREATE_TIME < CAST(#{query.endTime} AS TIMESTAMP) + INTERVAL '1 day' ]]>
+            </if>
+        </where>
+        GROUP BY r.chat_id
+        ) chat_record ON chat."id" = chat_record.chat_id
+        <where>
+            chat.APPLICATION_ID = #{appId}
+            <if test="query.startTime != null and query.startTime != ''">
+                and  <![CDATA[chat.CREATE_TIME >= CAST(#{query.startTime} AS TIMESTAMP) ]]>
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                and  <![CDATA[chat.CREATE_TIME < CAST(#{query.endTime} AS TIMESTAMP) + INTERVAL '1 day' ]]>
+            </if>
+        </where>
+        GROUP BY chat.chat_user_id, chat.chat_user_type, chat.asker
+        ORDER BY chat_record_count DESC, total_tokens DESC, chat.chat_user_id
+    </select>
+    <select id="topQuestionsExport" resultMap="tokenAndChatRecordCountResultMap">
+        SELECT
+        chat.chat_user_id,
+        chat.chat_user_type,
+        chat.asker,
+        COALESCE(SUM(chat_record.tokens_num), 0) AS total_tokens,
+        COALESCE(SUM(chat.chat_record_count), 0) AS chat_record_count
+        FROM
+        application_chat chat
+        LEFT JOIN (
+        SELECT r.chat_id, (SUM(COALESCE(r.message_tokens, 0)) + SUM(COALESCE(r.answer_tokens, 0))) AS tokens_num
+        FROM
+        application_chat_record r
+        INNER JOIN application_chat c ON r.chat_id = c.id
+        <where>
+            c.APPLICATION_ID = #{appId}
+            <if test="query.startTime != null and query.startTime != ''">
+                and  <![CDATA[c.CREATE_TIME >= CAST(#{query.startTime} AS TIMESTAMP) ]]>
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                and  <![CDATA[c.CREATE_TIME < CAST(#{query.endTime} AS TIMESTAMP) + INTERVAL '1 day' ]]>
+            </if>
+        </where>
+        GROUP BY r.chat_id
+        ) chat_record ON chat."id" = chat_record.chat_id
+        <where>
+            chat.APPLICATION_ID = #{appId}
+            <if test="query.startTime != null and query.startTime != ''">
+                and  <![CDATA[chat.CREATE_TIME >= CAST(#{query.startTime} AS TIMESTAMP) ]]>
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                and  <![CDATA[chat.CREATE_TIME < CAST(#{query.endTime} AS TIMESTAMP) + INTERVAL '1 day' ]]>
+            </if>
+        </where>
+        GROUP BY chat.chat_user_id, chat.chat_user_type, chat.asker
+        ORDER BY chat_record_count DESC, total_tokens DESC, chat.chat_user_id
     </select>
 
     <select id="chatRecordCount" resultType="java.lang.Integer">

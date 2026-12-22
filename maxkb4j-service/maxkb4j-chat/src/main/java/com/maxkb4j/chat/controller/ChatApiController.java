@@ -3,8 +3,14 @@ package com.maxkb4j.chat.controller;
 import cn.dev33.satoken.annotation.SaIgnore;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.maxkb4j.application.dto.*;
-import com.maxkb4j.application.service.*;
+import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
+import com.maxkb4j.application.dto.ApplicationChatDTO;
+import com.maxkb4j.application.dto.ApplicationChatRecordDTO;
+import com.maxkb4j.application.dto.ShareChatDTO;
+import com.maxkb4j.application.service.IApplicationAccessTokenApi;
+import com.maxkb4j.application.service.IApplicationChatApi;
+import com.maxkb4j.application.service.IApplicationChatRecordApi;
+import com.maxkb4j.application.service.IApplicationSpeechApi;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ShareChatVO;
@@ -16,10 +22,6 @@ import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
-import com.maxkb4j.common.enums.ChatSource;
-import com.maxkb4j.common.enums.ChatUserType;
-import com.maxkb4j.common.sse.ChatSseStream;
-import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.I18nUtil;
 import com.maxkb4j.common.util.StpKit;
 import io.swagger.v3.oas.annotations.Hidden;
@@ -51,7 +53,6 @@ public class ChatApiController {
     private final IApplicationChatApi chatApi;
     private final IApplicationChatRecordApi chatRecordApi;
     private final ChatApiService chatApiService;
-    private final ClientIpResolver clientIpResolver;
     private final ChatMcpService chatMcpService;
     private final KnowledgeMcpService knowledgeMcpService;
 
@@ -97,25 +98,13 @@ public class ChatApiController {
     }
 
     @Operation(summary = "聊天对话", description = "聊天对话")
-    @PostMapping(path = "/application/{appId}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Object chatMessage(@PathVariable String appId, @PathVariable String chatId, @Valid @RequestBody ChatParams params) {
+    @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
         String userId = StpKit.USER.getLoginIdAsString();
-        params.setChatId(chatId);
-        ChatState chatState = ChatState.builder()
-                .appId(appId)
-                .chatUserId(userId)
-                .chatUserType(ChatUserType.ANONYMOUS_USER)
-                .source(ChatSource.ONLINE)
-                .ipAddress(clientIpResolver.getIp())
-                .build();
-        chatApi.checkChatAccess(params, chatState);
-        if (Boolean.TRUE.equals(params.getStream())) {
-            return ChatSseStream.of(params, callback -> chatApi.chatMessageAsync(params, chatState, callback));
-        }
-        ChatResponse chatResponse = chatApi.chatMessage(params, chatState, null);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .body(R.data(chatResponse));
+        chatParams.setChatId(chatId);
+        ChatState chatState = chatApi.buildChatState(id, chatParams,false);
+        chatState.setChatUserId(userId);
+        return chatApi.chatMessage(chatParams,chatState);
     }
 
 
@@ -125,7 +114,7 @@ public class ChatApiController {
         // 分页 size 上限，防止单请求拉全表
         int maxSize = 100;
         size = Math.min(size, maxSize);
-        return R.data(chatApiService.historicalConversation(current, size));
+        return R.data(chatApiService.historicalConversation(appId,current, size));
     }
 
     @Hidden

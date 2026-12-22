@@ -21,7 +21,6 @@ import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
 import com.maxkb4j.common.util.BeanUtil;
-import com.maxkb4j.common.util.DateTimeUtil;
 import com.maxkb4j.core.support.permission.DataPermissionSupport;
 import com.maxkb4j.system.constant.AuthTargetType;
 import com.maxkb4j.tool.dto.ToolDTO;
@@ -33,7 +32,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 应用服务实现：聚焦应用自身的增删改查、发布与详情查询编排。
@@ -325,7 +327,7 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public ApplicationEntity publish(String id, JSONObject params) {
+    public ApplicationEntity publish(String id, PublishDTO dto) {
         ApplicationEntity application = this.getById(id);
         if (application == null) {
             return null;
@@ -333,17 +335,17 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
         application.setIsPublish(true);
         application.setPublishTime(new Date());
         this.updateById(application);
-        applicationVersionService.save(buildVersion(application));
+        applicationVersionService.save(buildVersion(application,dto));
         publishedApplicationCache.invalidate(id);
         return application;
     }
 
-    private ApplicationVersionEntity buildVersion(ApplicationEntity application) {
+    private ApplicationVersionEntity buildVersion(ApplicationEntity application,PublishDTO dto) {
         ApplicationVersionEntity entity = BeanUtil.copy(application, ApplicationVersionEntity.class);
         entity.setId(null);
         entity.setApplicationId(application.getId());
         entity.setApplicationName(application.getName());
-        entity.setName(DateTimeUtil.now());
+        entity.setName(dto.getPublishName());
         String userId = userContext.getUserId();
         entity.setPublishUserId(userId);
         entity.setPublishUserName(userApi.getUsername(userId));

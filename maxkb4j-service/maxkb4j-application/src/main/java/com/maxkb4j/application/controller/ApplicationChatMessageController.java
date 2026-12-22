@@ -7,7 +7,6 @@ import com.maxkb4j.application.dto.HistoricalConversation;
 import com.maxkb4j.application.entity.ApplicationChatEntity;
 import com.maxkb4j.application.service.IApplicationChatRecordService;
 import com.maxkb4j.application.service.IApplicationChatService;
-import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
@@ -15,11 +14,9 @@ import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.enums.PermissionEnum;
-import com.maxkb4j.common.sse.ChatSseStream;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -85,14 +82,6 @@ public class ApplicationChatMessageController {
     public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
         chatParams.setChatId(chatId);
         ChatState chatState = chatService.buildChatState(id, chatParams,true);
-        ApplicationVO application=chatService.checkChatAccess(chatParams, chatState);
-        chatService.checkChatLimit(chatState);
-        if (Boolean.FALSE.equals(chatParams.getStream())) {
-            return ResponseEntity.ok()
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(R.data(chatService.chatMessage(application,chatParams, chatState, null)));
-
-        }
-        return ChatSseStream.of(chatParams, callback -> chatService.chatMessageAsync(application,chatParams, chatState, callback));
+        return chatService.chatMessage(chatParams,chatState);
     }
 }

@@ -117,6 +117,7 @@ public class EventTriggerServiceImpl extends ServiceImpl<EventTriggerMapper, Eve
             dto.setWorkspaceId(AppConst.DEFAULT_ID);
         }
         dto.setUpdateTime(now);
+        dto.setMeta(new JSONObject());
         this.saveOrUpdate(dto);
         if (dto.getTriggerTask() != null) {
             LambdaQueryWrapper<EventTriggerTaskEntity> wrapperTask = Wrappers.lambdaQuery();

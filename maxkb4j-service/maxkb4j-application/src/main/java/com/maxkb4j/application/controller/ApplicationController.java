@@ -1,19 +1,19 @@
 package com.maxkb4j.application.controller;
 
-import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.*;
 import com.maxkb4j.application.entity.ApplicationEntity;
-import com.maxkb4j.application.service.*;
+import com.maxkb4j.application.service.ApplicationExportService;
+import com.maxkb4j.application.service.ApplicationPromptService;
+import com.maxkb4j.application.service.IApplicationService;
+import com.maxkb4j.application.service.IApplicationSpeechApi;
 import com.maxkb4j.application.vo.ApplicationListVO;
-import com.maxkb4j.application.vo.ApplicationStatisticsVO;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.common.annotation.RateLimit;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
-import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.domain.dto.MessageDTO;
 import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.common.enums.RateLimitKeyType;
@@ -48,7 +48,6 @@ public class ApplicationController {
     private final IToolApi toolApi;
     private final IApplicationService applicationService;
     private final ApplicationExportService exportService;
-    private final ApplicationStatsService applicationStatsService;
     private final IApplicationSpeechApi applicationSpeechApi;
     private final ApplicationPromptService applicationPromptService;
 
@@ -71,18 +70,19 @@ public class ApplicationController {
         return R.status(exportService.appImport(folderId, file));
     }
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_EDIT)
-    @PutMapping("/application/{id}/publish")
-    public R<ApplicationVO> publish(@PathVariable("id") String id, @RequestBody JSONObject params) {
-        ApplicationEntity e = applicationService.publish(id, params);
-        return R.data(e == null ? null : BeanUtil.copy(e, ApplicationVO.class));
-    }
-
     @SaCheckPerm(PermissionEnum.APPLICATION_EXPORT)
     @GetMapping("/application/{id}/export")
     public void appExport(@PathVariable("id") String id, HttpServletResponse response) throws IOException {
         exportService.appExport(id, response);
     }
+
+    @SaCheckPerm(PermissionEnum.APPLICATION_EDIT)
+    @PutMapping("/application/{id}/publish")
+    public R<ApplicationVO> publish(@PathVariable("id") String id, @RequestBody PublishDTO dto) {
+        ApplicationEntity e = applicationService.publish(id, dto);
+        return R.data(e == null ? null : BeanUtil.copy(e, ApplicationVO.class));
+    }
+
 
     @SaCheckPerm(PermissionEnum.APPLICATION_READ)
     @GetMapping("/application/{current}/{size}")
@@ -158,48 +158,11 @@ public class ApplicationController {
         return applicationPromptService.promptGenerate(applicationService.getById(id), modelId, dto);
     }
 
-    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_READ)
-    @GetMapping("/application/{id}/application_stats")
-    public R<List<ApplicationStatisticsVO>> applicationStats(@PathVariable("id") String id, ChatQueryDTO query) {
-        return R.data(applicationStatsService.applicationStats(id, query));
-    }
-
-    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_READ)
-    @GetMapping("/application/{id}/application_token_usage/{current}/{size}")
-    public R<IPage<ApplicationStatisticsVO>> getTokenUsage(@PathVariable("id") String id,
-                                                           @PathVariable("current") int current,
-                                                           @PathVariable("size") int size,
-                                                           ChatQueryDTO query) {
-        return R.data(applicationStatsService.getTokenUsage(id, current, size, query));
-    }
-
-    @SaCheckPerm(PermissionEnum.APPLICATION_OVERVIEW_READ)
-    @GetMapping("/application/{id}/top_questions/{current}/{size}")
-    public R<IPage<ApplicationStatisticsVO>> topQuestions(@PathVariable("id") String id,
-                                                          @PathVariable("current") int current,
-                                                          @PathVariable("size") int size,
-                                                          ChatQueryDTO query) {
-        return R.data(applicationStatsService.topQuestions(id, current, size, query));
-    }
-
-    @SaCheckLogin(type = LoginType.ADMIN)
-    @GetMapping("/application/{id}/chat_record/aggregation")
-    public R<Integer> chatRecordAggregation(@PathVariable("id") String id,ChatQueryDTO query) {
-        return R.data(applicationStatsService.chatRecordCount(id,query));
-    }
-
-    @SaCheckLogin(type = LoginType.ADMIN)
-    @GetMapping("/application/{id}/tokens/aggregation")
-    public R<Integer> tokensAggregation(@PathVariable("id") String id,ChatQueryDTO query) {
-        return R.data(applicationStatsService.tokensCount(id,query));
-    }
-
     @SaCheckPerm(PermissionEnum.APPLICATION_READ)
     @PostMapping("/application/{id}/mcp_tools")
     public R<List<McpToolVO>> mcpTools(@PathVariable("id") String id, @RequestBody JSONObject mcpServers) {
         JSONObject mcpServersJson = JSONObject.parseObject(mcpServers.getString("mcpServers"));
         return R.data(toolApi.getMcpToolVos(mcpServersJson));
     }
-
 
 }
