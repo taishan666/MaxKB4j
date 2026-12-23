@@ -18,6 +18,7 @@ import com.maxkb4j.system.entity.ChatUserEntity;
 import com.maxkb4j.system.mapper.ChatUserMapper;
 import com.maxkb4j.system.security.PasswordService;
 import com.maxkb4j.system.service.IChatUserService;
+import com.maxkb4j.system.vo.ChatUserProfileVO;
 import com.maxkb4j.system.vo.ChatUserSimpleVO;
 import com.maxkb4j.system.vo.ChatUserVO;
 import com.maxkb4j.user.dto.UserQuery;
@@ -129,7 +130,7 @@ public class ChatUserServiceImpl extends ServiceImpl<ChatUserMapper, ChatUserEnt
     }
 
     @Override
-    public JSONObject chatUserProfile(String chatUserId, String source) {
+    public ChatUserProfileVO chatUserProfile(String chatUserId, String source) {
         if (StringUtils.isBlank(chatUserId)) {
             return null;
         }
@@ -144,17 +145,16 @@ public class ChatUserServiceImpl extends ServiceImpl<ChatUserMapper, ChatUserEnt
         }
         // 令牌中的登录来源优先，缺省时回退到用户自身的来源
         String loginSource = StringUtils.isNotBlank(source) ? source : chatUser.getSource();
-        JSONObject profile = new JSONObject();
-        profile.put("id", chatUser.getId());
-        profile.put("username", chatUser.getUsername());
-        profile.put("nick_name", chatUser.getNickname());
-        profile.put("email", chatUser.getEmail());
-        profile.put("language", chatUser.getLanguage());
-        profile.put("source", loginSource);
-        // 未实现对话用户 token 配额与 License 校验，与未授权场景保持一致返回 null
-        profile.put("token_quota", null);
-        profile.put("is_edit_password", UserSource.LOCAL.equalsIgnoreCase(loginSource)
+        ChatUserProfileVO profile = new ChatUserProfileVO();
+        profile.setId(chatUser.getId());
+        profile.setUsername(chatUser.getUsername());
+        profile.setNickname(chatUser.getNickname());
+        profile.setEmail(chatUser.getEmail());
+        profile.setLanguage(chatUser.getLanguage());
+        profile.setSource(loginSource);
+        profile.setIsEditPassword(UserSource.LOCAL.equalsIgnoreCase(loginSource)
                 && isDefaultPassword(chatUser.getPassword()));
+        profile.setTokenQuota(null);
         return profile;
     }
 

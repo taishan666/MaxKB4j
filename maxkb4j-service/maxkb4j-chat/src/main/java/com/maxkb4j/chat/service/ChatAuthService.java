@@ -5,6 +5,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
 import com.maxkb4j.application.service.IApplicationAccessTokenApi;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.chat.dto.ChatLoginDTO;
 import com.maxkb4j.chat.dto.ChatUserLanguageDTO;
 import com.maxkb4j.chat.dto.ChatUserPasswordDTO;
@@ -85,8 +86,8 @@ public class ChatAuthService {
         }
         chatLoginSecurity.clear(key);
         Map<String, Object> extraData = new HashMap<>();
-        extraData.put("chatUserType", ChatUserType.CHAT_USER.getKey());
-        return Map.of("token", chatTokenService.issueChatUserToken(chatUser.getId(), extraData));
+        extraData.put(ChatUserAuth.CHAT_USER_TYPE, ChatUserType.CHAT_USER.getKey());
+        return Map.of(ChatUserAuth.TOKEN, chatTokenService.issueChatUserToken(chatUser.getId(), extraData));
     }
 
     /**
@@ -183,7 +184,7 @@ public class ChatAuthService {
      * 当前登录的对话用户ID，非对话用户令牌按未登录处理。
      */
     private String currentChatUserId() {
-        Object chatUserType = StpKit.USER.isLogin() ? StpKit.USER.getExtra("chatUserType") : null;
+        Object chatUserType = StpKit.USER.isLogin() ? StpKit.USER.getExtra(ChatUserAuth.CHAT_USER_TYPE) : null;
         if (chatUserType == null || !ChatUserType.CHAT_USER.getKey().equals(chatUserType.toString())) {
             throw new NotLoginException(I18nUtil.get("login.not.login"), StpKit.USER.getLoginType(),
                     NotLoginException.NOT_TOKEN);
@@ -195,7 +196,7 @@ public class ChatAuthService {
      * 令牌中的登录来源，未携带时返回 null。
      */
     private String currentSource() {
-        Object source = StpKit.USER.getExtra("source");
+        Object source = StpKit.USER.getExtra(ChatUserAuth.SOURCE);
         return source == null ? null : source.toString();
     }
 

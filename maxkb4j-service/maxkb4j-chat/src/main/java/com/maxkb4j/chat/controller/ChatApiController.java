@@ -8,10 +8,8 @@ import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.application.service.IApplicationChatRecordApi;
 import com.maxkb4j.application.service.IApplicationSpeechApi;
 import com.maxkb4j.application.vo.ChatRecordVO;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.chat.service.ChatApiService;
-import com.maxkb4j.chat.service.ChatEmbedService;
-import com.maxkb4j.chat.service.ChatMcpService;
-import com.maxkb4j.chat.service.KnowledgeMcpService;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.domain.dto.ChatParams;
@@ -49,7 +47,7 @@ public class ChatApiController {
     public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
         chatParams.setChatId(chatId);
         String userId = StpKit.USER.getLoginIdAsString();
-        Object chatUserTypeValue = StpKit.USER.getExtra("chatUserType");
+        Object chatUserTypeValue = StpKit.USER.getExtra(ChatUserAuth.CHAT_USER_TYPE);
         ChatUserType chatUserType = ChatUserType.fromKey(
                 chatUserTypeValue == null ? null : chatUserTypeValue.toString());
         ChatState chatState = chatApi.buildChatState(id, chatUserType,userId, chatParams,false);

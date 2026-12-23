@@ -1,6 +1,7 @@
 package com.maxkb4j.chat.handler.impl;
 
 import cn.dev33.satoken.jwt.StpLogicJwtForStateless;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.chat.handler.AuthHandler;
 import com.maxkb4j.common.cache.UserTokenRevokeCache;
 import com.maxkb4j.common.enums.ChatUserType;
@@ -36,7 +37,7 @@ public class ChatUserTokenHandler implements AuthHandler {
             return false;
         }
         StpKit.USER.setTokenValue(tokenValue);
-        String chatUserType = (String) StpKit.USER.getExtra("chatUserType");
+        String chatUserType = (String) StpKit.USER.getExtra(ChatUserAuth.CHAT_USER_TYPE);
         return ChatUserType.CHAT_USER.getKey().equals(chatUserType);
     }
 }

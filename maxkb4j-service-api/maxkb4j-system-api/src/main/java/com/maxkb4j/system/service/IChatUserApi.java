@@ -3,6 +3,7 @@ package com.maxkb4j.system.service;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.system.dto.ChatUserAuthDTO;
+import com.maxkb4j.system.vo.ChatUserProfileVO;
 
 import java.util.Map;
 
@@ -37,7 +38,7 @@ public interface IChatUserApi {
      * @param source     令牌中的登录来源，为空时取用户自身的来源
      * @return 用户详情，用户不存在时返回 {@code null}
      */
-    JSONObject chatUserProfile(String chatUserId, String source);
+    ChatUserProfileVO chatUserProfile(String chatUserId, String source);
 
     /**
      * 切换对话用户语言。

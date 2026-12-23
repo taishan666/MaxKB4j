@@ -8,7 +8,7 @@ import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.core.support.permission.DataPermissionScope;
 import com.maxkb4j.core.support.permission.DataPermissionSupport;
-import com.maxkb4j.system.dto.FolderVO;
+import com.maxkb4j.system.vo.FolderVO;
 import com.maxkb4j.system.entity.FolderEntity;
 import com.maxkb4j.system.mapper.FolderMapper;
 import com.maxkb4j.system.service.IFolderService;

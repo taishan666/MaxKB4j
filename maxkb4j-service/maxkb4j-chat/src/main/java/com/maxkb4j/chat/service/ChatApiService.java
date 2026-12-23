@@ -9,6 +9,7 @@ import com.maxkb4j.application.service.IApplicationChatRecordApi;
 import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.application.service.IApplicationApi;
 import com.maxkb4j.application.vo.ApplicationVO;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.chat.dto.McpRequest;
 import com.maxkb4j.chat.dto.McpResponse;
 import com.maxkb4j.common.constant.MessageType;
@@ -23,6 +24,7 @@ import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.StpKit;
 import com.maxkb4j.common.util.WebUtil;
 import com.maxkb4j.system.service.IChatUserApi;
+import com.maxkb4j.system.vo.ChatUserProfileVO;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -49,7 +51,7 @@ public class ChatApiService {
         if (params==null||params.isEmpty()) {
             return null;
         }
-        String accessToken = params.getString("accessToken");
+        String accessToken = params.getString(ChatUserAuth.ACCESS_TOKEN);
         ApplicationAccessTokenDTO accessTokenEntity = applicationAccessTokenApi.getByAccessToken(accessToken);
         if (accessTokenEntity == null) {
             throw new ApiException("application.not.found");
@@ -68,8 +70,8 @@ public class ChatApiService {
             }
         }
         Map<String, Object> extraData = new HashMap<>();
-        extraData.put("chatUserType", ChatUserType.ANONYMOUS_USER.getKey());
-        extraData.put("accessToken", accessToken);
+        extraData.put(ChatUserAuth.CHAT_USER_TYPE, ChatUserType.ANONYMOUS_USER.getKey());
+        extraData.put(ChatUserAuth.ACCESS_TOKEN, accessToken);
         return chatTokenService.issueAnonymousToken(chatUserId, extraData);
     }
 
@@ -89,18 +91,17 @@ public class ChatApiService {
      * <p>仅登录态对话用户（chatUserType=CHAT_USER）有资料；匿名令牌、应用 API Key
      * 以及用户已被删除的场景与 MaxKB 一致返回空对象。</p>
      */
-    public JSONObject chatUserProfile() {
+    public ChatUserProfileVO chatUserProfile() {
         if (!StpKit.USER.isLogin()) {
-            return new JSONObject();
+            return new ChatUserProfileVO();
         }
-        Object chatUserType = StpKit.USER.getExtra("chatUserType");
+        Object chatUserType = StpKit.USER.getExtra(ChatUserAuth.CHAT_USER_TYPE);
         if (chatUserType == null || !ChatUserType.CHAT_USER.getKey().equals(chatUserType.toString())) {
-            return new JSONObject();
+            return new ChatUserProfileVO();
         }
-        Object source = StpKit.USER.getExtra("source");
-        JSONObject profile = chatUserApi.chatUserProfile(StpKit.USER.getLoginIdAsString(),
+        Object source = StpKit.USER.getExtra(ChatUserAuth.SOURCE);
+        return chatUserApi.chatUserProfile(StpKit.USER.getLoginIdAsString(),
                 source == null ? null : source.toString());
-        return profile == null ? new JSONObject() : profile;
     }
 
     /**
@@ -111,7 +112,7 @@ public class ChatApiService {
         if (!StpKit.USER.isLogin()) {
             throw new LoginException("login.not.login");
         }
-        Object chatUserType = StpKit.USER.getExtra("chatUserType");
+        Object chatUserType = StpKit.USER.getExtra(ChatUserAuth.CHAT_USER_TYPE);
         if (chatUserType == null || !ChatUserType.CHAT_USER.getKey().equals(chatUserType.toString())) {
             throw new LoginException("login.not.login");
         }

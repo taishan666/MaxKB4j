@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.cache.UserTokenRevokeCache;
 import com.maxkb4j.common.constant.AppConst;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.util.I18nUtil;
@@ -39,7 +40,7 @@ public class AuthController {
 
     @PostMapping("/user/login")
     public R<Map<String,String>> login(@Valid @RequestBody UserLoginDTO dto, HttpServletRequest request) {
-        return R.data(Map.of("token",userService.login(dto, request)));
+        return R.data(Map.of(ChatUserAuth.TOKEN,userService.login(dto, request)));
     }
 
     @GetMapping("/user/captcha")

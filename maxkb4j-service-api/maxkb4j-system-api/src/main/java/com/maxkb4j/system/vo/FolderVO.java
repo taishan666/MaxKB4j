@@ -1,4 +1,4 @@
-package com.maxkb4j.system.dto;
+package com.maxkb4j.system.vo;
 
 import com.maxkb4j.common.constant.AppConst;
 import lombok.AllArgsConstructor;

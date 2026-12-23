@@ -8,6 +8,7 @@ import com.maxkb4j.application.vo.PortalApplicationCategoryVO;
 import com.maxkb4j.application.vo.PortalApplicationConversationVO;
 import com.maxkb4j.application.vo.PortalApplicationVO;
 import com.maxkb4j.application.vo.PortalConversationVO;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.util.StpKit;
 import lombok.RequiredArgsConstructor;
@@ -72,7 +73,7 @@ public class ChatPortalService {
                 return PortalIdentity.ANONYMOUS;
             }
             String userId = StpKit.USER.getLoginIdAsString();
-            Object chatUserType = StpKit.USER.getExtra("chatUserType");
+            Object chatUserType = StpKit.USER.getExtra(ChatUserAuth.CHAT_USER_TYPE);
             boolean authenticated = chatUserType != null
                     && !ChatUserType.ANONYMOUS_USER.getKey().equals(chatUserType.toString());
             return new PortalIdentity(userId, authenticated);

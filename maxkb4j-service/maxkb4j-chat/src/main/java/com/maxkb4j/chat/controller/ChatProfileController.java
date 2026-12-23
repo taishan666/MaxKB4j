@@ -11,6 +11,7 @@ import com.maxkb4j.common.auth.constants.Edition;
 import com.maxkb4j.common.cache.SystemSettingStore;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.util.WebUtil;
+import com.maxkb4j.system.vo.ChatUserProfileVO;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -99,7 +100,7 @@ public class ChatProfileController {
 
     @Hidden
     @GetMapping("/chat_user/profile")
-    public R<JSONObject> userProfile() {
+    public R<ChatUserProfileVO> userProfile() {
         return R.data(chatApiService.chatUserProfile());
     }
 

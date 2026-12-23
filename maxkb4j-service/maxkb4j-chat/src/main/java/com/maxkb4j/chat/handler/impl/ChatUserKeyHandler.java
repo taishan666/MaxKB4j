@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.maxkb4j.chat.handler.AuthHandler;
 import com.maxkb4j.chat.util.ResponseProvider;
 import com.maxkb4j.common.constant.AppConst;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.util.StpKit;
 import com.maxkb4j.common.util.WebUtil;
@@ -63,9 +64,9 @@ public class ChatUserKeyHandler implements AuthHandler {
             return false;
         }
         SaLoginModel loginModel = new SaLoginModel();
-        loginModel.setExtra("chatUserType", ChatUserType.CHAT_USER.getKey());
+        loginModel.setExtra(ChatUserAuth.CHAT_USER_TYPE, ChatUserType.CHAT_USER.getKey());
         if (StrUtil.isNotBlank(chatUser.getSource())) {
-            loginModel.setExtra("source", chatUser.getSource());
+            loginModel.setExtra(ChatUserAuth.SOURCE, chatUser.getSource());
         }
         StpKit.USER.login(chatUser.getId(), loginModel);
         return true;

@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.maxkb4j.application.dto.ApplicationApiKeyDTO;
 import com.maxkb4j.application.service.IApplicationApiKeyApi;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.chat.handler.AuthHandler;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.enums.ChatUserType;
@@ -43,7 +44,7 @@ public class AppKeyHandler implements AuthHandler {
         }
 
         SaLoginModel loginModel = new SaLoginModel();
-        loginModel.setExtra("chatUserType", ChatUserType.APPLICATION_API_KEY.name());
+        loginModel.setExtra(ChatUserAuth.CHAT_USER_TYPE, ChatUserType.APPLICATION_API_KEY.name());
         String secretKeyId = secretKey.replace(AppConst.APP_KEY_PREFIX, "");
         StpKit.USER.login(secretKeyId, loginModel);
         if (Boolean.TRUE.equals(apiKey.getAllowCrossDomain()) && CollUtil.isNotEmpty(apiKey.getCrossDomainList())) {

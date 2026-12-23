@@ -1,6 +1,6 @@
 package com.maxkb4j.system.service;
 
-import com.maxkb4j.system.dto.FolderVO;
+import com.maxkb4j.system.vo.FolderVO;
 
 import java.util.List;
 

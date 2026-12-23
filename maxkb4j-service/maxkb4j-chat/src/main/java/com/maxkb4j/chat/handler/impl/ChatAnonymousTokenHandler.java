@@ -2,6 +2,7 @@ package com.maxkb4j.chat.handler.impl;
 
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
 import com.maxkb4j.application.service.IApplicationAccessTokenApi;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.chat.handler.AuthHandler;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.chat.util.ResponseProvider;
@@ -26,7 +27,7 @@ public class ChatAnonymousTokenHandler implements AuthHandler {
 
     @Override
     public boolean handle(HttpServletResponse response) {
-        String accessToken = (String) StpKit.USER.getExtra("accessToken");
+        String accessToken = (String) StpKit.USER.getExtra(ChatUserAuth.ACCESS_TOKEN);
         ApplicationAccessTokenDTO token = applicationAccessTokenApi.getByAccessToken(accessToken);
         if (token == null || !token.getIsActive()) {
             log.warn("accessToken不合法或被禁用");
@@ -49,7 +50,7 @@ public class ChatAnonymousTokenHandler implements AuthHandler {
             return false;
         }
         StpKit.USER.setTokenValue(tokenValue);
-        Object chatUserType = StpKit.USER.getExtra("chatUserType");
+        Object chatUserType = StpKit.USER.getExtra(ChatUserAuth.CHAT_USER_TYPE);
         return ChatUserType.ANONYMOUS_USER.getKey().equals(chatUserType);
     }
 }
