@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.model.entity.ModelCredential;
@@ -112,6 +113,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, ModelEntity> impl
         model.setUserId(userId);
         model.setMeta(new JSONObject());
         model.setStatus(ModelStatus.SUCCESS.getKey());
+        model.setWorkspaceId(AppConst.DEFAULT_ID);
         // 模型与权限映射同生共死：任一写入失败整体回滚
         return Boolean.TRUE.equals(transactionTemplate.execute(status -> {
             save(model);

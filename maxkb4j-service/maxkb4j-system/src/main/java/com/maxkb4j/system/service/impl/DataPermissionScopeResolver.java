@@ -62,10 +62,10 @@ public class DataPermissionScopeResolver implements IDataPermissionScopeResolver
         if (roles.contains(RoleConst.ADMIN)) {
             return DataPermissionScope.admin();
         }
-        List<String> userResourceIds = userResourcePermApi.getTargetIds(authTargetType, userId, permission);
+        Set<String> userResourceIds = userResourcePermApi.getTargetIds(authTargetType, userId, permission);
         List<SystemUserGroupRelationEntity> userGroupRelations=userGroupRelationService.lambdaQuery().select(SystemUserGroupRelationEntity::getGroupId).eq(SystemUserGroupRelationEntity::getUserId,userId).list();
         List<String> groupIds=userGroupRelations.stream().map(SystemUserGroupRelationEntity::getGroupId).toList();
-        List<String> userGroupResourceIds = userGroupResourcePermApi.getTargetIds(authTargetType, groupIds, permission);
+        Set<String> userGroupResourceIds = userGroupResourcePermApi.getTargetIds(authTargetType, groupIds, permission);
         Set<String> resourceIds = new LinkedHashSet<>();
         if (!CollectionUtils.isEmpty(userResourceIds)) {
             resourceIds.addAll(userResourceIds);

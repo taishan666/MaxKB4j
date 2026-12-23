@@ -65,7 +65,6 @@ public class MongoFileService implements IOssFileApi {
         OssFile fileVO = new OssFile();
         InputStream ins = new ByteArrayInputStream(fileBytes);
         fileVO.setName(fileName);
-        fileVO.setSize((long) fileBytes.length);
         String contentType = MIME_TYPES.getContentType(fileName);
         DBObject metadata = new BasicDBObject();
         ObjectId objectId = gridFsTemplate.store(ins, fileName, contentType, metadata);
@@ -99,7 +98,6 @@ public class MongoFileService implements IOssFileApi {
         // 新文件名
         fileVO.setFileId(fileId);
         fileVO.setName(file.getFilename());
-        fileVO.setSize(file.getLength());
         fileVO.setUrl(buildFileUrl(fileId));
         return fileVO;
     }

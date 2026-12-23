@@ -1,5 +1,6 @@
 package com.maxkb4j.knowledge.dto;
 
+import com.maxkb4j.common.domain.dto.OssFile;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -27,4 +28,6 @@ public class DataSearchDTO {
     @Max(value = 10000, message = "引用条数不能大于10000")
     private Integer topNumber;
     private List<String> excludeParagraphIds;
+
+    private List<OssFile> imageList;
 }

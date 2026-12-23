@@ -42,6 +42,7 @@ public class ApplicationApiKeyServiceImpl extends ServiceImpl<ApplicationApiKeyM
         entity.setSecretKey(AppConst.APP_KEY_PREFIX + IdWorker.get32UUID());
         entity.setUserId(userContext.getUserId());
         entity.setCrossDomainList(List.of());
+        entity.setIsPermanent(true);
         this.save(entity);
         return entity;
     }

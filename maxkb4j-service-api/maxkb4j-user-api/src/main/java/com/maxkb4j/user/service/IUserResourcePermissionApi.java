@@ -1,13 +1,14 @@
 package com.maxkb4j.user.service;
 
 import java.util.List;
+import java.util.Set;
 
 public interface IUserResourcePermissionApi {
 
     /**
      * 查询用户对指定资源类型中拥有某权限级别（如 {@code VIEW} / {@code MANAGE}）的目标资源 ID 列表。
      */
-    List<String> getTargetIds(String authTargetType, String userId, String permission);
+    Set<String> getTargetIds(String authTargetType, String userId, String permission);
 
     default boolean ownerSave(String type, String targetId, String userId) {
         return ownerSave(type, List.of(targetId), userId);

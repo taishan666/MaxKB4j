@@ -7,6 +7,7 @@ import com.maxkb4j.common.typehandler.StringListTypeHandler;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -20,8 +21,12 @@ public class ApplicationApiKeyEntity extends BaseEntity {
     private String secretKey;
     private Boolean isActive;
     private String applicationId;
+    private String workspaceId;
     private String userId;
     private Boolean allowCrossDomain;
     @TableField(typeHandler = StringListTypeHandler.class)
     private List<String> crossDomainList;
+    private Date expireTime;
+    private Boolean isPermanent;
+    private String remark;
 } 

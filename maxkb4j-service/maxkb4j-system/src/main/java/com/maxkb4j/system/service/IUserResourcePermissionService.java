@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.maxkb4j.core.support.vo.UserResourcePermissionVO;
 import com.maxkb4j.system.entity.UserResourcePermissionEntity;
 import com.maxkb4j.system.vo.ResourcePermissionUpdateVO;
+import com.maxkb4j.system.vo.ResourcePermissionVO;
 import com.maxkb4j.system.vo.ResourceUserPermissionVO;
 import com.maxkb4j.system.vo.UserPermissionUpdateVO;
 import com.maxkb4j.user.service.IUserResourcePermissionApi;
@@ -28,7 +29,7 @@ public interface IUserResourcePermissionService extends IUserResourcePermissionA
 
     boolean resourcePermissionUpdate(String resourceId, String resourceType, List<ResourcePermissionUpdateVO> list);
 
-    List<UserResourcePermissionEntity> getByUserId(String userId);
+    List<ResourcePermissionVO> getByUserId(String userId);
 
     /**
      * 删除指定用户的全部资源权限记录（删除用户时清理，避免残留孤儿权限数据）。

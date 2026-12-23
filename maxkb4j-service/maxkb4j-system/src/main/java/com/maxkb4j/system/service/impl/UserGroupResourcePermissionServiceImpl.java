@@ -27,10 +27,7 @@ import com.maxkb4j.system.service.ISystemUserGroupService;
 import com.maxkb4j.system.service.IUserGroupResourcePermissionService;
 import com.maxkb4j.system.util.PermissionDef;
 import com.maxkb4j.system.util.PermissionDefUtil;
-import com.maxkb4j.system.vo.ResourceUserGroupPermissionVO;
-import com.maxkb4j.system.vo.ResourceUserGroupUserAuthVO;
-import com.maxkb4j.system.vo.UserGroupAuthCountVO;
-import com.maxkb4j.system.vo.UserPermissionUpdateVO;
+import com.maxkb4j.system.vo.*;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -309,6 +306,33 @@ public class UserGroupResourcePermissionServiceImpl extends ServiceImpl<UserGrou
         return resourceChatUserAuthorizeMapper.insertBatch(entities) > 0;
     }
 
+    @Override
+    public List<ResourcePermissionVO> getByUserId(String userId) {
+        if (StringUtils.isBlank(userId)) {
+            return List.of();
+        }
+        List<String> groupIds = systemUserGroupRelationService.lambdaQuery()
+                .select(SystemUserGroupRelationEntity::getGroupId)
+                .eq(SystemUserGroupRelationEntity::getUserId, userId)
+                .list()
+                .stream()
+                .map(SystemUserGroupRelationEntity::getGroupId)
+                .distinct()
+                .toList();
+        if (CollectionUtils.isEmpty(groupIds)) {
+            return List.of();
+        }
+        List<UserGroupResourcePermissionEntity> entities = this.lambdaQuery()
+                .select(UserGroupResourcePermissionEntity::getWorkspaceId,
+                        UserGroupResourcePermissionEntity::getAuthTargetType,
+                        UserGroupResourcePermissionEntity::getTargetId,
+                        UserGroupResourcePermissionEntity::getAuthType,
+                        UserGroupResourcePermissionEntity::getPermissionList)
+                .in(UserGroupResourcePermissionEntity::getUserGroupId, groupIds)
+                .list();
+        return BeanUtil.copyList(entities, ResourcePermissionVO.class);
+    }
+
     private Map<String, String> resolveUserGroupPermissionMap(String groupId, String type) {
         List<UserGroupResourcePermissionEntity> entities = this.lambdaQuery()
                 .select(UserGroupResourcePermissionEntity::getTargetId,
@@ -325,9 +349,9 @@ public class UserGroupResourcePermissionServiceImpl extends ServiceImpl<UserGrou
     }
 
     @Override
-    public List<String> getTargetIds(String authTargetType, List<String> groupIds, String permission) {
+    public Set<String> getTargetIds(String authTargetType, List<String> groupIds, String permission) {
         if (CollectionUtils.isEmpty(groupIds) || StringUtils.isBlank(permission)) {
-            return List.of();
+            return Set.of();
         }
         List<UserGroupResourcePermissionEntity> groupResourcePermissions = this.lambdaQuery()
                 .select(UserGroupResourcePermissionEntity::getTargetId,
@@ -340,7 +364,13 @@ public class UserGroupResourcePermissionServiceImpl extends ServiceImpl<UserGrou
                 .filter(entity -> CollectionUtils.isNotEmpty(entity.getPermissionList())
                         && entity.getPermissionList().contains(permission))
                 .map(UserGroupResourcePermissionEntity::getTargetId)
-                .distinct()
-                .toList();
+                .collect(Collectors.toSet());
+    }
+
+    @Override
+    public Set<String> getTargetIds(String authTargetType, String userId, String permission) {
+        List<SystemUserGroupRelationEntity> userGroupRelations=systemUserGroupRelationService.lambdaQuery().select(SystemUserGroupRelationEntity::getGroupId).eq(SystemUserGroupRelationEntity::getUserId,userId).list();
+        List<String> groupIds=userGroupRelations.stream().map(SystemUserGroupRelationEntity::getGroupId).toList();
+        return getTargetIds(authTargetType, groupIds, permission);
     }
 }

@@ -12,9 +12,9 @@ import com.maxkb4j.system.entity.SystemUserGroupEntity;
 import com.maxkb4j.system.entity.SystemUserGroupRelationEntity;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.mapper.SystemUserGroupMapper;
-import com.maxkb4j.system.service.ISystemUserGroupRelationService;
+import com.maxkb4j.system.mapper.SystemUserGroupRelationMapper;
+import com.maxkb4j.system.mapper.UserMapper;
 import com.maxkb4j.system.service.ISystemUserGroupService;
-import com.maxkb4j.system.service.IUserService;
 import com.maxkb4j.system.vo.UserSimpleVO;
 import com.maxkb4j.user.dto.UserQuery;
 import lombok.RequiredArgsConstructor;
@@ -33,14 +33,14 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserGroupServiceImpl extends ServiceImpl<SystemUserGroupMapper, SystemUserGroupEntity> implements ISystemUserGroupService {
 
-    private final ISystemUserGroupRelationService userGroupRelationService;
-    private final IUserService userService;
+    private final SystemUserGroupRelationMapper systemUserGroupRelationMapper;
+    private final UserMapper userMapper;
 
     @Override
     public IPage<UserSimpleVO> userList(String groupId, int current, int size, UserQuery query) {
-        List<SystemUserGroupRelationEntity> relations = userGroupRelationService.lambdaQuery()
-                .eq(SystemUserGroupRelationEntity::getGroupId, groupId)
-                .list();
+        List<SystemUserGroupRelationEntity> relations = systemUserGroupRelationMapper.selectList(
+                Wrappers.lambdaQuery(SystemUserGroupRelationEntity.class)
+                        .eq(SystemUserGroupRelationEntity::getGroupId, groupId));
         if (relations.isEmpty()) {
             return BeanUtil.copyPage(new Page<UserEntity>(current, size), UserSimpleVO.class);
         }
@@ -63,7 +63,7 @@ public class UserGroupServiceImpl extends ServiceImpl<SystemUserGroupMapper, Sys
         wrapper.orderByDesc(UserEntity::getCreateTime);
 
         Page<UserEntity> userPage = new Page<>(current, size);
-        userService.page(userPage, wrapper);
+        userMapper.selectPage(userPage, wrapper);
         return BeanUtil.copyPage(userPage, user -> {
             UserSimpleVO vo = BeanUtil.copy(user, UserSimpleVO.class);
             vo.setSystemUserGroupRelationId(relationIdByUserId.get(user.getId()));
@@ -78,10 +78,10 @@ public class UserGroupServiceImpl extends ServiceImpl<SystemUserGroupMapper, Sys
                 .distinct()
                 .toList();
         if (!relationIds.isEmpty()) {
-            return  userGroupRelationService.lambdaUpdate()
-                    .eq(SystemUserGroupRelationEntity::getGroupId, groupId)
-                    .in(SystemUserGroupRelationEntity::getId, relationIds)
-                    .remove();
+            return systemUserGroupRelationMapper.delete(
+                    Wrappers.lambdaQuery(SystemUserGroupRelationEntity.class)
+                            .eq(SystemUserGroupRelationEntity::getGroupId, groupId)
+                            .in(SystemUserGroupRelationEntity::getId, relationIds)) > 0;
         }
         return true;
     }
@@ -95,10 +95,10 @@ public class UserGroupServiceImpl extends ServiceImpl<SystemUserGroupMapper, Sys
             return List.of();
         }
 
-        Map<String, Long> countByGroupId = userGroupRelationService.lambdaQuery()
-                .in(SystemUserGroupRelationEntity::getGroupId,
-                        groups.stream().map(SystemUserGroupEntity::getId).toList())
-                .list()
+        Map<String, Long> countByGroupId = systemUserGroupRelationMapper.selectList(
+                        Wrappers.lambdaQuery(SystemUserGroupRelationEntity.class)
+                                .in(SystemUserGroupRelationEntity::getGroupId,
+                                        groups.stream().map(SystemUserGroupEntity::getId).toList()))
                 .stream()
                 .collect(Collectors.groupingBy(
                         SystemUserGroupRelationEntity::getGroupId,

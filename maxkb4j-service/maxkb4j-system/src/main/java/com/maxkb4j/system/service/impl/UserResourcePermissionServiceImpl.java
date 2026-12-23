@@ -23,6 +23,7 @@ import com.maxkb4j.system.service.IUserResourcePermissionService;
 import com.maxkb4j.system.util.PermissionDef;
 import com.maxkb4j.system.util.PermissionDefUtil;
 import com.maxkb4j.system.vo.ResourcePermissionUpdateVO;
+import com.maxkb4j.system.vo.ResourcePermissionVO;
 import com.maxkb4j.system.vo.ResourceUserPermissionVO;
 import com.maxkb4j.system.vo.UserPermissionUpdateVO;
 import lombok.RequiredArgsConstructor;
@@ -217,7 +218,7 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
     }
 
     @Override
-    public List<String> getTargetIds(String authTargetType, String userId, String permission) {
+    public Set<String> getTargetIds(String authTargetType, String userId, String permission) {
         List<UserResourcePermissionEntity> userResourcePermissions = this.lambdaQuery()
                 .select(UserResourcePermissionEntity::getTargetId, UserResourcePermissionEntity::getPermissionList)
                 .eq(UserResourcePermissionEntity::getUserId, userId)
@@ -226,12 +227,13 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
         return userResourcePermissions.stream()
                 .filter(entity -> CollectionUtils.isNotEmpty(entity.getPermissionList()) && entity.getPermissionList().contains(permission))
                 .map(UserResourcePermissionEntity::getTargetId)
-                .toList();
+                .collect(Collectors.toSet());
     }
 
 
-    public List<UserResourcePermissionEntity> getByUserId(String userId) {
-        return this.lambdaQuery().eq(UserResourcePermissionEntity::getUserId, userId).list();
+    public List<ResourcePermissionVO> getByUserId(String userId) {
+        List<UserResourcePermissionEntity>  list=this.lambdaQuery().eq(UserResourcePermissionEntity::getUserId, userId).list();
+        return BeanUtil.copyList(list, ResourcePermissionVO.class);
     }
 
     @Override

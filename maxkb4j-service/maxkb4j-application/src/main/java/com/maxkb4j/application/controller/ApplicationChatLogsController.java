@@ -1,18 +1,20 @@
 package com.maxkb4j.application.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.maxkb4j.application.dto.ChatQueryDTO;
 import com.maxkb4j.application.dto.ChatUpdateDTO;
 import com.maxkb4j.application.entity.ApplicationChatEntity;
-import com.maxkb4j.application.vo.ApplicationChatVO;
 import com.maxkb4j.application.service.IApplicationChatService;
+import com.maxkb4j.application.vo.ApplicationChatVO;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
-import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.enums.PermissionEnum;
+import com.maxkb4j.common.util.BeanUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -56,8 +58,10 @@ public class ApplicationChatLogsController {
 
     @SaCheckPerm(PermissionEnum.APPLICATION_CHAT_LOG_EXPORT)
     @PostMapping("/application/{id}/chat/export")
-    public void export(@PathVariable String id, @RequestBody List<String> selectIds, HttpServletResponse response) throws IOException {
-        chatService.chatExport(id, selectIds, response);
+    public void export(@PathVariable String id, @RequestBody @Valid List<String> selectIds, HttpServletResponse response) throws IOException {
+        if (CollectionUtils.isNotEmpty(selectIds)) {
+            chatService.chatExport(id, selectIds, response);
+        }
     }
 
 

@@ -45,6 +45,9 @@ public class ApplicationKeyController {
         apiKeyEntity.setIsActive(dto.getIsActive());
         apiKeyEntity.setAllowCrossDomain(dto.getAllowCrossDomain());
         apiKeyEntity.setCrossDomainList(dto.getCrossDomainList());
+        apiKeyEntity.setIsPermanent(dto.getIsPermanent());
+        apiKeyEntity.setExpireTime(dto.getExpireTime());
+        apiKeyEntity.setRemark(dto.getRemark());
         return R.status(apiKeyService.updateApikey(id, apiKeyId, apiKeyEntity));
     }
 

@@ -2,6 +2,7 @@ package com.maxkb4j.application.dto;
 
 import lombok.Data;
 
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -18,4 +19,10 @@ public class ApiKeyUpdateDTO {
     private Boolean allowCrossDomain;
 
     private List<String> crossDomainList;
+
+    private Boolean isPermanent;
+
+    private Date expireTime;
+
+    private String remark;
 }

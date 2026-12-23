@@ -16,6 +16,7 @@
         m.user_id,
         m.model_type,
         m.status,
+        m.workspace_id,
         u.nickname,
         m.create_time,
         COALESCE(

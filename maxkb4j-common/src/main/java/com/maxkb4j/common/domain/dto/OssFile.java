@@ -12,6 +12,4 @@ public class OssFile {
     private String name;
     @Schema(description = "文件URL")
     private String url;
-    @Schema(description = "文件大小")
-    private Long size;
 }

@@ -11,7 +11,9 @@ import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.entity.UserResourcePermissionEntity;
 import com.maxkb4j.system.mapper.UserMapper;
+import com.maxkb4j.system.service.IUserGroupResourcePermissionService;
 import com.maxkb4j.system.service.IUserResourcePermissionService;
+import com.maxkb4j.system.vo.ResourcePermissionVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +29,7 @@ public class StpInterfaceImpl implements StpInterface {
 
     private final UserMapper userMapper;
     private final IUserResourcePermissionService userResourcePermissionService;
+    private final IUserGroupResourcePermissionService userGroupResourcePermissionService;
 
     /**
      * 返回一个账号所拥有的权限码集合
@@ -38,8 +41,10 @@ public class StpInterfaceImpl implements StpInterface {
         }
         Map<String, List<PermissionConstants>> RESOURCE_PERMISSION_MAP = PermissionConstants.RESOURCE_PERMISSION_MAP;
         Set<String> permissions = new LinkedHashSet<>();
-        List<UserResourcePermissionEntity> userResourcePermissions = userResourcePermissionService.getByUserId(String.valueOf(loginId));
-        for (UserResourcePermissionEntity userResourcePermission : userResourcePermissions) {
+        String userId=String.valueOf(loginId);
+        List<ResourcePermissionVO> userResourcePerms = userResourcePermissionService.getByUserId(userId);
+        List<ResourcePermissionVO> userGroupResourcePerms= userGroupResourcePermissionService.getByUserId(userId);
+        for (ResourcePermissionVO userResourcePermission : userResourcePerms) {
             List<String> permissionList = userResourcePermission.getPermissionList();
             if (permissionList == null || permissionList.isEmpty()) {
                 continue;
