@@ -81,7 +81,7 @@ public class ApplicationChatMessageController {
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
         chatParams.setChatId(chatId);
-        ChatState chatState = chatService.buildChatState(id, chatParams,true);
+        ChatState chatState = chatService.buildChatState(id, userContext.getUserId(),chatParams,true);
         return chatService.chatMessage(chatParams,chatState);
     }
 }

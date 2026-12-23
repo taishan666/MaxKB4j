@@ -76,6 +76,11 @@ public class ApplicationEntity extends BaseEntity {
 
     private Date publishTime;
 
+    /**
+     * 是否上架到门户（门户仅展示 is_publish 且 is_portal 的应用）
+     */
+    private Boolean isPortal;
+
     private String problemOptimizationPrompt;
 
     /*单位天*/

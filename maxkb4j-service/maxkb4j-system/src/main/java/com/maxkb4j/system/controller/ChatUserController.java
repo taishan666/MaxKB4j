@@ -11,6 +11,7 @@ import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.constant.RoleConst;
 import com.maxkb4j.system.dto.ChatUserDTO;
+import com.maxkb4j.system.dto.ChatUserRePasswordDTO;
 import com.maxkb4j.system.dto.UserAddGroupDTO;
 import com.maxkb4j.system.entity.ChatUserEntity;
 import com.maxkb4j.system.entity.UserGroupRelationEntity;
@@ -18,7 +19,6 @@ import com.maxkb4j.system.service.IChatUserService;
 import com.maxkb4j.system.service.IUserGroupRelationService;
 import com.maxkb4j.system.vo.ChatUserVO;
 import com.maxkb4j.system.constant.UserSource;
-import com.maxkb4j.system.dto.PasswordDTO;
 import com.maxkb4j.user.dto.UserQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +26,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -83,16 +82,9 @@ public class ChatUserController {
     }
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
-    @PutMapping("/system/chat_user/{id}/rePassword")
-    @Transactional
-    public R<Boolean> rePassword(@PathVariable String id,@RequestBody PasswordDTO dto) {
-        if (!Objects.equals(dto.getPassword(),dto.getRePassword())){
-            return R.fail("密码不一致");
-        }
-        ChatUserEntity entity = new ChatUserEntity();
-        entity.setId(id);
-        entity.setPassword(dto.getPassword());
-        return R.data(chatUserService.updateById(entity));
+    @PutMapping("/system/chat_user/{userId}/re_password")
+    public R<Boolean> resetPassword(@PathVariable String userId, @RequestBody ChatUserRePasswordDTO dto) {
+        return R.status(chatUserService.rePassword(userId, dto));
     }
 
 

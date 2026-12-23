@@ -983,8 +983,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     @Override
-    public ChatState buildChatState(String appId, ChatParams chatParams, boolean debug) {
-        String chatUserId = userContext.getUserId();
+    public ChatState buildChatState(String appId,String chatUserId, ChatParams chatParams, boolean debug) {
         return ChatState.builder()
                 .appId(appId)
                 .chatUserId(chatUserId)

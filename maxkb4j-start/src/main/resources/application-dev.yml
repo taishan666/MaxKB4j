@@ -1,8 +1,10 @@
 maxkb4j:
   cors:
+    # 本地开发服务器端口不固定（3000/5173 等），仅放行本机任意端口来源；
+    # 生产环境（prod）不配置该项，跨域保持关闭。
     allowed-origins:
-      - http://localhost:3000
-      - http://127.0.0.1:3000
+      - "http://localhost:[*]"
+      - "http://127.0.0.1:[*]"
 
 spring:
   datasource:

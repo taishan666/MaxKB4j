@@ -41,6 +41,8 @@ login:
   captcha:
     expired: 验证码已过期
     error: 验证码错误
+    required: 请输入验证码
+  locked: 该账号已被锁定，请 {0} 分钟后再试
   user:
     not:
       exists: 用户名或密码错误
@@ -80,6 +82,9 @@ user:
     exists: 邮箱已存在
   password:
     empty: 密码不能为空
+    invalid: 密码长度需为6-20位，且必须包含大小写字母、数字和特殊字符
+    decrypt:
+      error: 密码解密错误
     not:
       match: 密码输入不一致
   delete:
@@ -145,6 +150,15 @@ chat:
   record:
     not:
       exists: 对话记录不存在
+  user:
+    not:
+      exists: 用户不存在
+    third:
+      party:
+        password: 第三方用户不能修改密码
+    language:
+      not:
+        supported: 语言仅支持：{0}
 
 rate:
   limit:
@@ -223,6 +237,31 @@ workflow:
 knowledge:
   not:
     exists: 知识库不存在
+  sync:
+    setting:
+      not:
+        supported: 该知识库不支持定时同步
+      schedule:
+        type:
+          invalid: 同步周期类型必须为 daily、weekly、monthly、interval 或 cron
+      sync:
+        type:
+          invalid: 同步方式必须为 incremental、replace 或 complete
+      time:
+        required: 定时同步需要设置同步时间
+        invalid: 同步时间必须为非空的 HH:mm 列表
+      days:
+        required: 按周或按月同步需要设置同步日期
+        invalid: 同步日期必须为 1 到 {0} 之间的整数
+      interval:
+        required: 间隔同步需要设置间隔单位和间隔值
+        invalid: 间隔同步需要以分钟或小时为单位的整数间隔值
+      cron:
+        expression:
+          required: Cron 表达式不能为空
+          invalid: Cron 表达式无效
+      min:
+        frequency: 同步间隔不能小于 5 分钟
   document:
     source:
       file:
@@ -252,3 +291,13 @@ folder:
       forbidden: 默认文件夹不能删除
     has:
       children: 文件夹下存在子目录，请先删除子目录
+
+portal:
+  category:
+    all: 全部
+  application:
+    not:
+      authorized: 应用未授权
+  public:
+    access:
+      disabled: 门户未开启公开访问

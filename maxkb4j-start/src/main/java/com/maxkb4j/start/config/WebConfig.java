@@ -47,8 +47,15 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/chat/api/**")
                 .excludePathPatterns(
                         "/chat/api/profile",
+                        // 应用访问令牌认证信息查询，内部自行校验 accessToken
+                        "/chat/api/v3/profile",
                         // 匿名令牌换取入口，内部自行校验 accessToken
-                        "/chat/api/auth/anonymous",
+                        "/chat/api/v3/auth/anonymous",
+                        // 对话用户本地登录与验证码，内部自行校验口令/验证码与 accessToken
+                        "/chat/api/v3/auth/login",
+                        "/chat/api/v3/captcha",
+                        // 门户认证信息，登录页前置调用，仅暴露门户名称、Logo、登录方式与 RSA 公钥
+                        "/chat/api/v3/portal/profile",
                         // 公开的第三方嵌入脚本
                         "/chat/api/embed",
                         // 应用 MCP 协议端点，服务内部自行校验 API Key 与 JSON-RPC 参数

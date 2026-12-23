@@ -18,9 +18,11 @@ import com.maxkb4j.common.domain.dto.InputMessage;
 import com.maxkb4j.common.enums.ChatSource;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.ApiException;
+import com.maxkb4j.common.exception.LoginException;
 import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.StpKit;
 import com.maxkb4j.common.util.WebUtil;
+import com.maxkb4j.system.service.IChatUserApi;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -40,6 +42,7 @@ public class ChatApiService {
     private final IApplicationChatRecordApi applicationChatRecordApi;
     private final ChatTokenService chatTokenService;
     private final ClientIpResolver clientIpResolver;
+    private final IChatUserApi chatUserApi;
 
 
     public String authToken(JSONObject params) {
@@ -77,6 +80,40 @@ public class ChatApiService {
             application.setShowExec(appAccessToken.getShowExec());
         }
         return application;
+    }
+
+    /**
+     * 获取当前对话用户详情。
+     * <p>仅登录态对话用户（chatUserType=CHAT_USER）有资料；匿名令牌、应用 API Key
+     * 以及用户已被删除的场景与 MaxKB 一致返回空对象。</p>
+     */
+    public JSONObject chatUserProfile() {
+        if (!StpKit.USER.isLogin()) {
+            return new JSONObject();
+        }
+        Object chatUserType = StpKit.USER.getExtra("chatUserType");
+        if (chatUserType == null || !ChatUserType.CHAT_USER.getKey().equals(chatUserType.toString())) {
+            return new JSONObject();
+        }
+        Object source = StpKit.USER.getExtra("source");
+        JSONObject profile = chatUserApi.chatUserProfile(StpKit.USER.getLoginIdAsString(),
+                source == null ? null : source.toString());
+        return profile == null ? new JSONObject() : profile;
+    }
+
+    /**
+     * 获取当前登录的对话用户ID。
+     * <p>仅登录态对话用户（chatUserType=CHAT_USER）拥有 API Key，匿名令牌与应用 API Key 无权调用。</p>
+     */
+    public String currentChatUserId() {
+        if (!StpKit.USER.isLogin()) {
+            throw new LoginException("login.not.login");
+        }
+        Object chatUserType = StpKit.USER.getExtra("chatUserType");
+        if (chatUserType == null || !ChatUserType.CHAT_USER.getKey().equals(chatUserType.toString())) {
+            throw new LoginException("login.not.login");
+        }
+        return StpKit.USER.getLoginIdAsString();
     }
 
     public IPage<ApplicationChatDTO> historicalConversation(String appId,int current, int size) {

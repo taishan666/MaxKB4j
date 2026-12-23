@@ -1,5 +1,6 @@
 package com.maxkb4j.chat.service;
 
+import cn.dev33.satoken.SaManager;
 import com.maxkb4j.common.util.StpKit;
 import org.springframework.stereotype.Component;
 
@@ -30,5 +31,17 @@ public class ChatTokenService {
      */
     public String issueAnonymousToken(String chatUserId, Map<String, Object> extraData) {
         return StpKit.USER.createTokenValue(chatUserId, StpKit.USER.getLoginDevice(), TOKEN_TIMEOUT_NEVER_EXPIRE, extraData);
+    }
+
+    /**
+     * 为对话用户签发登录 token(JWT)，有效期取 sa-token 全局配置。
+     *
+     * @param chatUserId 对话用户ID
+     * @param extraData  写入 token 的扩展声明(applicationId / chatUserType / accessToken 等)
+     * @return 签发的 token 字符串
+     */
+    public String issueChatUserToken(String chatUserId, Map<String, Object> extraData) {
+        return StpKit.USER.createTokenValue(chatUserId, StpKit.USER.getLoginDevice(),
+                SaManager.getConfig().getTimeout(), extraData);
     }
 }

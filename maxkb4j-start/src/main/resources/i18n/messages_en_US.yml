@@ -41,6 +41,8 @@ login:
   captcha:
     expired: Captcha has expired
     error: Captcha is incorrect
+    required: Captcha is required
+  locked: This account has been locked, please try again in {0} minutes
   user:
     not:
       exists: Username or password is incorrect
@@ -80,6 +82,9 @@ user:
     exists: Email already exists
   password:
     empty: Password cannot be empty
+    invalid: The password must be 6-20 characters long and must be a combination of letters, numbers, and special characters
+    decrypt:
+      error: Password decryption error
     not:
       match: Passwords do not match
   delete:
@@ -145,6 +150,15 @@ chat:
   record:
     not:
       exists: Conversation record does not exist
+  user:
+    not:
+      exists: User does not exist
+    third:
+      party:
+        password: Third-party users cannot change passwords
+    language:
+      not:
+        supported: "language only support: {0}"
 
 rate:
   limit:
@@ -223,6 +237,31 @@ workflow:
 knowledge:
   not:
     exists: Knowledge does not exist
+  sync:
+    setting:
+      not:
+        supported: Scheduled synchronization is not supported for this knowledge base
+      schedule:
+        type:
+          invalid: schedule_type must be daily, weekly, monthly, interval or cron
+      sync:
+        type:
+          invalid: sync_type must be incremental, replace or complete
+      time:
+        required: This field is required for a scheduled time
+        invalid: time must be a non-empty list of HH:MM values
+      days:
+        required: This field is required for a weekly or monthly schedule
+        invalid: days must contain values from 1 to {0}
+      interval:
+        required: An interval unit and value are required
+        invalid: interval requires an integer value in minutes or hours
+      cron:
+        expression:
+          required: cron_expression is required
+          invalid: Invalid Cron expression
+      min:
+        frequency: Synchronization interval must be at least 5 minutes
   document:
     source:
       file:
@@ -252,3 +291,13 @@ folder:
       forbidden: The default folder cannot be deleted
     has:
       children: The folder contains subfolders. Delete them first.
+
+portal:
+  category:
+    all: All
+  application:
+    not:
+      authorized: Application is not authorized
+  public:
+    access:
+      disabled: Portal public access is disabled

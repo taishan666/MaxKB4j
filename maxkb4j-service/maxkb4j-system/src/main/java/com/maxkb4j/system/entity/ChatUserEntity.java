@@ -28,4 +28,9 @@ public class ChatUserEntity extends BaseEntity {
 
     private String source;
 
-} 
+    /**
+     * 用户语言偏好（如 zh-CN / en-US）
+     */
+    private String language;
+
+}

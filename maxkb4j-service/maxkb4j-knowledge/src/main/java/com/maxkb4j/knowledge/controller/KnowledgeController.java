@@ -17,6 +17,7 @@ import com.maxkb4j.knowledge.dto.ExternalServiceSettingsDTO;
 import com.maxkb4j.knowledge.dto.GenerateProblemDTO;
 import com.maxkb4j.knowledge.dto.KnowledgeQuery;
 import com.maxkb4j.knowledge.dto.KnowledgeSaveDTO;
+import com.maxkb4j.knowledge.dto.KnowledgeSyncSettingDTO;
 import com.maxkb4j.knowledge.dto.KnowledgeVersionUpdateDTO;
 import com.maxkb4j.knowledge.dto.WebKnowledgeDTO;
 import com.maxkb4j.knowledge.entity.KnowledgeActionEntity;
@@ -28,6 +29,7 @@ import com.maxkb4j.knowledge.service.IKnowledgeService;
 import com.maxkb4j.knowledge.service.KnowledgeExportService;
 import com.maxkb4j.knowledge.service.KnowledgeExternalService;
 import com.maxkb4j.knowledge.service.KnowledgePublishService;
+import com.maxkb4j.knowledge.service.KnowledgeSyncSettingService;
 import com.maxkb4j.knowledge.service.KnowledgeWorkflowService;
 import com.maxkb4j.knowledge.vo.*;
 import com.maxkb4j.workflow.model.KnowledgeParams;
@@ -55,6 +57,7 @@ public class KnowledgeController {
     private final KnowledgeWorkflowService knowledgeWorkflowService;
     private final KnowledgePublishService knowledgePublishService;
     private final KnowledgeExternalService knowledgeExternalService;
+    private final KnowledgeSyncSettingService knowledgeSyncSettingService;
     private final ParagraphRetriever retrieveService;
     private final KnowledgeImportHandler knowledgeImportHandler;
 
@@ -129,6 +132,19 @@ public class KnowledgeController {
      */
     private String currentBaseUrl() {
         return ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_SCHEDULED_SYNC_READ)
+    @GetMapping("/knowledge/{id}/sync_setting")
+    public R<KnowledgeSyncSettingVO> syncSetting(@PathVariable("id") String id) {
+        return R.data(knowledgeSyncSettingService.getSetting(id));
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_SCHEDULED_SYNC_EDIT)
+    @PutMapping("/knowledge/{id}/sync_setting")
+    public R<KnowledgeSyncSettingVO> updateSyncSetting(@PathVariable("id") String id,
+                                                       @Valid @RequestBody KnowledgeSyncSettingDTO dto) {
+        return R.data(knowledgeSyncSettingService.updateSetting(id, dto));
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_EDIT)

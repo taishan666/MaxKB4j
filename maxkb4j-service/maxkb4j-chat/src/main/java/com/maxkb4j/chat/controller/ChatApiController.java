@@ -3,15 +3,12 @@ package com.maxkb4j.chat.controller;
 import cn.dev33.satoken.annotation.SaIgnore;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
 import com.maxkb4j.application.dto.ApplicationChatDTO;
 import com.maxkb4j.application.dto.ApplicationChatRecordDTO;
 import com.maxkb4j.application.dto.ShareChatDTO;
-import com.maxkb4j.application.service.IApplicationAccessTokenApi;
 import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.application.service.IApplicationChatRecordApi;
 import com.maxkb4j.application.service.IApplicationSpeechApi;
-import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ShareChatVO;
 import com.maxkb4j.chat.service.ChatApiService;
@@ -22,8 +19,9 @@ import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
-import com.maxkb4j.common.util.I18nUtil;
 import com.maxkb4j.common.util.StpKit;
+import com.maxkb4j.system.dto.ChatUserApiKeyDTO;
+import com.maxkb4j.system.service.IChatUserApiKeyApi;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -47,7 +45,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ChatApiController {
 
-    private final IApplicationAccessTokenApi applicationAccessTokenApi;
     private final IApplicationSpeechApi applicationSpeechApi;
     private final ChatEmbedService chatEmbedService;
     private final IApplicationChatApi chatApi;
@@ -55,38 +52,8 @@ public class ChatApiController {
     private final ChatApiService chatApiService;
     private final ChatMcpService chatMcpService;
     private final KnowledgeMcpService knowledgeMcpService;
+    private final IChatUserApiKeyApi chatUserApiKeyApi;
 
-
-    @Hidden
-    @GetMapping("/profile")
-    public R<JSONObject> profile(String accessToken) {
-        ApplicationAccessTokenDTO appAccessToken = applicationAccessTokenApi.getByAccessToken(accessToken);
-        if (appAccessToken == null) {
-            return R.fail(I18nUtil.get("application.app.not.found"));
-        }
-        JSONObject result = new JSONObject();
-        result.put("authentication", appAccessToken.getAuthentication());
-        return R.data(result);
-    }
-
-    @Hidden
-    @GetMapping("/chat_user/profile")
-    public R<JSONObject> userProfile() {
-        return R.data(new JSONObject());
-    }
-
-    @Operation(summary = "获取应用相关信息", description = "获取应用相关信息")
-    @GetMapping("/application/{appId}/profile")
-    public R<ApplicationVO> appProfile(@PathVariable String appId) {
-        return R.data(chatApiService.appProfile(appId));
-    }
-
-
-    @Hidden
-    @PostMapping("/auth/anonymous")
-    public R<String> auth(@RequestBody JSONObject params) {
-        return R.data(chatApiService.authToken(params));
-    }
 
 
     @Operation(summary = "获取应用的会话ID", description = "获取应用的会话ID(首次对话前，需要调用该接口，生成对话ID)")
@@ -100,10 +67,9 @@ public class ChatApiController {
     @Operation(summary = "聊天对话", description = "聊天对话")
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
-        String userId = StpKit.USER.getLoginIdAsString();
         chatParams.setChatId(chatId);
-        ChatState chatState = chatApi.buildChatState(id, chatParams,false);
-        chatState.setChatUserId(userId);
+        String userId = StpKit.USER.getLoginIdAsString();
+        ChatState chatState = chatApi.buildChatState(id,userId, chatParams,false);
         return chatApi.chatMessage(chatParams,chatState);
     }
 
@@ -140,7 +106,7 @@ public class ChatApiController {
     }
 
     @Hidden
-    @GetMapping("/application/{appId}/chat/{chatId}/{current}/{size}")
+    @GetMapping("/application/{appId}/chat/{chatId}/chat_record/{current}/{size}")
     public R<IPage<ChatRecordVO>> historicalConversationRecord(@PathVariable String appId,@PathVariable String chatId, @PathVariable int current, @PathVariable int size) {
         // 分页 size 上限，防止单请求拉全表
         int maxSize = 100;
@@ -184,6 +150,26 @@ public class ChatApiController {
     @GetMapping("/share/{id}")
     public R<ShareChatVO> shareChat(@PathVariable String id) {
         return R.data(chatApi.shareChat(id));
+    }
+
+    /**
+     * 获取当前对话用户的 API Key，不存在时自动生成。
+     * <p>对应 MaxKB 的 {@code ChatUserApiKeyView.get}。</p>
+     */
+    @Operation(summary = "获取对话用户API Key", description = "获取当前对话用户的API Key，不存在时自动生成")
+    @GetMapping("/api_key")
+    public R<ChatUserApiKeyDTO> getApiKey() {
+        return R.data(chatUserApiKeyApi.getApiKey(chatApiService.currentChatUserId()));
+    }
+
+    /**
+     * 重新生成当前对话用户的 API Key，作废已有 API Key。
+     * <p>对应 MaxKB 的 {@code ChatUserApiKeyView.post}。</p>
+     */
+    @Operation(summary = "创建对话用户API Key", description = "重新生成当前对话用户的API Key，作废已有API Key")
+    @PostMapping("/api_key")
+    public R<ChatUserApiKeyDTO> createApiKey() {
+        return R.data(chatUserApiKeyApi.generateApiKey(chatApiService.currentChatUserId()));
     }
 
 
