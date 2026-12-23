@@ -13,6 +13,7 @@ public class KnowledgeListVO {
     private String folderId;
     private int charLength;
     private int documentCount;
+    private int imageCount;
     private String embeddingModelId;
     private String nickname;
     private Date createTime;

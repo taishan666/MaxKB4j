@@ -7,12 +7,13 @@
                 typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
     </resultMap>
 
-    <!-- 文档统计：每个知识库的文档数与总字符数 -->
-    <sql id="docStatsJoin">
+    <!-- 文档统计（按资源类型区分）：每个知识库的文档数、图片数与总字符数 -->
+    <sql id="docTypeStatsJoin">
         LEFT JOIN (
         SELECT
         d.knowledge_id,
-        COUNT(*) AS document_count,
+        COUNT(CASE WHEN d.resource_type = 'document' THEN 1 END) AS document_count,
+        COUNT(CASE WHEN d.resource_type = 'image' THEN 1 END) AS image_count,
         SUM(d.char_length) AS char_length
         FROM "document" d
         GROUP BY d.knowledge_id
@@ -46,11 +47,12 @@
         u.nickname,
         k.create_time,
         COALESCE(doc_stats.document_count, 0) AS document_count,
+        COALESCE(doc_stats.image_count, 0) AS image_count,
         COALESCE(doc_stats.char_length, 0) AS char_length,
         COALESCE(res_stats.resource_count, 0) AS resource_count
         FROM knowledge k
         LEFT JOIN "user" u ON k.user_id = u.id
-        <include refid="docStatsJoin"/>
+        <include refid="docTypeStatsJoin"/>
         LEFT JOIN (
         SELECT
         m.target_id,
@@ -89,10 +91,11 @@
         u.nickname,
         k.create_time,
         COALESCE(doc_stats.document_count, 0) AS document_count,
+        COALESCE(doc_stats.image_count, 0) AS image_count,
         COALESCE(doc_stats.char_length, 0) AS char_length
         FROM knowledge k
         LEFT JOIN "user" u ON k.user_id = u.id
-        <include refid="docStatsJoin"/>
+        <include refid="docTypeStatsJoin"/>
         <where>
             <if test="query.name != null and query.name != ''">
                 AND k.name LIKE CONCAT('%', #{query.name}, '%')

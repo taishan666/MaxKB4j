@@ -10,6 +10,7 @@ public class KnowledgeVO extends KnowledgeEntity {
     private int charLength;
     private int resourceCount;
     private int documentCount;
+    private int imageCount;
     private String nickname;
     private String workspaceId;
 }
