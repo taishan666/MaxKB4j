@@ -24,4 +24,12 @@ public interface IChatUserApiKeyApi {
      * @return 新生成的 API Key 信息
      */
     ChatUserApiKeyDTO generateApiKey(String userId);
+
+    /**
+     * 按秘钥查询对话用户 API Key。
+     *
+     * @param secretKey 秘钥，形如 {@code chat-xxxxxxxx}
+     * @return API Key 信息，不存在时返回 {@code null}
+     */
+    ChatUserApiKeyDTO getBySecretKey(String secretKey);
 }

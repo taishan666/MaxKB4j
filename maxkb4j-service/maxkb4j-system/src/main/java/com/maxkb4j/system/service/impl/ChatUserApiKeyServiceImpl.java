@@ -55,6 +55,15 @@ public class ChatUserApiKeyServiceImpl extends ServiceImpl<ChatUserApiKeyMapper,
         return BeanUtil.copy(entity, ChatUserApiKeyDTO.class);
     }
 
+    @Override
+    public ChatUserApiKeyDTO getBySecretKey(String secretKey) {
+        ChatUserApiKeyEntity entity = this.lambdaQuery()
+                .eq(ChatUserApiKeyEntity::getSecretKey, secretKey)
+                .last("limit 1")
+                .one();
+        return entity == null ? null : BeanUtil.copy(entity, ChatUserApiKeyDTO.class);
+    }
+
     /**
      * 生成秘钥：{@code chat-} + UUID 字节的 MD5 十六进制串。
      */

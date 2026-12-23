@@ -17,7 +17,7 @@ import java.util.Objects;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class UserTokenHandler implements AuthHandler {
+public class ChatUserTokenHandler implements AuthHandler {
 
     private final UserTokenRevokeCache tokenRevokeCache;
 

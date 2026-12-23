@@ -22,6 +22,14 @@ public interface IChatUserApi {
     ChatUserAuthDTO authenticate(String username, String password);
 
     /**
+     * 按 ID 获取对话用户认证信息（含启用状态与来源，不含口令）。
+     *
+     * @param userId 对话用户ID
+     * @return 用户信息，不存在时返回 {@code null}
+     */
+    ChatUserAuthDTO getChatUserById(String userId);
+
+    /**
      * 获取对话用户详情（不含口令）。
      * <p>对应 MaxKB 的 {@code ChatUserProfileSerializer.profile()}。</p>
      *

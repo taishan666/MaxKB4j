@@ -8,7 +8,9 @@ public class AppConst {
 
     public static final String CHAT_API_V3 = "chat/api/v3";
 
-    public static final String APP_KEY_PREFIX = "maxKb4j-";
+    public static final String APP_KEY_PREFIX = "app-";
+    public static final String AGENT_KEY_PREFIX = "agent-";
+    public static final String CHAT_KEY_PREFIX = "chat-";
 
     public static final String DEFAULT_ID = "default";
 }

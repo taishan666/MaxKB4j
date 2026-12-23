@@ -19,6 +19,7 @@ import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
+import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.util.StpKit;
 import com.maxkb4j.system.dto.ChatUserApiKeyDTO;
 import com.maxkb4j.system.service.IChatUserApiKeyApi;
@@ -60,7 +61,10 @@ public class ChatApiController {
     public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
         chatParams.setChatId(chatId);
         String userId = StpKit.USER.getLoginIdAsString();
-        ChatState chatState = chatApi.buildChatState(id,userId, chatParams,false);
+        Object chatUserTypeValue = StpKit.USER.getExtra("chatUserType");
+        ChatUserType chatUserType = ChatUserType.fromKey(
+                chatUserTypeValue == null ? null : chatUserTypeValue.toString());
+        ChatState chatState = chatApi.buildChatState(id, chatUserType,userId, chatParams,false);
         return chatApi.chatMessage(chatParams,chatState);
     }
 
@@ -106,7 +110,7 @@ public class ChatApiController {
     @GetMapping("/application/{appId}/chat/{chatId}/chat_record/{current}/{size}")
     public R<IPage<ChatRecordVO>> historicalConversationRecord(@PathVariable String appId,@PathVariable String chatId, @PathVariable int current, @PathVariable int size) {
         // 分页 size 上限，防止单请求拉全表
-        int maxSize = 100;
+        int maxSize = 1000;
         size = Math.min(size, maxSize);
         chatApiService.checkChatOwner(appId,chatId);
         return R.data(chatRecordApi.chatRecordPage(chatId, current, size));

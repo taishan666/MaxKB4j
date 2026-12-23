@@ -102,6 +102,29 @@ public class ChatUserServiceImpl extends ServiceImpl<ChatUserMapper, ChatUserEnt
         dto.setUsername(chatUser.getUsername());
         dto.setNickname(chatUser.getNickname());
         dto.setIsActive(chatUser.getIsActive());
+        dto.setSource(chatUser.getSource());
+        return dto;
+    }
+
+    @Override
+    public ChatUserAuthDTO getChatUserById(String userId) {
+        if (StringUtils.isBlank(userId)) {
+            return null;
+        }
+        ChatUserEntity chatUser = super.lambdaQuery()
+                .select(ChatUserEntity::getId, ChatUserEntity::getUsername, ChatUserEntity::getNickname,
+                        ChatUserEntity::getIsActive, ChatUserEntity::getSource)
+                .eq(ChatUserEntity::getId, userId)
+                .one();
+        if (chatUser == null) {
+            return null;
+        }
+        ChatUserAuthDTO dto = new ChatUserAuthDTO();
+        dto.setId(chatUser.getId());
+        dto.setUsername(chatUser.getUsername());
+        dto.setNickname(chatUser.getNickname());
+        dto.setIsActive(chatUser.getIsActive());
+        dto.setSource(chatUser.getSource());
         return dto;
     }
 

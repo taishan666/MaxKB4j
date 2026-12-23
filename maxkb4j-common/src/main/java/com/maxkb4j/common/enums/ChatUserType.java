@@ -22,4 +22,16 @@ public enum ChatUserType {
 
     private final String key;
     private final String name;
+
+    public static ChatUserType fromKey(String key) {
+        if (key == null) {
+            return ChatUserType.ANONYMOUS_USER;
+        }
+        for (ChatUserType value : values()) {
+            if (value.key.equals(key)) {
+                return value;
+            }
+        }
+        return ChatUserType.ANONYMOUS_USER;
+    }
 }

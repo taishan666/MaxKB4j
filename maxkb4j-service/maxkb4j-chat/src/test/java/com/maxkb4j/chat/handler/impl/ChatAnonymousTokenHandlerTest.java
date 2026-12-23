@@ -5,6 +5,7 @@ import cn.dev33.satoken.context.SaTokenContext;
 import cn.dev33.satoken.spring.SaTokenContextForSpringInJakartaServlet;
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
 import com.maxkb4j.application.service.IApplicationAccessTokenApi;
+import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.StpKit;
 import org.junit.jupiter.api.AfterEach;
@@ -74,6 +75,30 @@ class ChatAnonymousTokenHandlerTest {
                 .thenReturn(accessToken(List.of(CLIENT_IP)));
 
         assertTrue(handler.handle(new MockHttpServletResponse()));
+    }
+
+    @Test
+    void supportAcceptsStringChatUserTypeInToken() {
+        String tokenValue = StpKit.USER.createTokenValue(
+                "chat-user", null, -1L,
+                Map.of("accessToken", ACCESS_TOKEN, "chatUserType", ChatUserType.ANONYMOUS_USER.getKey()));
+
+        assertTrue(handler.support(requestWithBearerToken(tokenValue)));
+    }
+
+    @Test
+    void supportRejectsNonAnonymousChatUserType() {
+        String tokenValue = StpKit.USER.createTokenValue(
+                "chat-user", null, -1L,
+                Map.of("accessToken", ACCESS_TOKEN, "chatUserType", ChatUserType.CHAT_USER.getKey()));
+
+        assertFalse(handler.support(requestWithBearerToken(tokenValue)));
+    }
+
+    private static MockHttpServletRequest requestWithBearerToken(String tokenValue) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer " + tokenValue);
+        return request;
     }
 
     private static ApplicationAccessTokenDTO accessToken(List<String> whiteList) {

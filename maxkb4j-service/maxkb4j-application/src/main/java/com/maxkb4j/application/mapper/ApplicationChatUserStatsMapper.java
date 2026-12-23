@@ -32,6 +32,6 @@ public interface ApplicationChatUserStatsMapper extends BaseMapper<ApplicationCh
      *
      * @return 受影响行数（0 表示统计行不存在）
      */
-    int incrementAccessNum(@Param("chatUserId") String chatUserId, @Param("applicationId") String applicationId);
+    int incrementAccessNum(String chatUserId,String applicationId);
 
 }

@@ -21,6 +21,7 @@ import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.util.ClientIpResolver;
 import com.maxkb4j.common.util.StpKit;
+import com.maxkb4j.system.service.IChatUserApi;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -75,7 +76,8 @@ class ChatApiServiceTest {
                 chatService,
                 mock(IApplicationChatRecordApi.class),
                 chatTokenService,
-                clientIpResolver);
+                clientIpResolver,
+                mock(IChatUserApi.class));
         request = new MockHttpServletRequest();
         request.setRemoteAddr(CLIENT_IP);
         RequestContextHolder.setRequestAttributes(

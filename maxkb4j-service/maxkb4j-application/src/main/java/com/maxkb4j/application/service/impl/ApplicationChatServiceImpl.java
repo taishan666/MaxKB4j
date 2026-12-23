@@ -983,12 +983,12 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     @Override
-    public ChatState buildChatState(String appId,String chatUserId, ChatParams chatParams, boolean debug) {
+    public ChatState buildChatState(String appId,ChatUserType chatUserType,String chatUserId, ChatParams chatParams, boolean debug) {
         return ChatState.builder()
                 .appId(appId)
                 .chatUserId(chatUserId)
-                .chatUserType(ChatUserType.SYSTEM_USER)
-                .chatUser(chatUserApi.resolveChatUser(ChatUserType.SYSTEM_USER, chatUserId, chatParams.getFormData()))
+                .chatUserType(chatUserType)
+                .chatUser(chatUserApi.resolveChatUser(chatUserType, chatUserId, chatParams.getFormData()))
                 .chatUserGroup(new JSONObject())
                 .source(ChatSource.ONLINE)
                 .ipAddress(clientIpResolver.getIp())

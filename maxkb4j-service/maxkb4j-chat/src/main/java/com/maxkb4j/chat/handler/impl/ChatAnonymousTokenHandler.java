@@ -49,7 +49,7 @@ public class ChatAnonymousTokenHandler implements AuthHandler {
             return false;
         }
         StpKit.USER.setTokenValue(tokenValue);
-        String chatUserType = (String) StpKit.USER.getExtra("chatUserType");
+        Object chatUserType = StpKit.USER.getExtra("chatUserType");
         return ChatUserType.ANONYMOUS_USER.getKey().equals(chatUserType);
     }
 }

@@ -13,6 +13,7 @@ import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
+import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.enums.PermissionEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -81,7 +82,7 @@ public class ApplicationChatMessageController {
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
         chatParams.setChatId(chatId);
-        ChatState chatState = chatService.buildChatState(id, userContext.getUserId(),chatParams,true);
+        ChatState chatState = chatService.buildChatState(id, ChatUserType.SYSTEM_USER, userContext.getUserId(),chatParams,true);
         return chatService.chatMessage(chatParams,chatState);
     }
 }

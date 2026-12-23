@@ -86,10 +86,6 @@ public class ChatAuthService {
         chatLoginSecurity.clear(key);
         Map<String, Object> extraData = new HashMap<>();
         extraData.put("chatUserType", ChatUserType.CHAT_USER.getKey());
-        if (applicationAccessToken != null) {
-            extraData.put("applicationId", applicationAccessToken.getApplicationId());
-            extraData.put("accessToken", accessToken);
-        }
         return Map.of("token", chatTokenService.issueChatUserToken(chatUser.getId(), extraData));
     }
 

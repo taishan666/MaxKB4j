@@ -10,6 +10,7 @@ import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.vo.ResultCallback;
+import com.maxkb4j.common.enums.ChatUserType;
 
 import java.util.Map;
 
@@ -23,7 +24,7 @@ public interface IApplicationChatApi {
      * 装配管理端调试对话的执行上下文（当前管理员身份 + 客户端 IP + 对话用户）。
      * <p>依赖请求线程的上下文，须在请求线程调用，不可放进异步任务。</p>
      */
-    ChatState buildChatState(String appId,String chatUserId,ChatParams chatParams,boolean debug);
+    ChatState buildChatState(String appId, ChatUserType chatUserType, String chatUserId, ChatParams chatParams, boolean debug);
 
 
     Boolean deleteById(String chatId);

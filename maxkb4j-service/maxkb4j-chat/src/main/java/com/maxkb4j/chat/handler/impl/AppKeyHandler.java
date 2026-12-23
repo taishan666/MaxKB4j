@@ -60,6 +60,6 @@ public class AppKeyHandler implements AuthHandler {
     @Override
     public boolean support(HttpServletRequest request) {
         String tokenValue = WebUtil.getTokenValue(request);
-        return Objects.nonNull(tokenValue) && tokenValue.startsWith(AppConst.APP_KEY_PREFIX);
+        return Objects.nonNull(tokenValue) && (tokenValue.startsWith(AppConst.APP_KEY_PREFIX)||tokenValue.startsWith(AppConst.AGENT_KEY_PREFIX));
     }
 }

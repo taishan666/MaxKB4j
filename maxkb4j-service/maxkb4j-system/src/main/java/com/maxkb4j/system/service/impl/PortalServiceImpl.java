@@ -54,6 +54,12 @@ public class PortalServiceImpl extends ServiceImpl<PortalMapper, PortalEntity> i
     }
 
     @Override
+    public boolean isEnableApi() {
+        PortalEntity portal = getPortalInfo();
+        return portal == null || portal.getEnableApi() == null || Boolean.TRUE.equals(portal.getEnableApi());
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public PortalEntity savePortalInfo(PortalEntity entity) {
         PortalEntity existing = lambdaQuery().one();
