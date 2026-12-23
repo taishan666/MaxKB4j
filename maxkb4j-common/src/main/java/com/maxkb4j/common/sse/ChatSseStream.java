@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.common.constant.ContentType;
 import com.maxkb4j.common.domain.dto.ChatParams;
+import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.domain.vo.ChatMessageVO;
 import com.maxkb4j.common.domain.vo.MessageContent;
 import com.maxkb4j.common.domain.vo.ResultCallback;
@@ -40,20 +41,21 @@ public final class ChatSseStream {
     }
 
     /**
-     * @param chatParams 对话入参，用于失败帧回填 chatId / chatRecordId
+     * @param chatState 对话入参，用于失败帧回填 chatId / chatRecordId
      * @param starter    启动业务执行并返回任务句柄；入参为业务侧回调
      */
-    public static Flux<ServerSentEvent<String>> of(ChatParams chatParams,
+    public static Flux<ServerSentEvent<String>> of(ChatParams chatParams,ChatState chatState,
                                                    Function<ResultCallback<ChatMessageVO>, Future<?>> starter) {
-        return of(chatParams, starter, HEARTBEAT_INTERVAL);
+        return of(chatParams,chatState, starter, HEARTBEAT_INTERVAL);
     }
 
     static Flux<ServerSentEvent<String>> of(ChatParams chatParams,
+                                            ChatState chatState,
                                             Function<ResultCallback<ChatMessageVO>, Future<?>> starter,
                                             Duration heartbeatInterval) {
         Sinks.Empty<Void> terminated = Sinks.empty();
         Flux<ServerSentEvent<String>> frames = Flux
-                .<ServerSentEvent<String>>create(sink -> start(chatParams, starter, sink, terminated), FluxSink.OverflowStrategy.BUFFER)
+                .<ServerSentEvent<String>>create(sink -> start(chatParams,chatState, starter, sink, terminated), FluxSink.OverflowStrategy.BUFFER)
                 .doFinally(signal -> terminated.tryEmitEmpty());
         Flux<ServerSentEvent<String>> heartbeats = Flux.interval(heartbeatInterval, heartbeatInterval)
                 .map(tick -> ServerSentEvent.<String>builder().comment(HEARTBEAT_COMMENT).build())
@@ -61,7 +63,7 @@ public final class ChatSseStream {
         return Flux.merge(frames, heartbeats);
     }
 
-    private static void start(ChatParams chatParams,
+    private static void start(ChatParams chatParams,ChatState chatState,
                               Function<ResultCallback<ChatMessageVO>, Future<?>> starter,
                               FluxSink<ServerSentEvent<String>> sink,
                               Sinks.Empty<Void> terminated) {
@@ -90,7 +92,7 @@ public final class ChatSseStream {
             @Override
             public void onError(Throwable e) {
                 terminate(sink, closed, terminated, () -> {
-                    sink.next(data(JSON.toJSONString(failureFrame(chatParams, e))));
+                    sink.next(data(JSON.toJSONString(failureFrame(chatParams,chatState, e))));
                     sink.next(data(DONE_SIGNAL));
                 });
             }
@@ -113,8 +115,8 @@ public final class ChatSseStream {
         sink.complete();
     }
 
-    private static ChatMessageVO failureFrame(ChatParams chatParams, Throwable e) {
-        String chatId = chatParams.getChatId();
+    private static ChatMessageVO failureFrame(ChatParams chatParams,ChatState chatState, Throwable e) {
+        String chatId = chatState.getChatId();
         String chatRecordId = chatParams.getChatRecordId();
         MessageContent content = MessageContent.builder()
                 .id(IdWorker.get32UUID())

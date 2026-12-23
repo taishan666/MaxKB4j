@@ -30,8 +30,6 @@ public class ChatParams {
     @NotNull(message = "用户问题不能为空")
     @Valid
     private InputMessage message;
-    @Schema(description = "对话id")
-    private String chatId;
     @Schema(description = "对话记录id")
     private String chatRecordId;
     @Schema(description = "节点位置")

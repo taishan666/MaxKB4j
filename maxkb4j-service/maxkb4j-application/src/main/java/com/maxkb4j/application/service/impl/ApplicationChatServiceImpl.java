@@ -24,7 +24,6 @@ import com.maxkb4j.application.vo.ChatRecordDetailVO;
 import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.application.vo.ShareChatVO;
 import com.maxkb4j.common.api.R;
-import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatRecordDTO;
 import com.maxkb4j.common.domain.dto.ChatState;
@@ -70,7 +69,6 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     private final ApplicationChatShareLinkMapper chatShareLinkMapper;
     private final ChatHistory chatHistory;
     private final IChatService chatService;
-    private final UserContext userContext;
     private final IChatUserApi chatUserApi;
     private final ClientIpResolver clientIpResolver;
     private final IWorkflowRunRegistry workflowRunRegistry;
@@ -123,7 +121,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
                     .body(R.data(this.chatMessage(application, chatParams, chatState, null)));
 
         }
-        return ChatSseStream.of(chatParams, callback -> this.chatMessageAsync(application, chatParams, chatState, callback));
+        return ChatSseStream.of(chatParams,chatState, callback -> this.chatMessageAsync(application, chatParams, chatState, callback));
     }
 
     @Override
@@ -133,7 +131,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     public ChatResponse chatMessage(ApplicationVO application, ChatParams chatParams, ChatState chatState, ResultCallback<ChatMessageVO> callback) {
-        String chatId = chatParams.getChatId();
+        String chatId = chatState.getChatId();
         ApplicationChatEntity chatEntity = ensureChat(chatId, chatState, chatParams.getMessage().getContent());
         chatState.setChatVariable(chatEntity.getMeta());
         List<ChatRecordDTO> historyChatRecordList = chatHistory.load(chatId);
@@ -141,7 +139,7 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
         String chatRecordId = chatParams.getChatRecordId();
         if (StringUtils.isBlank(chatRecordId)) {
             chatParams.setChatRecordId(IdWorker.get32UUID());
-            defaultChatRecordSave(chatParams);
+            defaultChatRecordSave(chatId,chatParams);
         }
         // 非流式对话 / MCP tools/call 等调用方不传 callback，归一化为空回调，避免链路中 NPE
         ResultCallback<ChatMessageVO> safeCallback = callback != null ? callback : ResultCallback.noop();
@@ -161,10 +159,10 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
 
-    private void defaultChatRecordSave(ChatParams chatParams) {
+    private void defaultChatRecordSave(String chatId,ChatParams chatParams) {
         ApplicationChatRecordEntity chatRecordEntity = new ApplicationChatRecordEntity();
         chatRecordEntity.setId(chatParams.getChatRecordId());
-        chatRecordEntity.setChatId(chatParams.getChatId());
+        chatRecordEntity.setChatId(chatId);
         chatRecordEntity.setProblemText("");
         chatRecordEntity.setAnswerTextList(new JSONArray());
         chatRecordEntity.setAnswerText("");
@@ -319,9 +317,10 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     @Override
-    public ChatState buildChatState(String appId, ChatUserType chatUserType, String chatUserId, ChatParams chatParams, boolean debug) {
+    public ChatState buildChatState(String appId, String chatId,ChatUserType chatUserType, String chatUserId, ChatParams chatParams, boolean debug) {
         return ChatState.builder()
                 .appId(appId)
+                .chatId(chatId)
                 .chatUserId(chatUserId)
                 .chatUserType(chatUserType)
                 .chatUser(chatUserApi.resolveChatUser(chatUserType, chatUserId, chatParams.getFormData()))
@@ -333,8 +332,11 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     public ApplicationVO checkChatAccess(ChatParams chatParams, ChatState chatState) {
-        String chatId = chatParams.getChatId();
-        ApplicationChatEntity chat = this.getById(chatId);
+        String chatId = chatState.getChatId();
+        ApplicationChatEntity chat = this.lambdaQuery()
+                .select(ApplicationChatEntity::getApplicationId,ApplicationChatEntity::getChatUserId)
+                .eq(ApplicationChatEntity::getId,chatState.getChatId())
+                .one();
         if (chat != null && (!Objects.equals(chat.getApplicationId(), chatState.getAppId())
                 || !Objects.equals(chat.getChatUserId(), chatState.getChatUserId()))) {
             throw new ApiException("chat.not.exists");

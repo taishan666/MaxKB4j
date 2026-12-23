@@ -34,16 +34,16 @@ public class AgentExecutor extends AbsToolExecutor {
         Map<String, Object> args = argumentsAsMap(toolExecutionRequest.arguments());
         String message = (String) args.getOrDefault("message", "");
         String chatUserId = AGENT_CHAT_PREFIX + memoryId;
-        // chatId 编入子应用 appId：同一父会话调用多个子应用时各自独立会话，避免互撞
-        String chatId = chatUserId + "_" + appId;
         ChatParams params = ChatParams.builder()
-                .chatId(chatId)
                 .message(InputMessage.builder().type(MessageType.QUESTION).content(message).build())
                 .reChat(false)
                 .stream(false)
                 .build();
+        // chatId 编入子应用 appId：同一父会话调用多个子应用时各自独立会话，避免互撞
+        String chatId = chatUserId + "_" + appId;
         ChatState chatState = ChatState.builder()
                 .appId(appId)
+                .chatId(chatId)
                 .chatUserId(chatUserId)
                 .chatUserType(ChatUserType.ANONYMOUS_USER)
                 .source(ChatSource.ONLINE)

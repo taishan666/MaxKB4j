@@ -46,12 +46,11 @@ public class ChatApiController {
     @Operation(summary = "聊天对话", description = "聊天对话")
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
-        chatParams.setChatId(chatId);
         String userId = StpKit.USER.getLoginIdAsString();
         Object chatUserTypeValue = StpKit.USER.getExtra(ChatUserAuth.CHAT_USER_TYPE);
         ChatUserType chatUserType = ChatUserType.fromKey(
                 chatUserTypeValue == null ? null : chatUserTypeValue.toString());
-        ChatState chatState = chatApi.buildChatState(id, chatUserType,userId, chatParams,false);
+        ChatState chatState = chatApi.buildChatState(id, chatId,chatUserType,userId, chatParams,false);
         return chatApi.chatMessage(chatParams,chatState);
     }
 

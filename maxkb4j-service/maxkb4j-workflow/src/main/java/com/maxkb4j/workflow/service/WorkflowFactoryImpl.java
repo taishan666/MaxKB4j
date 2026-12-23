@@ -61,7 +61,7 @@ public class WorkflowFactoryImpl implements WorkflowFactory {
         }
 
         Execution execution = Execution.create(graph, context, registry,
-                chatCallback(spec.getCallback(), chatParams), parameters, spec.getPriorDetails());
+                chatCallback(spec.getCallback(),chatState.getChatId(), chatParams.getChatRecordId()), parameters, spec.getPriorDetails());
         return new KernelWorkflow(WorkflowMode.APPLICATION, execution, List.of(startNodeId(chatParams)));
     }
 
@@ -102,7 +102,7 @@ public class WorkflowFactoryImpl implements WorkflowFactory {
         return isDataSourceNode ? List.of(nodeId) : List.of();
     }
 
-    private ExecutionCallback chatCallback(ResultCallback<ChatMessageVO> callback, ChatParams chatParams) {
+    private ExecutionCallback chatCallback(ResultCallback<ChatMessageVO> callback, String chatId, String chatRecordId) {
         if (callback == null) {
             return ExecutionCallback.noop();
         }
@@ -110,7 +110,7 @@ public class WorkflowFactoryImpl implements WorkflowFactory {
             @Override
             public void onNext(Execution execution, Content content) {
                 callback.onEvent(ChatMessageAdapter.toMessage(
-                        content, chatParams.getChatId(), chatParams.getChatRecordId()));
+                        content, chatId, chatRecordId));
             }
 
             @Override

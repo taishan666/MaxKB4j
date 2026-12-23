@@ -126,13 +126,13 @@ public class TriggerTaskExecutor {
         if (StringUtils.isNotBlank(question)) {
             try {
                 // 触发器是正式执行而非调试：只能跑已发布版本，未发布应用在此直接抛 application.not.published
-                String chatId = IdWorker.get32UUID();
                 ChatParams chatParams = ChatParams.builder()
                         .message(InputMessage.builder().type(MessageType.QUESTION).content(question).build())
-                        .chatId(chatId)
                         .build();
+                String chatId = IdWorker.get32UUID();
                 ChatState chatState = ChatState.builder()
                         .appId(appId)
+                        .chatId(chatId)
                         .chatUserId(task.getTriggerId())
                         .chatUserType(ChatUserType.SYSTEM_USER)
                         .source(ChatSource.TRIGGER)

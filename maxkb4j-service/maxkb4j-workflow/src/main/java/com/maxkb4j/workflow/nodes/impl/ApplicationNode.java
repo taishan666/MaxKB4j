@@ -180,7 +180,6 @@ public class ApplicationNode extends WorkflowNode {
                         .documentList(ossFiles(scope().resolve(params.getDocumentList()), "文档"))
                         .otherList(ossFiles(scope().resolve(params.getOtherList()), "其他文件"))
                         .build())
-                .chatId(subChatId(parentParams.getChatId(), params.getApplicationId()))
                 .chatRecordId(subChatRecordId)
                 // 续跑时带上位置与块 id：子应用据此从暂停点恢复，回显块才能更新原表单
                 .position(subPosition)
@@ -198,6 +197,7 @@ public class ApplicationNode extends WorkflowNode {
         return ChatState.builder()
                 .appId(applicationId)
                 .chatUserId(parentState.getChatUserId())
+                .chatId(subChatId(parentState.getChatId(), parentState.getAppId()))
                 .chatUserType(parentState.getChatUserType())
                 .chatUser(parentState.getChatUser())
                 .chatUserGroup(parentState.getChatUserGroup())

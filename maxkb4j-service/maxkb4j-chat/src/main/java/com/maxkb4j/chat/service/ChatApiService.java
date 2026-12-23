@@ -178,10 +178,10 @@ public class ChatApiService {
                             .message(InputMessage.builder().type(MessageType.QUESTION).content(message).build())
                             .reChat(false)
                             .stream(false)
-                            .chatId(chatId)
                             .build();
                     ChatState chatState = ChatState.builder()
                             .appId(apiKey.getApplicationId())
+                            .chatId(chatId)
                             // 以 API Key 实体 id 作为稳定 chatUserId：同一 Key 的调用共享同一统计行，
                             // accessNum 每日上限对 MCP 调用生效，也不会每次调用都新增统计行（客户数趋势虚高）
                             .chatUserId(apiKey.getId())

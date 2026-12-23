@@ -81,8 +81,7 @@ public class ApplicationChatMessageController {
     @SaCheckPerm(PermissionEnum.APPLICATION_READ)
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
-        chatParams.setChatId(chatId);
-        ChatState chatState = chatService.buildChatState(id, ChatUserType.SYSTEM_USER, userContext.getUserId(),chatParams,true);
+        ChatState chatState = chatService.buildChatState(id,chatId, ChatUserType.SYSTEM_USER, userContext.getUserId(),chatParams,true);
         return chatService.chatMessage(chatParams,chatState);
     }
 }
