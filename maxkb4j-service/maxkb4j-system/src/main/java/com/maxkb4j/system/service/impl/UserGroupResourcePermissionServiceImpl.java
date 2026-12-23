@@ -235,7 +235,7 @@ public class UserGroupResourcePermissionServiceImpl extends ServiceImpl<UserGrou
     }
 
     @Override
-    public IPage<ResourceUserGroupUserAuthVO> resourceUserGroupMembers(String resourceType, String resourceId, String groupId, int current, int size) {
+    public IPage<ResourceUserGroupUserAuthVO> resourceUserGroupMembers(String resourceType, String resourceId, String groupId, int current, int size, String username, String nickname) {
         List<String> memberIds = userGroupRelationService.lambdaQuery()
                 .select(ChatUserGroupRelationEntity::getUserId)
                 .eq(ChatUserGroupRelationEntity::getGroupId, groupId)
@@ -253,6 +253,8 @@ public class UserGroupResourcePermissionServiceImpl extends ServiceImpl<UserGrou
                         .select(ChatUserEntity::getId, ChatUserEntity::getUsername, ChatUserEntity::getNickname,
                                 ChatUserEntity::getSource, ChatUserEntity::getIsActive, ChatUserEntity::getCreateTime)
                         .in(ChatUserEntity::getId, memberIds)
+                        .like(StringUtils.isNotBlank(username), ChatUserEntity::getUsername, username)
+                        .like(StringUtils.isNotBlank(nickname), ChatUserEntity::getNickname, nickname)
                         .orderByAsc(ChatUserEntity::getCreateTime));
 
         List<String> pageUserIds = userPage.getRecords().stream().map(ChatUserEntity::getId).toList();

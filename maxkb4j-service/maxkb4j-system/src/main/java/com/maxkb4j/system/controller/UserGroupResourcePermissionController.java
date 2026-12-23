@@ -62,8 +62,8 @@ public class UserGroupResourcePermissionController {
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
     @GetMapping("/{resourceType}/{resourceId}/user_group_id/{groupId}/{current}/{size}")
-    public R<IPage<ResourceUserGroupUserAuthVO>> resourceUserGroupMembers(@PathVariable String resourceType, @PathVariable String resourceId, @PathVariable String groupId, @PathVariable int current, @PathVariable int size) {
-        return R.data(userGroupResourcePermissionService.resourceUserGroupMembers(resourceType, resourceId,groupId,current,size));
+    public R<IPage<ResourceUserGroupUserAuthVO>> resourceUserGroupMembers(@PathVariable String resourceType, @PathVariable String resourceId, @PathVariable String groupId, @PathVariable int current, @PathVariable int size, String username, String nickname) {
+        return R.data(userGroupResourcePermissionService.resourceUserGroupMembers(resourceType, resourceId, groupId, current, size, username, nickname));
     }
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)

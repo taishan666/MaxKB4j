@@ -26,7 +26,7 @@ public interface IUserGroupResourcePermissionService extends IUserGroupResourceP
     List<UserGroupResourceAuthVO> resourceUserGroup(String resourceType, String resourceId);
     boolean resourceUserGroup(String resourceType, String resourceId,List<UserGroupResourceAuthDTO> list);
 
-    IPage<ResourceUserGroupUserAuthVO> resourceUserGroupMembers(String resourceType, String resourceId, String groupId, int current, int size);
+    IPage<ResourceUserGroupUserAuthVO> resourceUserGroupMembers(String resourceType, String resourceId, String groupId, int current, int size, String username, String nickname);
 
     boolean resourceUserGroupMembers(String resourceType, String resourceId, String groupId, List<UserResourceAuthDTO> list);
 
