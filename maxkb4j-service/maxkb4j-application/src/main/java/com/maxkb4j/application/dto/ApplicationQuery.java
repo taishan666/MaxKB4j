@@ -8,7 +8,7 @@ import java.util.List;
 @Data
 public class ApplicationQuery implements PermissionScopeAware {
     private String name;
-    private String publishStatus;
+    private String status;
     private String createUser;
     private String folderId;
     private String type;

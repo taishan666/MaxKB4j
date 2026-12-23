@@ -1,6 +1,5 @@
 package com.maxkb4j.system.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
 import java.util.Date;
@@ -19,19 +18,15 @@ public class ChatUserApiKeyDTO {
     /**
      * 秘钥，形如 {@code chat-xxxxxxxx}
      */
-    @JsonProperty("secret_key")
     private String secretKey;
 
     /**
      * 是否开启
      */
-    @JsonProperty("is_active")
     private Boolean isActive;
 
-    @JsonProperty("create_time")
     private Date createTime;
 
-    @JsonProperty("user_id")
     private String userId;
 
 }

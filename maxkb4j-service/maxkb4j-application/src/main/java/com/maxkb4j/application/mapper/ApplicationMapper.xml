@@ -11,6 +11,7 @@
         a.icon,
         a.type,
         a.is_publish,
+        a.is_portal,
         a.create_time,
         a.update_time,
         u.nickname,
@@ -29,10 +30,13 @@
             <if test="query.name != null and query.name != ''">
                 AND a.name LIKE '%' || #{query.name} || '%'
             </if>
-            <if test="query.publishStatus != null and query.publishStatus != ''">
+            <if test="query.status != null and query.status != ''">
                 <choose>
-                    <when test="query.publishStatus == 'published'">
+                    <when test="query.status == 'published'">
                         AND a.is_publish = true
+                    </when>
+                    <when test="query.status == 'onPortal'">
+                        AND a.is_portal = true
                     </when>
                     <otherwise>
                         AND a.is_publish = false
@@ -82,6 +86,7 @@
         a.icon,
         a.type,
         a.is_publish,
+        a.is_portal,
         a.create_time,
         a.update_time,
         u.nickname
