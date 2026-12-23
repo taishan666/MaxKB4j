@@ -5,13 +5,13 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.application.dto.*;
 import com.maxkb4j.application.service.IApplicationAccessTokenApi;
-import com.maxkb4j.application.service.IApplicationChatRecordApi;
-import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.application.service.IApplicationApi;
-import com.maxkb4j.application.vo.ApplicationVO;
-import com.maxkb4j.common.constant.ChatUserAuth;
+import com.maxkb4j.application.service.IApplicationChatApi;
+import com.maxkb4j.application.service.IApplicationChatRecordApi;
+import com.maxkb4j.application.vo.ApplicationProfileVO;
 import com.maxkb4j.chat.dto.McpRequest;
 import com.maxkb4j.chat.dto.McpResponse;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.common.constant.MessageType;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
@@ -75,15 +75,8 @@ public class ChatApiService {
         return chatTokenService.issueAnonymousToken(chatUserId, extraData);
     }
 
-    public ApplicationVO appProfile(String appId) {
-        ApplicationAccessTokenDTO appAccessToken = applicationAccessTokenApi.getByAppId(appId);
-        ApplicationVO application = applicationApi.appProfile(appId);
-        if (appAccessToken != null && application != null) {
-            application.setLanguage(appAccessToken.getLanguage());
-            application.setShowSource(appAccessToken.getShowSource());
-            application.setShowExec(appAccessToken.getShowExec());
-        }
-        return application;
+    public ApplicationProfileVO appProfile(String appId) {
+        return applicationApi.appProfile(appId);
     }
 
     /**

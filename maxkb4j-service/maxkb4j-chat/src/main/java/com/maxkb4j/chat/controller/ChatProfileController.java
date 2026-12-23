@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
 import com.maxkb4j.application.service.IApplicationAccessTokenApi;
 import com.maxkb4j.application.service.IApplicationApi;
+import com.maxkb4j.application.vo.ApplicationProfileVO;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.chat.service.ChatApiService;
 import com.maxkb4j.common.api.R;
@@ -106,7 +107,7 @@ public class ChatProfileController {
 
     @Operation(summary = "获取应用相关信息", description = "获取应用相关信息")
     @GetMapping("/application/{appId}/profile")
-    public R<ApplicationVO> appProfile(@PathVariable String appId) {
+    public R<ApplicationProfileVO> appProfile(@PathVariable String appId) {
         return R.data(chatApiService.appProfile(appId));
     }
 

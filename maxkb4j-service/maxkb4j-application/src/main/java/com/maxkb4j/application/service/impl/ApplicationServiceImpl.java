@@ -15,6 +15,7 @@ import com.maxkb4j.application.mapper.ApplicationMapper;
 import com.maxkb4j.application.service.*;
 import com.maxkb4j.application.util.WorkFlowNodes;
 import com.maxkb4j.application.vo.ApplicationListVO;
+import com.maxkb4j.application.vo.ApplicationProfileVO;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.context.UserContext;
@@ -215,12 +216,19 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
     }
 
     @Override
-    public ApplicationVO appProfile(String appId) {
+    public ApplicationProfileVO appProfile(String appId) {
         ApplicationVO draft = this.getDetail(appId);
         if (draft == null || !Boolean.TRUE.equals(draft.getIsPublish())) {
-            return draft;
+            return null;
         }
-        return publishedApplicationCache.get(appId);
+        ApplicationProfileVO profileVO = BeanUtil.copy(draft, ApplicationProfileVO.class);
+        ApplicationAccessTokenDTO appAccessToken = accessTokenService.getByAppId(appId);
+        if (appAccessToken != null) {
+            profileVO.setLanguage(appAccessToken.getLanguage());
+            profileVO.setShowSource(appAccessToken.getShowSource());
+            profileVO.setShowExec(appAccessToken.getShowExec());
+        }
+        return profileVO;
     }
 
     @Override

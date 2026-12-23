@@ -81,6 +81,9 @@ public class ApplicationEntity extends BaseEntity {
      */
     private Boolean isPortal;
 
+    @TableField(typeHandler = JSONBTypeHandler.class)
+    private JSONObject defaultModelSetting;
+
     private String problemOptimizationPrompt;
 
     /*单位天*/

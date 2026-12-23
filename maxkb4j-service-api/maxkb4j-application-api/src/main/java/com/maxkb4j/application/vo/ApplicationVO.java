@@ -83,9 +83,7 @@ public class ApplicationVO {
 
     private List<KnowledgeVO> knowledgeList;
     private String nickname;
-    private Boolean showSource;
-    private Boolean showExec;
-    private String language;
     private Date createTime;
     private Date updateTime;
+    private JSONObject defaultModelSetting;
 }
