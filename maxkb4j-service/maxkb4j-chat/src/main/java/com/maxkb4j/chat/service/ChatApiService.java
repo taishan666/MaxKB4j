@@ -143,20 +143,6 @@ public class ChatApiService {
         }
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    public boolean updateConversation(String chatId, String chatRecordId, ApplicationChatRecordDTO chatRecord) {
-        chatRecord.setChatId(chatId);
-        chatRecord.setId(chatRecordId);
-        applicationChatRecordApi.updateDtoById(chatRecord);
-        List<ApplicationChatRecordDTO> chatRecordEntities = applicationChatRecordApi.listVoteStatusByChatId(chatId);
-        ApplicationChatDTO chatDTO = new ApplicationChatDTO();
-        chatDTO.setId(chatId);
-        int starNum = (int) chatRecordEntities.stream().filter(item -> "0".equals(item.getVoteStatus())).count();
-        int trampleNum = (int) chatRecordEntities.stream().filter(item -> "1".equals(item.getVoteStatus())).count();
-        chatDTO.setStarNum(starNum);
-        chatDTO.setTrampleNum(trampleNum);
-        return applicationChatApi.updateDtoById(chatDTO);
-    }
 
     public McpResponse mcpHandle(ApplicationApiKeyDTO apiKey, McpRequest req) {
         McpResponse resp = new McpResponse();
@@ -219,5 +205,13 @@ public class ChatApiService {
             resp.error = Map.of("code", -32000, "message", e.getMessage() == null ? "" : e.getMessage());
         }
         return resp;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public boolean vote(String chatId, String chatRecordId, ApplicationChatRecordDTO chatRecord) {
+        chatRecord.setChatId(chatId);
+        chatRecord.setId(chatRecordId);
+        applicationChatRecordApi.updateDtoById(chatRecord);
+        return applicationChatApi.updateChat(chatId,null);
     }
 }

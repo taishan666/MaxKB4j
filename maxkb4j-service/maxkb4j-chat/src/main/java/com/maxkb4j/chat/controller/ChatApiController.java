@@ -4,14 +4,15 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.ApplicationChatDTO;
 import com.maxkb4j.application.dto.ApplicationChatRecordDTO;
+import com.maxkb4j.application.dto.ChatSimpleDTO;
 import com.maxkb4j.application.service.IApplicationChatApi;
 import com.maxkb4j.application.service.IApplicationChatRecordApi;
 import com.maxkb4j.application.service.IApplicationSpeechApi;
 import com.maxkb4j.application.vo.ChatRecordVO;
-import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.chat.service.ChatApiService;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.common.domain.dto.ChatParams;
 import com.maxkb4j.common.domain.dto.ChatState;
 import com.maxkb4j.common.enums.ChatUserType;
@@ -73,10 +74,10 @@ public class ChatApiController {
 
     @Hidden
     @PutMapping("/application/{appId}/chat/{chatId}")
-    public R<Boolean> updateConversation(@PathVariable String appId,@PathVariable String chatId, @RequestBody ApplicationChatDTO chatDTO) {
+    public R<Boolean> updateConversation(@PathVariable String appId,@PathVariable String chatId, @RequestBody ChatSimpleDTO chatDTO) {
         chatApiService.checkChatOwner(appId,chatId);
         chatDTO.setId(chatId);
-        return R.status(chatApi.updateDtoById(chatDTO));
+        return R.status(chatApi.updateConversationById(chatDTO));
     }
 
     @Hidden
@@ -106,7 +107,7 @@ public class ChatApiController {
     @PutMapping("/application/{appId}/chat/{chatId}/chat_record/{chatRecordId}/vote")
     public R<Boolean> updateConversation(@PathVariable String appId,@PathVariable String chatId, @PathVariable String chatRecordId, @RequestBody ApplicationChatRecordDTO chatRecord) {
         chatApiService.checkChatOwner(appId,chatId);
-        return R.status(chatApiService.updateConversation(chatId, chatRecordId, chatRecord));
+        return R.status(chatApiService.vote(chatId, chatRecordId, chatRecord));
     }
 
     @Hidden

@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.dto.ApplicationChatDTO;
 import com.maxkb4j.application.dto.ChatResponse;
+import com.maxkb4j.application.dto.ChatSimpleDTO;
 import com.maxkb4j.application.dto.ShareChatDTO;
 import com.maxkb4j.application.vo.ShareChatVO;
 import com.maxkb4j.common.domain.dto.ChatParams;
@@ -36,7 +37,9 @@ public interface IApplicationChatApi {
 
     IPage<ApplicationChatDTO> page(String appId, String userId, int current, int size);
 
-    boolean updateDtoById(ApplicationChatDTO applicationChatDTO);
+    boolean updateConversationById(ChatSimpleDTO applicationChatDTO);
+
+    boolean updateChat(String chatId, JSONObject chatVariable) ;
 
     /**
      * 判断会话是否属于指定应用下的指定用户（用于防止越权访问他人会话）

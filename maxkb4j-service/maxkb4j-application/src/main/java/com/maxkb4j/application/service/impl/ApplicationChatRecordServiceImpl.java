@@ -208,12 +208,19 @@ public class ApplicationChatRecordServiceImpl extends ServiceImpl<ApplicationCha
 
     @Override
     public void updateDtoById(ApplicationChatRecordDTO applicationChatDTO) {
+        boolean hasVoteStatus = applicationChatDTO.getVoteStatus() != null;
+        boolean hasVoteReason = applicationChatDTO.getVoteReason() != null;
+        boolean hasVoteOtherContent = applicationChatDTO.getVoteOtherContent() != null;
+        // 三个字段全为空时不生成 SET 子句，会得到 "UPDATE ... WHERE ..." 的非法 SQL，直接跳过更新
+        if (!hasVoteStatus && !hasVoteReason && !hasVoteOtherContent) {
+            return;
+        }
         this.lambdaUpdate()
                 .eq(ApplicationChatRecordEntity::getId, applicationChatDTO.getId())
                 .eq(applicationChatDTO.getChatId() != null, ApplicationChatRecordEntity::getChatId, applicationChatDTO.getChatId())
-                .set(applicationChatDTO.getVoteStatus() != null, ApplicationChatRecordEntity::getVoteStatus, applicationChatDTO.getVoteStatus())
-                .set(applicationChatDTO.getVoteReason() != null, ApplicationChatRecordEntity::getVoteReason, applicationChatDTO.getVoteReason())
-                .set(applicationChatDTO.getVoteOtherContent() != null, ApplicationChatRecordEntity::getVoteOtherContent, applicationChatDTO.getVoteOtherContent())
+                .set(hasVoteStatus, ApplicationChatRecordEntity::getVoteStatus, applicationChatDTO.getVoteStatus())
+                .set(hasVoteReason, ApplicationChatRecordEntity::getVoteReason, applicationChatDTO.getVoteReason())
+                .set(hasVoteOtherContent, ApplicationChatRecordEntity::getVoteOtherContent, applicationChatDTO.getVoteOtherContent())
                 .update();
     }
 

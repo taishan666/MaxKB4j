@@ -46,6 +46,7 @@
         ) AS total,
         (SELECT COUNT(*) FROM document
         <where>
+            resource_type = 'document'
             <if test="isAdmin == null or !isAdmin">
                 <choose>
                     <when test="targetIds != null and !targetIds.isEmpty()">
@@ -61,6 +62,24 @@
             </if>
         </where>
         ) AS document_count,
+        (SELECT COUNT(*) FROM document
+        <where>
+            resource_type = 'image'
+            <if test="isAdmin == null or !isAdmin">
+                <choose>
+                    <when test="targetIds != null and !targetIds.isEmpty()">
+                        AND knowledge_id IN
+                        <foreach collection="targetIds" item="targetId" open="(" separator="," close=")">
+                            #{targetId}
+                        </foreach>
+                    </when>
+                    <otherwise>
+                        AND knowledge_id = ''
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+        ) AS image_count,
         (
         SELECT COUNT(*) FROM document
         WHERE (
