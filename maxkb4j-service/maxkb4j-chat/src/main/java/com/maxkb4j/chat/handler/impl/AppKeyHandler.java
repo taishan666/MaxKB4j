@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.Date;
 import java.util.Objects;
 
 
@@ -37,10 +38,18 @@ public class AppKeyHandler implements AuthHandler {
             return false;
         }
         ApplicationApiKeyDTO apiKey = apiKeyService.getBySecretKey(secretKey);
-        if (apiKey == null || !apiKey.getIsActive()) {
+        if (apiKey == null || !Boolean.TRUE.equals(apiKey.getIsActive())) {
             log.warn("token不合法或被禁用");
             ResponseProvider.write(response);
             return false;
+        }
+        if (!Boolean.TRUE.equals(apiKey.getIsPermanent())) {
+            Date expireTime = apiKey.getExpireTime();
+            if (expireTime == null || !expireTime.after(new Date())) {
+                log.warn("token已过期");
+                ResponseProvider.write(response);
+                return false;
+            }
         }
 
         SaLoginModel loginModel = new SaLoginModel();
