@@ -1,5 +1,7 @@
 package com.maxkb4j.chat.service;
 
+import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.jwt.exception.SaJwtException;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.application.service.IPortalApplicationApi;
 import com.maxkb4j.application.vo.PortalApplicationCategoryVO;
@@ -9,6 +11,7 @@ import com.maxkb4j.application.vo.PortalConversationVO;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.util.StpKit;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +23,7 @@ import java.util.Map;
  *
  * @author tarzan
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ChatPortalService {
@@ -32,36 +36,54 @@ public class ChatPortalService {
     private final IPortalApplicationApi portalApplicationApi;
 
     public List<PortalApplicationCategoryVO> categories() {
-        return portalApplicationApi.listCategories(currentUserId(), authenticated());
+        PortalIdentity identity = currentIdentity();
+        return portalApplicationApi.listCategories(identity.userId(), identity.authenticated());
     }
 
     public IPage<PortalApplicationVO> applications(int currentPage, int pageSize, Map<String, String> query) {
+        PortalIdentity identity = currentIdentity();
         return portalApplicationApi.pageApplications(currentPage, clampPageSize(pageSize),
-                param(query, "name"), categoryId(query), currentUserId(), authenticated());
+                param(query, "name"), categoryId(query), identity.userId(), identity.authenticated());
     }
 
     public IPage<PortalApplicationConversationVO> historicalConversations(int currentPage, int pageSize,
                                                                          Map<String, String> query) {
+        PortalIdentity identity = currentIdentity();
         return portalApplicationApi.pageHistoricalConversations(currentPage, clampPageSize(pageSize),
-                param(query, "name"), categoryId(query), currentUserId(), authenticated());
+                param(query, "name"), categoryId(query), identity.userId(), identity.authenticated());
     }
 
     public IPage<PortalConversationVO> conversations(String applicationId, int currentPage, int pageSize,
                                                     Map<String, String> query) {
+        PortalIdentity identity = currentIdentity();
         return portalApplicationApi.pageConversations(applicationId, currentPage, clampPageSize(pageSize),
-                param(query, "abstract"), currentUserId(), authenticated());
-    }
-
-    private String currentUserId() {
-        return StpKit.USER.isLogin() ? StpKit.USER.getLoginIdAsString() : null;
+                param(query, "abstract"), identity.userId(), identity.authenticated());
     }
 
     /**
-     * 是否为登录态对话用户：匿名令牌仅可见公开应用。
+     * 安全解析对话用户身份：门户接口支持匿名访问，令牌缺失、无效或过期时降级为匿名（仅可见公开应用）。
      */
-    private boolean authenticated() {
-        Object chatUserType = StpKit.USER.getExtra("chatUserType");
-        return chatUserType != null && !ChatUserType.ANONYMOUS_USER.getKey().equals(chatUserType.toString());
+    private PortalIdentity currentIdentity() {
+        if (StringUtils.isBlank(StpKit.USER.getTokenValue())) {
+            return PortalIdentity.ANONYMOUS;
+        }
+        try {
+            if (!StpKit.USER.isLogin()) {
+                return PortalIdentity.ANONYMOUS;
+            }
+            String userId = StpKit.USER.getLoginIdAsString();
+            Object chatUserType = StpKit.USER.getExtra("chatUserType");
+            boolean authenticated = chatUserType != null
+                    && !ChatUserType.ANONYMOUS_USER.getKey().equals(chatUserType.toString());
+            return new PortalIdentity(userId, authenticated);
+        } catch (NotLoginException | SaJwtException e) {
+            log.debug("门户接口解析对话用户身份失败，按匿名处理: {}", e.getMessage());
+            return PortalIdentity.ANONYMOUS;
+        }
+    }
+
+    private record PortalIdentity(String userId, boolean authenticated) {
+        private static final PortalIdentity ANONYMOUS = new PortalIdentity(null, false);
     }
 
     private int clampPageSize(int pageSize) {

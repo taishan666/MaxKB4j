@@ -6,6 +6,7 @@ import com.maxkb4j.application.dto.*;
 import com.maxkb4j.application.entity.ApplicationEntity;
 import com.maxkb4j.application.service.ApplicationExportService;
 import com.maxkb4j.application.service.ApplicationPromptService;
+import com.maxkb4j.application.service.ApplicationSkillExportService;
 import com.maxkb4j.application.service.IApplicationService;
 import com.maxkb4j.application.service.IApplicationSpeechApi;
 import com.maxkb4j.application.vo.ApplicationListVO;
@@ -21,6 +22,7 @@ import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.tool.service.IToolApi;
 import com.maxkb4j.tool.vo.McpToolVO;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +50,7 @@ public class ApplicationController {
     private final IToolApi toolApi;
     private final IApplicationService applicationService;
     private final ApplicationExportService exportService;
+    private final ApplicationSkillExportService applicationSkillExportService;
     private final IApplicationSpeechApi applicationSpeechApi;
     private final ApplicationPromptService applicationPromptService;
 
@@ -76,11 +79,31 @@ public class ApplicationController {
         exportService.appExport(id, response);
     }
 
+    @SaCheckPerm(PermissionEnum.APPLICATION_EXPORT_SKILLS)
+    @GetMapping("/application/{id}/export_skills")
+    public void exportSkills(@PathVariable("id") String id,
+                             @RequestParam(value = "base_url", required = false) String baseUrl,
+                             HttpServletRequest request, HttpServletResponse response) throws IOException {
+        applicationSkillExportService.exportSkills(id, baseUrl, request, response);
+    }
+
     @SaCheckPerm(PermissionEnum.APPLICATION_EDIT)
     @PutMapping("/application/{id}/publish")
     public R<ApplicationVO> publish(@PathVariable("id") String id, @RequestBody PublishDTO dto) {
         ApplicationEntity e = applicationService.publish(id, dto);
         return R.data(e == null ? null : BeanUtil.copy(e, ApplicationVO.class));
+    }
+
+    @SaCheckPerm(PermissionEnum.APPLICATION_PORTAL_UP)
+    @PutMapping("/application/{id}/portal_up")
+    public R<ApplicationVO> portalUp(@PathVariable("id") String id) {
+        return R.data(applicationService.portalUp(id));
+    }
+
+    @SaCheckPerm(PermissionEnum.APPLICATION_PORTAL_DOWN)
+    @PutMapping("/application/{id}/portal_down")
+    public R<ApplicationVO> portalDown(@PathVariable("id") String id) {
+        return R.data(applicationService.portalDown(id));
     }
 
 

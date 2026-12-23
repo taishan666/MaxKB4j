@@ -353,6 +353,35 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ApplicationVO portalUp(String id) {
+        ApplicationEntity application = this.getById(id);
+        if (application == null) {
+            throw new ApiException("application.not.found");
+        }
+        if (!Boolean.TRUE.equals(application.getIsPublish())) {
+            throw new ApiException("application.portal.up.not.published");
+        }
+        application.setIsPortal(true);
+        this.updateById(application);
+        publishedApplicationCache.invalidate(id);
+        return getDetail(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ApplicationVO portalDown(String id) {
+        ApplicationEntity application = this.getById(id);
+        if (application == null) {
+            throw new ApiException("application.not.found");
+        }
+        application.setIsPortal(false);
+        this.updateById(application);
+        publishedApplicationCache.invalidate(id);
+        return getDetail(id);
+    }
+
+    @Override
     public List<ApplicationListVO> listApps(String folderId) {
         ApplicationQuery query = new ApplicationQuery();
         query.setFolderId(folderId);

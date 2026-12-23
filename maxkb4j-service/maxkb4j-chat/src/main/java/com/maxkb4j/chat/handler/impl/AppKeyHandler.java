@@ -43,7 +43,6 @@ public class AppKeyHandler implements AuthHandler {
         }
 
         SaLoginModel loginModel = new SaLoginModel();
-        loginModel.setExtra("applicationId", apiKey.getApplicationId());
         loginModel.setExtra("chatUserType", ChatUserType.APPLICATION_API_KEY.name());
         String secretKeyId = secretKey.replace(AppConst.APP_KEY_PREFIX, "");
         StpKit.USER.login(secretKeyId, loginModel);

@@ -1069,6 +1069,16 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     }
 
     @Override
+    public boolean clearByApplicationAndUser(String appId, String chatUserId) {
+        this.lambdaUpdate()
+                .eq(ApplicationChatEntity::getApplicationId, appId)
+                .eq(ApplicationChatEntity::getChatUserId, chatUserId)
+                .set(ApplicationChatEntity::getIsDeleted, true)
+                .update();
+        return true;
+    }
+
+    @Override
     public boolean updateByApplicationId(String appId, String chatId, ApplicationChatEntity chatEntity) {
         if (belongsToApp(chatId, appId)) {
             ApplicationChatEntity entity = new ApplicationChatEntity();
@@ -1146,7 +1156,9 @@ public class ApplicationChatServiceImpl extends ServiceImpl<ApplicationChatMappe
     public IPage<ApplicationChatDTO> page(String appId, String userId, int current, int size) {
         Page<ApplicationChatEntity> page = new Page<>(current, size);
         LambdaQueryWrapper<ApplicationChatEntity> wrapper = Wrappers.lambdaQuery();
-        wrapper.eq(ApplicationChatEntity::getApplicationId, appId).eq(ApplicationChatEntity::getChatUserId, userId);
+        wrapper.eq(ApplicationChatEntity::getApplicationId, appId)
+                .eq(ApplicationChatEntity::getChatUserId, userId)
+                .eq(ApplicationChatEntity::getIsDeleted, false);
         wrapper.orderByDesc(ApplicationChatEntity::getCreateTime);
         return BeanUtil.copyPage(this.page(page, wrapper), ApplicationChatDTO.class);
     }

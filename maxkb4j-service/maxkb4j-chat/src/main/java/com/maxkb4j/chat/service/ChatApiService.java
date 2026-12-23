@@ -46,10 +46,13 @@ public class ChatApiService {
 
 
     public String authToken(JSONObject params) {
+        if (params==null||params.isEmpty()) {
+            return null;
+        }
         String accessToken = params.getString("accessToken");
         ApplicationAccessTokenDTO accessTokenEntity = applicationAccessTokenApi.getByAccessToken(accessToken);
         if (accessTokenEntity == null) {
-            throw new ApiException("application.app.not.found");
+            throw new ApiException("application.not.found");
         }
         List<String> whiteList = accessTokenEntity.getWhiteList();
         if (Boolean.TRUE.equals(accessTokenEntity.getWhiteActive())
@@ -65,7 +68,6 @@ public class ChatApiService {
             }
         }
         Map<String, Object> extraData = new HashMap<>();
-        extraData.put("applicationId", accessTokenEntity.getApplicationId());
         extraData.put("chatUserType", ChatUserType.ANONYMOUS_USER.getKey());
         extraData.put("accessToken", accessToken);
         return chatTokenService.issueAnonymousToken(chatUserId, extraData);
@@ -122,10 +124,17 @@ public class ChatApiService {
     }
 
     /**
+     * 清空当前聊天用户在指定应用下的历史会话，对应 Python 版 HistoricalConversationView.BatchDelete。
+     */
+    public boolean clearConversation(String appId) {
+        String userId = StpKit.USER.getLoginIdAsString();
+        return applicationChatApi.clearByApplicationAndUser(appId, userId);
+    }
+
+    /**
      * 校验会话属于当前聊天用户，防止越权读取/修改/删除他人会话（IDOR）。
      */
-    public void checkChatOwner(String chatId) {
-        String appId = (String) StpKit.USER.getExtra("applicationId");
+    public void checkChatOwner(String appId,String chatId) {
         String userId = StpKit.USER.getLoginIdAsString();
         if (StringUtils.isBlank(appId) || StringUtils.isBlank(userId)
                 || !applicationChatApi.isOwnedBy(chatId, appId, userId)) {

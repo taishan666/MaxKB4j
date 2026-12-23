@@ -36,6 +36,22 @@ public interface IApplicationService extends IApplicationApi, IService<Applicati
 
     ApplicationEntity publish(String id, PublishDTO dto);
 
+    /**
+     * 将已发布应用上架到门户。
+     *
+     * @param id 应用 ID
+     * @return 上架后的应用详情
+     */
+    ApplicationVO portalUp(String id);
+
+    /**
+     * 从门户下架应用。
+     *
+     * @param id 应用 ID
+     * @return 下架后的应用详情
+     */
+    ApplicationVO portalDown(String id);
+
     List<ApplicationListVO> listApps(String folderId);
 
     /**

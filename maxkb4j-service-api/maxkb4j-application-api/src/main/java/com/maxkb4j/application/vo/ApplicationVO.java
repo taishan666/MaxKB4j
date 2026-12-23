@@ -58,6 +58,7 @@ public class ApplicationVO {
 
     private Date publishTime;
 
+    private Boolean isPortal;
 
     private String problemOptimizationPrompt;
 

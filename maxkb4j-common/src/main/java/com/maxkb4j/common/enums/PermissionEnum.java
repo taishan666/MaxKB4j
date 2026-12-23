@@ -107,6 +107,10 @@ public enum PermissionEnum {
     MODEL_EDIT(ResourceType.MODEL, ResourceGroup.MODEL, Operate.EDIT, 75,Permission.MANAGE),
     MODEL_DELETE(ResourceType.MODEL, ResourceGroup.MODEL, Operate.DELETE, 76,Permission.MANAGE),
     MODEL_RELATE_RESOURCE_VIEW(ResourceType.MODEL, ResourceGroup.MODEL, Operate.RELATE_VIEW, 77,Permission.MANAGE),
+
+    APPLICATION_PORTAL_UP(ResourceType.APPLICATION, ResourceGroup.APPLICATION, Operate.PORTAL_UP, 82, Permission.MANAGE),
+    APPLICATION_PORTAL_DOWN(ResourceType.APPLICATION, ResourceGroup.APPLICATION, Operate.PORTAL_DOWN, 83, Permission.MANAGE),
+    APPLICATION_EXPORT_SKILLS(ResourceType.APPLICATION, ResourceGroup.APPLICATION, Operate.EXPORT_SKILLS, 40, Permission.MANAGE),
     ;
 
     /**
@@ -159,8 +163,8 @@ public enum PermissionEnum {
         return resourceGroup + ":w:" + AppConst.DEFAULT_ID + ":r:" + targetId;
     }
 
-    public Integer bit() {
-        return 1 << bitIndex;
+    public long bit() {
+        return 1L << bitIndex;
     }
 
 }

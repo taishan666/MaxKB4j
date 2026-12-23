@@ -23,6 +23,7 @@ public interface Operate {
     String API_KEY = "READ+API_KEY";
     String ACCESS = "READ+ACCESS";
     String PUBLIC_ACCESS = "READ+PUBLIC_ACCESS";
+    String EXPORT_SKILLS = "READ+EXPORT_SKILLS";
     String CLEAR_POLICY = "READ+CLEAR_POLICY";
     String ANNOTATION = "READ+ANNOTATION";
     String TAG = "READ+TAG";
@@ -30,5 +31,7 @@ public interface Operate {
     String TRIGGER_EDIT = "READ+TRIGGER_EDIT";
     String TRIGGER_CREATE = "READ+TRIGGER_CREATE";
     String TRIGGER_DELETE = "READ+TRIGGER_DELETE";
+    String PORTAL_UP = "READ+PORTAL_UP";
+    String PORTAL_DOWN = "READ+PORTAL_DOWN";
 
 }

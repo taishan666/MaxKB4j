@@ -28,6 +28,11 @@ public interface IApplicationChatApi {
 
     Boolean deleteById(String chatId);
 
+    /**
+     * 清空指定用户在某应用下的历史会话（逻辑删除），对应 Python 版 HistoricalConversationView.BatchDelete。
+     */
+    boolean clearByApplicationAndUser(String appId, String chatUserId);
+
     IPage<ApplicationChatDTO> page(String appId, String userId, int current, int size);
 
     boolean updateDtoById(ApplicationChatDTO applicationChatDTO);

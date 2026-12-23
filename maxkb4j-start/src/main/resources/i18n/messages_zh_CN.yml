@@ -115,15 +115,15 @@ application:
   not:
     published: 应用未发布，请发布后使用。
     found: 未找到应用
-  app:
-    not:
-      found: 未找到应用
-    type:
+  portal:
+    up:
       not:
-        found: 未找到应用类型
+        published: 仅已发布的应用可以上架到门户
   file:
     format:
       error: 文件格式错误
+  export:
+    invalid_base_url: MaxKB 地址无效
 
 model:
   auth:

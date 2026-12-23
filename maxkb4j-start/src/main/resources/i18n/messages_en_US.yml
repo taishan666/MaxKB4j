@@ -115,15 +115,15 @@ application:
   not:
     published: The application has not been published. Please publish it before use.
     found: Application not found
-  app:
-    not:
-      found: No app was found
-    type:
+  portal:
+    up:
       not:
-        found: No appType was found
+        published: Only published applications can be published to Portal
   file:
     format:
       error: Invalid file format
+  export:
+    invalid_base_url: Invalid MaxKB address
 
 model:
   auth:

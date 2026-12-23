@@ -46,9 +46,16 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(chatAuthInterceptor)
                 .addPathPatterns("/chat/api/**")
                 .excludePathPatterns(
+                        // 门户公开查询（业务层按对话用户身份过滤可见应用），无需登录鉴权：
+                        // portalApplicationCategory / portalApplication / portalHistoricalConversation / portalConversationQuery
+                        "/chat/api/v3/portal/application/category",
+                        "/chat/api/v3/portal/application/*/*",
+                        "/chat/api/v3/portal/chat/*/*",
+                        "/chat/api/v3/portal/chat/*/*/*",
                         "/chat/api/profile",
                         // 应用访问令牌认证信息查询，内部自行校验 accessToken
                         "/chat/api/v3/profile",
+                        "/chat/api/v3/chat_user/profile",
                         // 匿名令牌换取入口，内部自行校验 accessToken
                         "/chat/api/v3/auth/anonymous",
                         // 对话用户本地登录与验证码，内部自行校验口令/验证码与 accessToken

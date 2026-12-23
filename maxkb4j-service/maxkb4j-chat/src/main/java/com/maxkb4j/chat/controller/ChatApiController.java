@@ -55,15 +55,6 @@ public class ChatApiController {
     private final IChatUserApiKeyApi chatUserApiKeyApi;
 
 
-
-    @Operation(summary = "获取应用的会话ID", description = "获取应用的会话ID(首次对话前，需要调用该接口，生成对话ID)")
-    @GetMapping("/open")
-    public R<String> chatOpen() {
-        String appId = (String) StpKit.USER.getExtra("applicationId");
-        String userId = StpKit.USER.getLoginIdAsString();
-        return R.data(chatApi.chatOpen(appId, false, userId));
-    }
-
     @Operation(summary = "聊天对话", description = "聊天对话")
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Object chatMessage(@PathVariable String id, @PathVariable String chatId, @Valid @RequestBody ChatParams chatParams) {
@@ -86,14 +77,14 @@ public class ChatApiController {
     @Hidden
     @GetMapping("/application/{appId}/chat/{chatId}/chat_record/{chatRecordId}")
     public R<ChatRecordVO> historicalConversation(@PathVariable String appId,@PathVariable String chatId, @PathVariable String chatRecordId) {
-        chatApiService.checkChatOwner(chatId);
+        chatApiService.checkChatOwner(appId,chatId);
         return R.data(chatRecordApi.getChatRecordVO(appId,chatId, chatRecordId));
     }
 
     @Hidden
     @PutMapping("/application/{appId}/chat/{chatId}")
     public R<Boolean> updateConversation(@PathVariable String appId,@PathVariable String chatId, @RequestBody ApplicationChatDTO chatDTO) {
-        chatApiService.checkChatOwner(chatId);
+        chatApiService.checkChatOwner(appId,chatId);
         chatDTO.setId(chatId);
         return R.status(chatApi.updateDtoById(chatDTO));
     }
@@ -101,8 +92,14 @@ public class ChatApiController {
     @Hidden
     @DeleteMapping("/application/{appId}/chat/{chatId}")
     public R<Boolean> deleteConversation(@PathVariable String appId,@PathVariable String chatId) {
-        chatApiService.checkChatOwner(chatId);
+        chatApiService.checkChatOwner(appId,chatId);
         return R.status(chatApi.deleteById(chatId));
+    }
+
+    @Hidden
+    @DeleteMapping("/application/{appId}/chat/clear")
+    public R<Boolean> clearConversation(@PathVariable String appId) {
+        return R.data(chatApiService.clearConversation(appId));
     }
 
     @Hidden
@@ -111,14 +108,14 @@ public class ChatApiController {
         // 分页 size 上限，防止单请求拉全表
         int maxSize = 100;
         size = Math.min(size, maxSize);
-        chatApiService.checkChatOwner(chatId);
+        chatApiService.checkChatOwner(appId,chatId);
         return R.data(chatRecordApi.chatRecordPage(chatId, current, size));
     }
 
     @Hidden
     @PutMapping("/application/{appId}/chat/{chatId}/chat_record/{chatRecordId}/vote")
     public R<Boolean> updateConversation(@PathVariable String appId,@PathVariable String chatId, @PathVariable String chatRecordId, @RequestBody ApplicationChatRecordDTO chatRecord) {
-        chatApiService.checkChatOwner(chatId);
+        chatApiService.checkChatOwner(appId,chatId);
         return R.status(chatApiService.updateConversation(chatId, chatRecordId, chatRecord));
     }
 
@@ -142,7 +139,7 @@ public class ChatApiController {
     @PostMapping("/application/{appId}/chat/{chatId}/share_chat")
     public R<Map<String, String>> shareChat(@PathVariable String appId, @PathVariable String chatId, @Valid @RequestBody ShareChatDTO dto) {
         // 仅允许会话属主为当前用户所属应用创建分享链接，防止分享他人会话内容
-        chatApiService.checkChatOwner(chatId);
+        chatApiService.checkChatOwner(appId,chatId);
         return R.data(chatApi.shareChat(appId, chatId, dto));
     }
 

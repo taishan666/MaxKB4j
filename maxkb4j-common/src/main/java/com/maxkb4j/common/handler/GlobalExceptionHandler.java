@@ -257,6 +257,14 @@ public class GlobalExceptionHandler {
         return R.fail(400, e.getMessage());
     }
 
+    @ExceptionHandler(InvalidSkillBaseUrlException.class)
+    @ResponseBody
+    public R<String> handleInvalidSkillBaseUrl(InvalidSkillBaseUrlException e, HttpServletResponse response) {
+        log.warn("导出Skills访问地址无效: {}", e.getMessage());
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        return R.fail(400, e.getMessage());
+    }
+
     @ExceptionHandler(RateLimitException.class)
     @ResponseBody
     public R<String> handleException(RateLimitException e) {
