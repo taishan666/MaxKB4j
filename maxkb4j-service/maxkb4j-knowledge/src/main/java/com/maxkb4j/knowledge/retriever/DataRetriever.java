@@ -2,6 +2,7 @@ package com.maxkb4j.knowledge.retriever;
 
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.maxkb4j.knowledge.consts.SearchType;
+import com.maxkb4j.knowledge.dto.ParagraphQuery;
 import com.maxkb4j.knowledge.retrieval.SearchMode;
 import com.maxkb4j.knowledge.retrieval.SearchRequest;
 import com.maxkb4j.knowledge.service.IDocumentService;
@@ -39,15 +40,14 @@ public class DataRetriever {
         this.searchOrchestrator = searchOrchestrator;
     }
 
-    public List<TextChunkVO> search(List<String> knowledgeIds, List<String> excludeParagraphIds,
-                                    String keyword, int maxResults, float minScore, String searchMode) {
-        SearchMode mode = resolveMode(searchMode);
+    public List<TextChunkVO> search(List<String> knowledgeIds, List<String> excludeParagraphIds, ParagraphQuery query) {
+        SearchMode mode = resolveMode(query.getSearchMode());
         SearchRequest request = new SearchRequest();
         request.setKnowledgeIds(knowledgeIds);
         request.setExcludeParagraphIds(excludeParagraphIds);
-        request.setQuery(keyword);
-        request.setTopK(maxResults);
-        request.setMinScore(minScore);
+        request.setQuery(query.getQueryText());
+        request.setTopK(query.getTopNumber());
+        request.setMinScore(query.getSimilarity());
         request.setMode(mode);
         List<String> excludeDocIds = documentService.getNoActiveDocIds(knowledgeIds);
         if (CollectionUtils.isNotEmpty(excludeDocIds)) {

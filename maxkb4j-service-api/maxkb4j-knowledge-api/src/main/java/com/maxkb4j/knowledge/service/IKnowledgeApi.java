@@ -1,5 +1,6 @@
 package com.maxkb4j.knowledge.service;
 
+import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.knowledge.dto.KnowledgeSimple;
 
 import java.util.List;
@@ -20,4 +21,6 @@ public interface IKnowledgeApi {
      * @return 已开启返回 true，知识库不存在或未开启返回 false
      */
     boolean isExternalServiceEnabled(String knowledgeId);
+
+    List<String> filterKnowledgeIds(List<String> knowledgeIds, ChatUserType chatUserType, String userId);
 }

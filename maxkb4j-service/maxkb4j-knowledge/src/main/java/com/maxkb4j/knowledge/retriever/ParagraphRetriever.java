@@ -1,8 +1,9 @@
 package com.maxkb4j.knowledge.retriever;
 
-import com.maxkb4j.common.mp.entity.KnowledgeSetting;
-import com.maxkb4j.knowledge.dto.DataSearchDTO;
+import com.maxkb4j.common.enums.ChatUserType;
+import com.maxkb4j.knowledge.dto.ParagraphQuery;
 import com.maxkb4j.knowledge.mapper.ParagraphMapper;
+import com.maxkb4j.knowledge.service.IKnowledgeApi;
 import com.maxkb4j.knowledge.service.IRetrieveApi;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
 import com.maxkb4j.knowledge.vo.TextChunkVO;
@@ -29,33 +30,27 @@ public class ParagraphRetriever implements IRetrieveApi {
 
     private final ParagraphMapper paragraphMapper;
     private final DataRetriever dataRetriever;
+    private final IKnowledgeApi knowledgeApi;
+
 
     @Override
-    public List<ParagraphRagVO> paragraphSearch(String question, List<String> knowledgeIds, List<String> excludeParagraphIds, KnowledgeSetting datasetSetting) {
-        return paragraphSearch(question, knowledgeIds, excludeParagraphIds, datasetSetting, null);
+    public List<ParagraphRagVO> authSearch(ChatUserType chatUserType, String userId, List<String> knowledgeIds, List<String> excludeParagraphIds, ParagraphQuery query) {
+        List<String> authKnowledgeIds= knowledgeApi.filterKnowledgeIds(knowledgeIds, chatUserType,userId);
+        return search(authKnowledgeIds, excludeParagraphIds, query);
     }
 
     @Override
-    public List<ParagraphRagVO> paragraphSearch(String question, List<String> knowledgeIds, List<String> excludeParagraphIds, KnowledgeSetting datasetSetting, Integer topNumber) {
-        DataSearchDTO dto = new DataSearchDTO();
-        dto.setQueryText(question);
-        dto.setSearchMode(datasetSetting.getSearchMode());
-        dto.setSimilarity(datasetSetting.getSimilarity());
-        dto.setTopNumber(topNumber != null ? topNumber : datasetSetting.getTopN());
-        dto.setExcludeParagraphIds(excludeParagraphIds);
-        return paragraphSearch(knowledgeIds, dto);
-    }
-
-    public List<ParagraphRagVO> paragraphSearch(List<String> knowledgeIds, DataSearchDTO dto) {
-        if (CollectionUtils.isEmpty(knowledgeIds)) {
+    public List<ParagraphRagVO> search(List<String> knowledgeIds,List<String> excludeParagraphIds, ParagraphQuery query) {
+        if (CollectionUtils.isEmpty(knowledgeIds)||Objects.isNull(query)) {
             return Collections.emptyList();
         }
-        // search 入参为基本类型，null 拆箱会 NPE；未传时兜底，内部调用路径（如应用检索配置缺省）同样生效
-        Float similarity = dto.getSimilarity() != null ? dto.getSimilarity() : DEFAULT_SIMILARITY;
-        Integer topNumber = dto.getTopNumber() != null ? dto.getTopNumber() : DEFAULT_TOP_NUMBER;
-        List<TextChunkVO> chunks = dataRetriever.search(knowledgeIds, dto.getExcludeParagraphIds(),
-                dto.getQueryText(), topNumber,
-                similarity, dto.getSearchMode());
+        if(Objects.isNull(query.getSimilarity())) {
+            query.setSimilarity(DEFAULT_SIMILARITY);
+        }
+        if(Objects.isNull(query.getTopNumber())) {
+            query.setTopNumber(DEFAULT_TOP_NUMBER);
+        }
+        List<TextChunkVO> chunks = dataRetriever.search(knowledgeIds, excludeParagraphIds, query);
         if (CollectionUtils.isEmpty(chunks)) {
             return Collections.emptyList();
         }
@@ -78,4 +73,5 @@ public class ParagraphRetriever implements IRetrieveApi {
                 .filter(Objects::nonNull)
                 .toList();
     }
+
 }

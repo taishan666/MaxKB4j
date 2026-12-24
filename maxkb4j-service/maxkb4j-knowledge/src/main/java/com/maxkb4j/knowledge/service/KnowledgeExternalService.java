@@ -29,7 +29,7 @@ public class KnowledgeExternalService {
      */
     private static final String CHAT_PATH = "/chat";
     private static final String TRANSPORT = "streamable_http";
-    private static final String AUTHORIZATION = "Bearer <APPLICATION_API_KEY>";
+    private static final String AUTHORIZATION = "Bearer <CHAT_USER_API_KEY>";
     private static final String RETRIEVE_PAYLOAD = "{\"query_text\": \"如何使用知识库？\", \"image_list\": [], "
             + "\"top_number\": 5, \"similarity\": 0, \"search_mode\": \"embedding\"}";
     /**

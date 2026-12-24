@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 @RequiredArgsConstructor
-@Component("chatFlowServiceImpl")
+@Component
 public class ChatFlowServiceImpl implements IChatService {
 
     private final IWorkFlowActuator workFlowActuator;

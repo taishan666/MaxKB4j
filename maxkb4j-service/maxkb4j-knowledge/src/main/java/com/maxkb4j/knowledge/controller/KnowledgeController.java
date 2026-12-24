@@ -7,31 +7,18 @@ import com.maxkb4j.common.annotation.RateLimit;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
-import com.maxkb4j.common.enums.RateLimitKeyType;
-import com.maxkb4j.model.form.BaseField;
 import com.maxkb4j.common.enums.PermissionEnum;
+import com.maxkb4j.common.enums.RateLimitKeyType;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
-import com.maxkb4j.knowledge.dto.DataSearchDTO;
-import com.maxkb4j.knowledge.dto.ExternalServiceSettingsDTO;
-import com.maxkb4j.knowledge.dto.GenerateProblemDTO;
-import com.maxkb4j.knowledge.dto.KnowledgeQuery;
-import com.maxkb4j.knowledge.dto.KnowledgeSaveDTO;
-import com.maxkb4j.knowledge.dto.KnowledgeSyncSettingDTO;
-import com.maxkb4j.knowledge.dto.KnowledgeVersionUpdateDTO;
-import com.maxkb4j.knowledge.dto.WebKnowledgeDTO;
+import com.maxkb4j.knowledge.dto.*;
 import com.maxkb4j.knowledge.entity.KnowledgeActionEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeVersionEntity;
 import com.maxkb4j.knowledge.handler.KnowledgeImportHandler;
-import com.maxkb4j.knowledge.retriever.ParagraphRetriever;
-import com.maxkb4j.knowledge.service.IKnowledgeService;
-import com.maxkb4j.knowledge.service.KnowledgeExportService;
-import com.maxkb4j.knowledge.service.KnowledgeExternalService;
-import com.maxkb4j.knowledge.service.KnowledgePublishService;
-import com.maxkb4j.knowledge.service.KnowledgeSyncSettingService;
-import com.maxkb4j.knowledge.service.KnowledgeWorkflowService;
+import com.maxkb4j.knowledge.service.*;
 import com.maxkb4j.knowledge.vo.*;
+import com.maxkb4j.model.form.BaseField;
 import com.maxkb4j.workflow.model.KnowledgeParams;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -60,7 +47,7 @@ public class KnowledgeController {
     private final KnowledgePublishService knowledgePublishService;
     private final KnowledgeExternalService knowledgeExternalService;
     private final KnowledgeSyncSettingService knowledgeSyncSettingService;
-    private final ParagraphRetriever retrieveService;
+    private final IRetrieveApi retrieveApi;
     private final KnowledgeImportHandler knowledgeImportHandler;
 
 
@@ -113,8 +100,8 @@ public class KnowledgeController {
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_HIT_TEST_READ)
     @PostMapping("/knowledge/{id}/hit_test")
-    public R<List<ParagraphRagVO>> hitTest(@PathVariable("id") String id, @Valid @RequestBody DataSearchDTO dto) {
-        return R.data(retrieveService.paragraphSearch(List.of(id), dto));
+    public R<List<ParagraphRagVO>> hitTest(@PathVariable("id") String id, @Valid @RequestBody ParagraphQuery query) {
+        return R.data(retrieveApi.search(List.of(id),List.of(), query));
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_EXTERNAL_SERVICE_READ)

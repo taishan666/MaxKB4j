@@ -29,6 +29,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.http.MediaType;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import reactor.core.publisher.Flux;
@@ -126,6 +127,9 @@ public class ToolController {
         if (StringUtils.isBlank(entity.getFolderId())) {
             entity.setFolderId(AppConst.DEFAULT_ID);
         }
+        if(CollectionUtils.isEmpty(dto.getInputFieldList())){
+            entity.setInputFieldList(List.of());
+        }
         entity.setUserId(userId);
         entity.setScope("WORKSPACE");
         if (toolService.mcpServerConfigValid(entity)) {
@@ -203,8 +207,8 @@ public class ToolController {
 
     @SaCheckPerm(PermissionEnum.TOOL_EDIT)
     @PutMapping("/tool/upload_skill_file")
-    public R<SkillFileVO> uploadSkillFile(MultipartFile file) throws IOException {
-        return R.data(toolService.uploadSkillFile(file));
+    public R<String> uploadSkillFile(MultipartFile file) throws IOException {
+        return R.data(toolService.uploadSkillFile(file).getFileId());
     }
 
     @SaCheckPerm(PermissionEnum.TOOL_EDIT)

@@ -36,13 +36,9 @@ public class DocumentExtractNode extends WorkflowNode {
     protected void execute() throws Exception {
         Params params = scope().params(Params.class);
         List<String> reference = params.getDocumentList();
-        if (reference == null || reference.size() < 2) {
-            throw new IllegalArgumentException("文档提取节点的 documentList 引用不完整");
-        }
-
         List<String> contentList = new ArrayList<>();
         List<DocumentSimple> documents = new ArrayList<>();
-        for (OssFile file : ossFiles(scope().resolve(reference))) {
+        for (OssFile file : ossFiles(reference)) {
             // 对象存储流占用连接与游标，必须显式关闭
             try (InputStream stream = ossFileApi.getStream(file.getFileId())) {
                 String text = documentParseApi.extractText(file.getName(), stream);
@@ -57,13 +53,6 @@ public class DocumentExtractNode extends WorkflowNode {
 
         detail().put(NodeField.CONTENT, content.split(SPLITTER));
         detail().put(NodeField.DOCUMENT_LIST, documents);
-    }
-
-    private List<OssFile> ossFiles(Object resolved) {
-        if (!(resolved instanceof List<?> list)) {
-            return List.of();
-        }
-        return list.stream().filter(OssFile.class::isInstance).map(OssFile.class::cast).toList();
     }
 
     /**

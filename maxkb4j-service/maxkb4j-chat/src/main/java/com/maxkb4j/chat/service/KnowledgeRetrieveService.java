@@ -4,13 +4,15 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONException;
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.application.dto.ApplicationApiKeyDTO;
-import com.maxkb4j.application.service.IApplicationApiKeyApi;
-import com.maxkb4j.common.mp.entity.KnowledgeSetting;
+import com.maxkb4j.common.domain.dto.OssFile;
+import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.knowledge.dto.KnowledgeSimple;
+import com.maxkb4j.knowledge.dto.ParagraphQuery;
 import com.maxkb4j.knowledge.service.IKnowledgeApi;
 import com.maxkb4j.knowledge.service.IRetrieveApi;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
+import com.maxkb4j.system.dto.ChatUserApiKeyDTO;
+import com.maxkb4j.system.service.IChatUserApiKeyApi;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,11 +24,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * 知识库对外检索接口（REST），对应 Python 的 retrieve_view。
@@ -45,9 +43,9 @@ public class KnowledgeRetrieveService {
     private static final String DEFAULT_SEARCH_MODE = "embedding";
     private static final Set<String> SEARCH_MODES = Set.of("embedding", "keywords", "blend");
     private static final Set<String> ALLOWED_FIELDS =
-            Set.of("query_text", "image_list", "top_number", "similarity", "search_mode");
+            Set.of("queryText", "imageList", "topNumber", "similarity", "searchMode");
 
-    private final IApplicationApiKeyApi applicationApiKeyApi;
+    private final IChatUserApiKeyApi chatUserApiKeyApi;
     private final IKnowledgeApi knowledgeApi;
     private final IRetrieveApi retrieveApi;
 
@@ -58,13 +56,12 @@ public class KnowledgeRetrieveService {
         try {
             checkOrigin(request);
             String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
-            authenticate(authorization);
+            ChatUserApiKeyDTO userApiKey=authenticate(authorization);
             KnowledgeSimple knowledge = authorizeExternal(knowledgeId);
             JSONObject data = readJson(request);
 
-            Map<String, Object> output = doRetrieve(knowledge, data);
-            // 检索可能包含耗时的向量/模型调用，返回前再次校验凭据与知识库发布状态
-            authenticate(authorization);
+            Map<String, Object> output = doRetrieve(userApiKey.getUserId(),knowledge, data);
+
             authorizeExternal(knowledgeId);
             return new RetrieveResult(200, headers(200), output);
         } catch (RetrievalException e) {
@@ -77,10 +74,10 @@ public class KnowledgeRetrieveService {
         }
     }
 
-    private Map<String, Object> doRetrieve(KnowledgeSimple knowledge, JSONObject data) {
+    private Map<String, Object> doRetrieve(String userId,KnowledgeSimple knowledge, JSONObject data) {
         checkFields(data);
         String queryText = readQueryText(data);
-        JSONArray imageList = readImageList(data);
+        List<OssFile> imageList = readImageList(data);
         if (imageList != null && !imageList.isEmpty()) {
             throw new RetrievalException("invalid_request",
                     "Image retrieval is not supported by this implementation.", 400);
@@ -92,17 +89,13 @@ public class KnowledgeRetrieveService {
         float similarity = readSimilarity(data);
         String searchMode = readSearchMode(data);
 
-        KnowledgeSetting setting = new KnowledgeSetting();
-        setting.setTopN(topNumber);
-        setting.setSimilarity(similarity);
-        // Python blend 对应 Java 的 hybrid，keywords 在 Java 中同名
-        setting.setSearchMode("blend".equals(searchMode) ? "hybrid" : searchMode);
-        setting.setMaxParagraphCharNumber(MAX_QUERY_TEXT_LENGTH);
-        setting.setRerankEnable(false);
-        setting.setFallbackEnable(false);
-
-        List<ParagraphRagVO> paragraphs = retrieveApi.paragraphSearch(
-                queryText, List.of(knowledge.getId()), List.of(), setting, topNumber);
+        List<ParagraphRagVO> paragraphs = retrieveApi.authSearch(ChatUserType.CHAT_USER,userId,List.of(knowledge.getId()), List.of(), ParagraphQuery.builder()
+                        .queryText(queryText)
+                        .imageList(List.of())
+                        .searchMode("blend".equals(searchMode) ? "hybrid" : searchMode)
+                        .similarity(similarity)
+                        .topNumber(topNumber)
+                        .build());
 
         Map<String, Object> output = new LinkedHashMap<>();
         output.put("knowledge_id", knowledge.getId());
@@ -158,7 +151,7 @@ public class KnowledgeRetrieveService {
         return queryText;
     }
 
-    private JSONArray readImageList(JSONObject data) {
+    private List<OssFile> readImageList(JSONObject data) {
         if (!data.containsKey("image_list")) {
             return null;
         }
@@ -169,7 +162,7 @@ public class KnowledgeRetrieveService {
         if (imageList.size() > MAX_QUERY_IMAGE_COUNT) {
             throw new IllegalArgumentException("image_list is too long.");
         }
-        return imageList;
+        return imageList.toJavaList(OssFile.class);
     }
 
     private int readTopNumber(JSONObject data) {
@@ -210,7 +203,7 @@ public class KnowledgeRetrieveService {
     }
 
     private int readInteger(Object value, String field) {
-        if (value instanceof Boolean || !(value instanceof Number number)) {
+        if (!(value instanceof Number number)) {
             throw new IllegalArgumentException(field + " must be an integer.");
         }
         double numberValue = number.doubleValue();
@@ -235,7 +228,7 @@ public class KnowledgeRetrieveService {
         }
     }
 
-    private ApplicationApiKeyDTO authenticate(String authorization) {
+    private ChatUserApiKeyDTO authenticate(String authorization) {
         if (!StringUtils.hasText(authorization)) {
             throw new RetrievalException("authentication_required", "A chat user API key is required.", 401);
         }
@@ -244,7 +237,7 @@ public class KnowledgeRetrieveService {
                 || parts[1].length() < 16 || parts[1].length() > 1024) {
             throw new RetrievalException("invalid_api_key", "Invalid API key.", 401);
         }
-        ApplicationApiKeyDTO apiKey = applicationApiKeyApi.getBySecretKey(parts[1]);
+        ChatUserApiKeyDTO apiKey = chatUserApiKeyApi.getBySecretKey(parts[1]);
         if (apiKey == null || !Boolean.TRUE.equals(apiKey.getIsActive())) {
             throw new RetrievalException("invalid_api_key", "Invalid API key.", 401);
         }
@@ -253,7 +246,7 @@ public class KnowledgeRetrieveService {
 
     private KnowledgeSimple authorizeExternal(String knowledgeId) {
         KnowledgeSimple knowledge = knowledgeApi.getSimpleKnowledgeById(knowledgeId);
-        if (knowledge == null || !knowledgeApi.isExternalServiceEnabled(knowledgeId)) {
+        if (knowledge == null || knowledgeApi.isExternalServiceEnabled(knowledgeId)) {
             throw new RetrievalException("service_unavailable", "Retrieval service is unavailable.", 404);
         }
         return knowledge;

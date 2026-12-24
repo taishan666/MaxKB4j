@@ -8,8 +8,10 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.common.constant.AppConst;
+import com.maxkb4j.common.constant.Permission;
 import com.maxkb4j.common.constant.ResourceType;
 import com.maxkb4j.common.context.UserContext;
+import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.core.support.permission.DataPermissionSupport;
@@ -33,7 +35,9 @@ import com.maxkb4j.knowledge.vo.KnowledgeListVO;
 import com.maxkb4j.knowledge.vo.KnowledgeVO;
 import com.maxkb4j.system.constant.AuthTargetType;
 import com.maxkb4j.system.dto.TargetResource;
+import com.maxkb4j.system.service.IChatUserAuthorizeApi;
 import com.maxkb4j.system.service.IResourceMappingApi;
+import com.maxkb4j.user.service.IUserGroupResourcePermissionApi;
 import com.maxkb4j.user.service.IUserResourcePermissionApi;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -66,11 +70,19 @@ public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, Knowledge
      * 长事务持有连接/锁、或单条超大 IN/DELETE 触发数据库超时。
      */
     private static final int DELETE_CHUNK_SIZE = 200;
+
+    /**
+     * 知识库 meta 中控制是否开启访问授权的开关。
+     */
+    private static final String META_AUTHENTICATION = "authentication";
+
     private final ProblemMapper problemMapper;
     private final ParagraphMapper paragraphMapper;
     private final ProblemParagraphMapper problemParagraphMapper;
     private final IDocumentService documentService;
     private final IUserResourcePermissionApi userResourcePermissionApi;
+    private final IUserGroupResourcePermissionApi userGroupResourcePermissionApi;
+    private final IChatUserAuthorizeApi chatUserAuthorizeApi;
     private final DataPermissionSupport dataPermissionSupport;
     private final ApplicationEventPublisher eventPublisher;
     private final IDataStore compositeStore;
@@ -108,8 +120,60 @@ public class KnowledgeServiceImpl extends ServiceImpl<KnowledgeMapper, Knowledge
     @Override
     public boolean isExternalServiceEnabled(String knowledgeId) {
         KnowledgeEntity knowledge = baseMapper.selectById(knowledgeId);
-        return knowledge != null && knowledge.getExternalService() != null
-                && knowledge.getExternalService().getBooleanValue("enabled");
+        return knowledge == null || knowledge.getExternalService() == null
+                || !knowledge.getExternalService().getBooleanValue("enabled");
+    }
+
+    /**
+     * 按知识库授权开关过滤可检索的知识库ID，保持入参顺序。
+     *
+     * <ul>
+     *   <li>{@code meta.authentication} 非 true（缺省、false）时不过滤；</li>
+     *   <li>为 true 时，仅保留该用户有直接授权或用户组授权的知识库；</li>
+     *   <li>匿名访客不查询任何授权，只能访问未开授权的知识库。</li>
+     * </ul>
+     *
+     * @param userId    当前用户ID，匿名或为空时视为无授权
+     * @param chatUserType 用户类型
+     */
+    @Override
+    public List<String> filterKnowledgeIds(List<String> knowledgeIds, ChatUserType chatUserType, String userId) {
+        if (CollectionUtils.isEmpty(knowledgeIds)) {
+            return Collections.emptyList();
+        }
+        Set<String> authenticatedIds = this.lambdaQuery()
+                .select(KnowledgeEntity::getId, KnowledgeEntity::getMeta)
+                .in(KnowledgeEntity::getId, knowledgeIds)
+                .list()
+                .stream()
+                .filter(entity -> entity.getMeta() != null
+                        && entity.getMeta().getBooleanValue(META_AUTHENTICATION))
+                .map(KnowledgeEntity::getId)
+                .collect(Collectors.toSet());
+        if (authenticatedIds.isEmpty()) {
+            return knowledgeIds;
+        }
+        Set<String> authorizedIds = ChatUserType.ANONYMOUS_USER.equals(chatUserType) || !StringUtils.hasText(userId)
+                ? Set.of()
+                : authorizedKnowledgeIds(chatUserType, userId);
+        return knowledgeIds.stream()
+                .filter(id -> !authenticatedIds.contains(id) || authorizedIds.contains(id))
+                .toList();
+    }
+
+    /**
+     * 用户已授权的知识库ID：对话用户（个人 + 用户组）与系统用户（直接授权 + 用户组授权）取并集。
+     */
+    private Set<String> authorizedKnowledgeIds(ChatUserType chatUserType, String userId) {
+        Set<String> authorizedIds = new HashSet<>();
+        if (ChatUserType.CHAT_USER.equals(chatUserType)) {
+            authorizedIds.addAll(chatUserAuthorizeApi.listAuthorizedResourceIds(userId, AuthTargetType.KNOWLEDGE));
+        }
+        if (ChatUserType.SYSTEM_USER.equals(chatUserType)) {
+            authorizedIds.addAll(userResourcePermissionApi.getTargetIds(AuthTargetType.KNOWLEDGE, userId, Permission.VIEW));
+            authorizedIds.addAll(userGroupResourcePermissionApi.getTargetIds(AuthTargetType.KNOWLEDGE, userId, Permission.VIEW));
+        }
+        return authorizedIds;
     }
 
 

@@ -1,5 +1,6 @@
 package com.maxkb4j.workflow.nodes;
 
+import com.maxkb4j.common.domain.dto.OssFile;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.enums.NodeStatus;
 import com.maxkb4j.workflow.execution.CancelledException;
@@ -348,5 +349,17 @@ public abstract class WorkflowNode {
     private static String errorMessage(Throwable error) {
         String message = error.getMessage();
         return message == null || message.isBlank() ? error.toString() : message;
+    }
+
+    private List<OssFile> ossFiles(Object resolved) {
+        if (!(resolved instanceof List<?> list)) {
+            return List.of();
+        }
+        return list.stream().filter(OssFile.class::isInstance).map(OssFile.class::cast).toList();
+    }
+
+    protected List<OssFile> ossFiles(List<String> reference) {
+        Object resolved = scope().resolve(reference);
+        return resolved==null?List.of():ossFiles(resolved);
     }
 }

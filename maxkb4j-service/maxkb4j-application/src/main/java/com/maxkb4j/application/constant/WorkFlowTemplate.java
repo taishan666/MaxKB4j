@@ -6,6 +6,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.application.dto.LlmModelSetting;
 import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
+import com.maxkb4j.common.mp.entity.NoReferencesSetting;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
@@ -25,12 +26,13 @@ public class WorkFlowTemplate {
         KnowledgeSetting knowledgeSetting = application.getKnowledgeSetting();
         LlmModelSetting modelSetting = application.getModelSetting();
         // 未命中知识库时：开启兜底且配置了兜底回复走指定回复，否则走 AI 回复
-        String fallbackResponse = knowledgeSetting == null ? null : knowledgeSetting.getFallbackResponse();
-        boolean designatedAnswer = knowledgeSetting != null
-                && Boolean.TRUE.equals(knowledgeSetting.getFallbackEnable())
-                && StringUtils.isNotBlank(fallbackResponse);
+       // String fallbackResponse = knowledgeSetting == null ? null : knowledgeSetting.getFallbackResponse();
+        NoReferencesSetting noReferencesSetting=knowledgeSetting == null ? null : knowledgeSetting.getNoReferencesSetting();
+        boolean designatedAnswer = noReferencesSetting != null
+                && noReferencesSetting.getStatus() != null
+                && "designated_answer".equals(noReferencesSetting.getStatus());
         boolean aiQuestioning = !designatedAnswer;
-
+        String designatedAnswerValue = designatedAnswer?noReferencesSetting.getValue():"";
         // 基本信息：用户输入字段默认值（问题优化、未命中知识库是否 AI 回复）
         JSONArray userInputFieldList = nodeProperties(workflow, BASE_NODE_ID).getJSONArray("userInputFieldList");
         userInputFieldList.getJSONObject(0).put("defaultValue", Boolean.TRUE.equals(application.getProblemOptimization()));
@@ -99,7 +101,7 @@ public class WorkFlowTemplate {
         // 未命中知识库的指定回复
         if (designatedAnswer) {
             nodeData(workflow, DESIGNATED_REPLY_NODE_ID)
-                    .put("content", fallbackResponse.replace("{memory}", memoryReference));
+                    .put("content", designatedAnswerValue.replace("{memory}", memoryReference));
         }
 
         return workflow;

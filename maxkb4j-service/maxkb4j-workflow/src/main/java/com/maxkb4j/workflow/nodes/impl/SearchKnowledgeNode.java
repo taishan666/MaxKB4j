@@ -1,11 +1,15 @@
 package com.maxkb4j.workflow.nodes.impl;
-import com.maxkb4j.workflow.consts.WorkflowConstants.KnowledgeField;
-import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
+import com.maxkb4j.common.domain.dto.ChatState;
+import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
 import com.maxkb4j.core.support.RagContentInjector;
+import com.maxkb4j.knowledge.dto.ParagraphQuery;
 import com.maxkb4j.knowledge.service.IRetrieveApi;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
+import com.maxkb4j.workflow.consts.WorkflowConstants.KnowledgeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.enums.ValueType;
 import com.maxkb4j.workflow.logic.LfNode;
@@ -40,14 +44,22 @@ public class SearchKnowledgeNode extends WorkflowNode {
         Object rawQuestion = scope().resolve(params.getQuestionReferenceAddress());
         String question = rawQuestion == null ? null : rawQuestion.toString();
 
-        List<ParagraphRagVO> paragraphList = retrieveApi.paragraphSearch(
-                question, knowledgeIds, List.of(), knowledgeSetting);
+        ChatState chatState = chatState();
+        String userId = resolveUserId(chatState);
+        ChatUserType chatUserType = resolveChatUserType(chatState);
+        ParagraphQuery query = ParagraphQuery.builder()
+                .queryText(question)
+                .imageList(ossFiles(params.getImageList()))
+                .searchMode(knowledgeSetting.getSearchMode())
+                .similarity(knowledgeSetting.getSimilarity())
+                .topNumber(knowledgeSetting.getTopN())
+                .build();
+        List<ParagraphRagVO> paragraphList = retrieveApi.authSearch(chatUserType,userId,knowledgeIds, List.of(), query);
         List<ParagraphRagVO> hitList = paragraphList.stream()
                 .filter(ParagraphRagVO::returnIfSatisfied)
                 .toList();
 
-        int maxParagraphCharNumber = knowledgeSetting != null
-                && knowledgeSetting.getMaxParagraphCharNumber() != null
+        int maxParagraphCharNumber = knowledgeSetting.getMaxParagraphCharNumber() != null
                 ? knowledgeSetting.getMaxParagraphCharNumber()
                 : DEFAULT_MAX_PARAGRAPH_CHAR_NUMBER;
 
@@ -73,6 +85,40 @@ public class SearchKnowledgeNode extends WorkflowNode {
     }
 
     /**
+     * 对话执行上下文：知识库工作流等非对话场景可能没有。
+     */
+    private ChatState chatState() {
+        Object value = scope().parameter(ParamField.CHAT_STATE);
+        return value instanceof ChatState state ? state : null;
+    }
+
+    /**
+     * 当前对话用户 id：优先取摊平的工作流入参，缺失时回退到对话上下文。
+     */
+    private String resolveUserId(ChatState chatState) {
+        Object value = scope().parameter(ParamField.CHAT_USER_ID);
+        if (value != null && !value.toString().isBlank()) {
+            return value.toString();
+        }
+        return chatState == null ? null : chatState.getChatUserId();
+    }
+
+    /**
+     * 当前对话用户类型：优先取摊平的工作流入参，缺失时回退到对话上下文；
+     * 都没有时按匿名用户处理，不授予任何授权。
+     */
+    private ChatUserType resolveChatUserType(ChatState chatState) {
+        Object value = scope().parameter(ParamField.CHAT_USER_TYPE);
+        if (value instanceof ChatUserType type) {
+            return type;
+        }
+        if (value != null && !value.toString().isBlank()) {
+            return ChatUserType.fromKey(value.toString());
+        }
+        return chatState == null ? ChatUserType.ANONYMOUS_USER : chatState.getChatUserType();
+    }
+
+    /**
      * 命中直接返回处理方式的段落内容拼接。
      */
     private String joinHitContent(List<ParagraphRagVO> hitList) {
@@ -94,6 +140,7 @@ public class SearchKnowledgeNode extends WorkflowNode {
         private List<String> knowledgeIds;
         private KnowledgeSetting knowledgeSetting;
         private List<String> questionReferenceAddress;
+        private List<String> imageList;
         private String searchScopeType;
         private List<String> searchScopeReference;
         private Boolean showKnowledge;

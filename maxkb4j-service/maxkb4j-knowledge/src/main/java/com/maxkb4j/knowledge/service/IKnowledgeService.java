@@ -3,6 +3,7 @@ package com.maxkb4j.knowledge.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.knowledge.dto.KnowledgeQuery;
 import com.maxkb4j.knowledge.dto.ProblemBatchAssociation;
 import com.maxkb4j.knowledge.dto.WebKnowledgeDTO;
@@ -46,4 +47,6 @@ public interface IKnowledgeService extends IKnowledgeApi, IService<KnowledgeEnti
     boolean moveToFolder(String knowledgeId, String folderId);
 
     boolean batchAssociation(ProblemBatchAssociation dto);
+
+
 }

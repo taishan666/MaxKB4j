@@ -1,16 +1,20 @@
 package com.maxkb4j.chat.service;
 
+import cn.hutool.core.collection.CollUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONException;
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.application.dto.ApplicationApiKeyDTO;
-import com.maxkb4j.application.service.IApplicationApiKeyApi;
+import com.maxkb4j.common.domain.dto.OssFile;
+import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.mp.entity.KnowledgeSetting;
 import com.maxkb4j.knowledge.dto.KnowledgeSimple;
+import com.maxkb4j.knowledge.dto.ParagraphQuery;
 import com.maxkb4j.knowledge.service.IKnowledgeApi;
 import com.maxkb4j.knowledge.service.IRetrieveApi;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
+import com.maxkb4j.system.dto.ChatUserApiKeyDTO;
+import com.maxkb4j.system.service.IChatUserApiKeyApi;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,11 +26,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * 知识库 MCP（streamable HTTP）协议处理，对应 Python 的 knowledge_mcp_view / mcp_response。
@@ -43,7 +43,7 @@ public class KnowledgeMcpService {
     private static final String DEFAULT_PROTOCOL_VERSION = "2025-06-18";
     private static final Set<String> SEARCH_MODES = Set.of("embedding", "keywords", "blend");
 
-    private final IApplicationApiKeyApi applicationApiKeyApi;
+    private final IChatUserApiKeyApi chatUserApiKeyApi;
     private final IKnowledgeApi knowledgeApi;
     private final IRetrieveApi retrieveApi;
 
@@ -54,7 +54,7 @@ public class KnowledgeMcpService {
         Object requestId = null;
         try {
             checkOrigin(request);
-            authenticate(request.getHeader(HttpHeaders.AUTHORIZATION));
+            String userId=authenticate(request.getHeader(HttpHeaders.AUTHORIZATION));
             KnowledgeSimple knowledge = authorizeExternal(knowledgeId);
             JSONObject data = readJson(request);
 
@@ -73,8 +73,7 @@ public class KnowledgeMcpService {
             }
             boolean hasId = data.containsKey("id");
             requestId = data.get("id");
-            if (hasId && (requestId == null || requestId instanceof Boolean
-                    || !(requestId instanceof String || requestId instanceof Number))) {
+            if (hasId && (!(requestId instanceof String || requestId instanceof Number))) {
                 return rpcError(null, -32600, "Invalid request ID.", 200);
             }
             Object paramsObj = data.get("params");
@@ -94,7 +93,7 @@ public class KnowledgeMcpService {
                 case "initialize" -> result = initialize(params);
                 case "ping" -> result = Map.of();
                 case "tools/list" -> result = listTools(knowledge);
-                case "tools/call" -> result = callTool(params, knowledge.getId());
+                case "tools/call" -> result = callTool(params,userId, knowledge.getId());
                 default -> {
                     return rpcError(requestId, -32601, "Method not found.", 200);
                 }
@@ -126,7 +125,7 @@ public class KnowledgeMcpService {
         }
     }
 
-    private ApplicationApiKeyDTO authenticate(String authorization) {
+    private String authenticate(String authorization) {
         if (!StringUtils.hasText(authorization)) {
             throw new RetrievalException("authentication_required", "A chat user API key is required.", 401);
         }
@@ -135,16 +134,16 @@ public class KnowledgeMcpService {
                 || parts[1].length() < 16 || parts[1].length() > 1024) {
             throw new RetrievalException("invalid_api_key", "Invalid API key.", 401);
         }
-        ApplicationApiKeyDTO apiKey = applicationApiKeyApi.getBySecretKey(parts[1]);
+        ChatUserApiKeyDTO apiKey = chatUserApiKeyApi.getBySecretKey(parts[1]);
         if (apiKey == null || !Boolean.TRUE.equals(apiKey.getIsActive())) {
             throw new RetrievalException("invalid_api_key", "Invalid API key.", 401);
         }
-        return apiKey;
+        return apiKey.getUserId();
     }
 
     private KnowledgeSimple authorizeExternal(String knowledgeId) {
         KnowledgeSimple knowledge = knowledgeApi.getSimpleKnowledgeById(knowledgeId);
-        if (knowledge == null || !knowledgeApi.isExternalServiceEnabled(knowledgeId)) {
+        if (knowledge == null || knowledgeApi.isExternalServiceEnabled(knowledgeId)) {
             throw new RetrievalException("service_unavailable", "Retrieval service is unavailable.", 404);
         }
         return knowledge;
@@ -218,14 +217,14 @@ public class KnowledgeMcpService {
                 "url", Map.of("type", "string", "description", "Optional attachment metadata. The file_id selects the image.")));
 
         Map<String, Object> properties = new LinkedHashMap<>();
-        properties.put("query_text", Map.of("type", "string", "maxLength", MAX_QUERY_TEXT_LENGTH,
+        properties.put("queryText", Map.of("type", "string", "maxLength", MAX_QUERY_TEXT_LENGTH,
                 "description", "Search text. Optional when images are supplied."));
-        properties.put("image_list", Map.of("type", "array",
+        properties.put("imageList", Map.of("type", "array",
                 "description", "Images uploaded by the current chat user. Use embedding or blend search.",
                 "maxItems", MAX_QUERY_IMAGE_COUNT, "items", imageItem));
-        properties.put("top_number", Map.of("type", "integer", "minimum", 1, "maximum", 50, "default", 5));
+        properties.put("topNumber", Map.of("type", "integer", "minimum", 1, "maximum", 50, "default", 5));
         properties.put("similarity", Map.of("type", "number", "minimum", 0, "maximum", 1, "default", 0));
-        properties.put("search_mode", Map.of("type", "string", "enum", List.of("embedding", "keywords", "blend"),
+        properties.put("searchMode", Map.of("type", "string", "enum", List.of("embedding", "keywords", "blend"),
                 "default", "embedding"));
 
         Map<String, Object> schema = new LinkedHashMap<>();
@@ -234,12 +233,12 @@ public class KnowledgeMcpService {
         schema.put("required", List.of());
         schema.put("properties", properties);
         schema.put("anyOf", List.of(
-                Map.of("required", List.of("query_text"), "properties", Map.of("query_text", Map.of("pattern", "\\S"))),
-                Map.of("required", List.of("image_list"), "properties", Map.of("image_list", Map.of("minItems", 1)))));
+                Map.of("required", List.of("queryText"), "properties", Map.of("queryText", Map.of("pattern", "\\S"))),
+                Map.of("required", List.of("imageList"), "properties", Map.of("imageList", Map.of("minItems", 1)))));
         return schema;
     }
 
-    private Object callTool(JSONObject params, String knowledgeId) {
+    private Object callTool(JSONObject params, String userId,String knowledgeId) {
         String toolName = "knowledge_" + knowledgeId;
         if (!toolName.equals(params.getString("name"))) {
             throw new IllegalArgumentException("Unknown tool.");
@@ -250,33 +249,36 @@ public class KnowledgeMcpService {
         } catch (JSONException e) {
             return toolError("Invalid arguments.");
         }
-        return retrieveResult(knowledgeId, arguments == null ? new JSONObject() : arguments);
+        return retrieveResult(knowledgeId,userId, arguments == null ? new JSONObject() : arguments);
     }
 
-    private Object retrieveResult(String knowledgeId, JSONObject arguments) {
+    private Object retrieveResult(String knowledgeId, String userId,JSONObject arguments) {
         try {
-            String queryText = arguments.getString("query_text");
+            String queryText = arguments.getString("queryText");
             if (StringUtils.hasText(queryText) && queryText.length() > MAX_QUERY_TEXT_LENGTH) {
-                throw new IllegalArgumentException("query_text is too long.");
+                throw new IllegalArgumentException("queryText is too long.");
             }
-            JSONArray imageList = arguments.getJSONArray("image_list");
+            JSONArray jsonArray  = arguments.getJSONArray("imageList");
+            List<OssFile> imageList = CollUtil.isEmpty(jsonArray)
+                    ? Collections.emptyList()
+                    : jsonArray.toJavaList(OssFile.class);
             if (!StringUtils.hasText(queryText)) {
                 if (imageList != null && !imageList.isEmpty()) {
                     return toolError("Image-only retrieval is not supported by this implementation.");
                 }
-                throw new IllegalArgumentException("query_text or image_list is required.");
+                throw new IllegalArgumentException("queryText or imageList is required.");
             }
             if (imageList != null && imageList.size() > MAX_QUERY_IMAGE_COUNT) {
-                throw new IllegalArgumentException("image_list is too long.");
+                throw new IllegalArgumentException("imageList is too long.");
             }
 
             int topNumber = 5;
-            Object top = arguments.get("top_number");
+            Object top = arguments.get("topNumber");
             if (top instanceof Number number) {
                 topNumber = number.intValue();
             }
             if (topNumber < 1 || topNumber > 50) {
-                throw new IllegalArgumentException("top_number must be between 1 and 50.");
+                throw new IllegalArgumentException("topNumber must be between 1 and 50.");
             }
             float similarity = 0f;
             Object threshold = arguments.get("similarity");
@@ -286,12 +288,12 @@ public class KnowledgeMcpService {
             if (similarity < 0 || similarity > 1) {
                 throw new IllegalArgumentException("similarity must be between 0 and 1.");
             }
-            String searchMode = arguments.getString("search_mode");
+            String searchMode = arguments.getString("searchMode");
             if (!StringUtils.hasText(searchMode)) {
                 searchMode = "embedding";
             }
             if (!SEARCH_MODES.contains(searchMode)) {
-                throw new IllegalArgumentException("Invalid search_mode.");
+                throw new IllegalArgumentException("Invalid searchMode.");
             }
             // Python blend 对应 Java 的 hybrid，keywords 在 Java 中同名
             String javaSearchMode = "blend".equals(searchMode) ? "hybrid" : searchMode;
@@ -299,12 +301,13 @@ public class KnowledgeMcpService {
             setting.setTopN(topNumber);
             setting.setSimilarity(similarity);
             setting.setSearchMode(javaSearchMode);
-            setting.setMaxParagraphCharNumber(MAX_QUERY_TEXT_LENGTH);
-            setting.setRerankEnable(false);
-            setting.setFallbackEnable(false);
-
-            List<ParagraphRagVO> paragraphs = retrieveApi.paragraphSearch(
-                    queryText, List.of(knowledgeId), List.of(), setting, topNumber);
+            List<ParagraphRagVO> paragraphs = retrieveApi.authSearch(ChatUserType.CHAT_USER,userId,List.of(knowledgeId), List.of(), ParagraphQuery.builder()
+                    .queryText(queryText)
+                    .imageList(List.of())
+                    .searchMode("blend".equals(searchMode) ? "hybrid" : searchMode)
+                    .similarity(similarity)
+                    .topNumber(topNumber)
+                    .build());
             List<Map<String, Object>> hits = paragraphs.stream().map(paragraph -> {
                 Map<String, Object> hit = new LinkedHashMap<>();
                 hit.put("paragraph_id", paragraph.getId());

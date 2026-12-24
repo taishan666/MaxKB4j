@@ -39,7 +39,7 @@ public class SpeechToTextNode extends WorkflowNode {
         STTModel sttModel = modelProviderApi.buildSTTModel(
                 modelConfig.getModelId(), modelConfig.getModelParamsSetting());
 
-        List<OssFile> audioFiles = ossFiles(scope().resolve(params.getAudioList()));
+        List<OssFile> audioFiles = ossFiles(params.getAudioList());
         List<String> answerTexts = new ArrayList<>();
         List<String> contents = new ArrayList<>();
 
@@ -61,12 +61,6 @@ public class SpeechToTextNode extends WorkflowNode {
         scope().write(NodeField.RESULT, answer);
     }
 
-    private List<OssFile> ossFiles(Object resolved) {
-        if (!(resolved instanceof List<?> list)) {
-            return List.of();
-        }
-        return list.stream().filter(OssFile.class::isInstance).map(OssFile.class::cast).toList();
-    }
 
     /**
      * 语音转文字节点参数。
