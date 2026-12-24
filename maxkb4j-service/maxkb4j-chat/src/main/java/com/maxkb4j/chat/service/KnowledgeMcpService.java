@@ -53,7 +53,6 @@ public class KnowledgeMcpService {
     public McpResult handle(HttpServletRequest request, String knowledgeId) {
         Object requestId = null;
         try {
-            checkOrigin(request);
             String userId=authenticate(request.getHeader(HttpHeaders.AUTHORIZATION));
             KnowledgeSimple knowledge = authorizeExternal(knowledgeId);
             JSONObject data = readJson(request);
@@ -108,20 +107,6 @@ public class KnowledgeMcpService {
         } catch (Exception e) {
             log.error("Knowledge MCP failed: {}", e.getMessage(), e);
             return rpcError(requestId, -32603, "Knowledge retrieval failed.", 503);
-        }
-    }
-
-    private void checkOrigin(HttpServletRequest request) {
-        String origin = request.getHeader(HttpHeaders.ORIGIN);
-        if (!StringUtils.hasText(origin)) {
-            return;
-        }
-        String scheme = request.getScheme();
-        int port = request.getServerPort();
-        boolean defaultPort = ("http".equals(scheme) && port == 80) || ("https".equals(scheme) && port == 443);
-        String expected = scheme + "://" + request.getServerName() + (defaultPort ? "" : ":" + port);
-        if (!origin.equals(expected)) {
-            throw new RetrievalException("invalid_origin", "Origin is not allowed.", 403);
         }
     }
 

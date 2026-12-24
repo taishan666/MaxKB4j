@@ -65,10 +65,10 @@ public class WebConfig implements WebMvcConfigurer {
                         "/chat/api/v3/portal/profile",
                         // 公开的第三方嵌入脚本
                         "/chat/api/embed",
-                        // 应用 MCP 协议端点，服务内部自行校验 API Key 与 JSON-RPC 参数
+                        // 应用 MCP 协议端点，控制器校验门户开关与跨域白名单，服务内部校验 API Key 与 JSON-RPC 参数
                         "/chat/api/v3/mcp",
                         "/chat/api/v3/application/*/mcp",
-                        // 知识库 MCP 端点，服务内部自行校验 API Key、Origin 与 JSON-RPC 参数
+                        // 知识库 MCP 端点，控制器校验门户开关与跨域白名单，服务内部校验 API Key 与 JSON-RPC 参数
                         "/chat/api/v3/knowledge/*/mcp",
                         // 知识库对外检索端点，服务内部自行校验 API Key、Origin 与请求参数
                         "/chat/api/v3/knowledge/*/retrieve",

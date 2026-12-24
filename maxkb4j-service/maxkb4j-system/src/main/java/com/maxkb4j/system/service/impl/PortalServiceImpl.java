@@ -60,6 +60,34 @@ public class PortalServiceImpl extends ServiceImpl<PortalMapper, PortalEntity> i
     }
 
     @Override
+    public boolean isEnableAgentMcpService() {
+        PortalEntity portal = getPortalInfo();
+        return portal != null && Boolean.TRUE.equals(portal.getEnableAgentMcpService());
+    }
+
+    @Override
+    public boolean isEnableKnowledgeBaseApi() {
+        PortalEntity portal = getPortalInfo();
+        return portal != null && Boolean.TRUE.equals(portal.getEnableKnowledgeBaseApi());
+    }
+
+    @Override
+    public List<String> getCorsAllowedOrigins() {
+        PortalEntity portal = getPortalInfo();
+        if (portal == null || !Boolean.TRUE.equals(portal.getEnableCors())) {
+            return null;
+        }
+        List<String> crossDomainList = portal.getCrossDomainList();
+        if (crossDomainList == null) {
+            return List.of();
+        }
+        return crossDomainList.stream()
+                .filter(StringUtils::isNotBlank)
+                .map(String::trim)
+                .toList();
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public PortalEntity savePortalInfo(PortalEntity entity) {
         PortalEntity existing = lambdaQuery().one();

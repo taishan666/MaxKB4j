@@ -16,9 +16,13 @@ public final class KnowledgeType {
      */
     public static final int WEB = 1;
     /**
+     * 飞书类型
+     */
+    public static final int LARK = 2;
+    /**
      * 工作流类型
      */
-    public static final int WORKFLOW = 2;
+    public static final int WORKFLOW = 4;
     private KnowledgeType() {
     }
 
