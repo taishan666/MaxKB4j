@@ -41,7 +41,9 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author tarzan
@@ -132,6 +134,15 @@ public class KnowledgeController {
      */
     private String currentBaseUrl() {
         return ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+    }
+
+    @SaCheckPerm(PermissionEnum.KNOWLEDGE_MCP_CONFIG)
+    @GetMapping("/knowledge/{id}/mcp_config")
+    public R<Map<String, Object>> mcpConfig(@PathVariable("id") String id) {
+        ExternalServiceVO settings = knowledgeExternalService.getSettings(id, currentBaseUrl());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("mcp_config", settings.getMcpConfig() == null ? Map.of() : settings.getMcpConfig());
+        return R.data(data);
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_SCHEDULED_SYNC_READ)

@@ -6,4 +6,5 @@ import lombok.Data;
 public class ResourcePermissionUpdateVO {
     private String userId;
     private String permission;
+    private Boolean includeChildren;
 }

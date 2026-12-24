@@ -23,6 +23,8 @@ public interface IUserResourcePermissionService extends IUserResourcePermissionA
 
     List<UserResourcePermissionVO> userResourcePermissionList(String userId, String type, String name, String[] permissions);
 
+    List<ResourceUserPermissionVO> resourceUserPermissionList(String target, String type, String username, String nickname, String[] permissions);
+
     IPage<ResourceUserPermissionVO> resourceUserPermissionPage(String resourceId, String type, int current, int size, String nickname, String username, String[] permissions);
 
     boolean userPermissionUpdate(String userId, String resourceType, List<UserPermissionUpdateVO> list);

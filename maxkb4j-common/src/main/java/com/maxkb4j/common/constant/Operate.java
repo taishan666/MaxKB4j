@@ -33,5 +33,6 @@ public interface Operate {
     String TRIGGER_DELETE = "READ+TRIGGER_DELETE";
     String PORTAL_UP = "READ+PORTAL_UP";
     String PORTAL_DOWN = "READ+PORTAL_DOWN";
+    String MCP_CONFIG = "READ+MCP_CONFIG";
 
 }

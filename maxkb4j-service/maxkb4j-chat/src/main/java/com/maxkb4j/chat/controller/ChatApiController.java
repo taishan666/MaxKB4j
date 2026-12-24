@@ -42,6 +42,12 @@ public class ChatApiController {
     private final IApplicationChatRecordApi chatRecordApi;
     private final ChatApiService chatApiService;
 
+    @Operation(summary = "获取应用的会话ID", description = "获取应用的会话ID(首次对话前，需要调用该接口，生成对话ID)")
+    @GetMapping("/application/{appId}/open")
+    public R<String> chatOpen(@PathVariable String appId) {
+        String userId = StpKit.USER.getLoginIdAsString();
+        return R.data(chatApi.chatOpen(appId, false, userId));
+    }
 
     @Operation(summary = "聊天对话", description = "聊天对话")
     @PostMapping(path = "/application/{id}/chat/{chatId}/chat_message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

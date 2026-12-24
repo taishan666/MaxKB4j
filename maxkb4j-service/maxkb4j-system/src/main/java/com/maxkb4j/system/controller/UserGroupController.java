@@ -49,7 +49,12 @@ public class UserGroupController {
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
     @DeleteMapping("/system/workspace/default/user_group/{groupId}")
+    @Transactional(rollbackFor = Exception.class)
     public R<Boolean> userGroup(@PathVariable("groupId") String groupId) {
+        // 先清理分组成员关联，避免删除分组时被外键约束拦截
+        userGroupRelationService.lambdaUpdate()
+                .eq(SystemUserGroupRelationEntity::getGroupId, groupId)
+                .remove();
         return R.data(userGroupService.removeById(groupId));
     }
 

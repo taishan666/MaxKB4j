@@ -103,41 +103,83 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
                 UserResourcePermissionEntity::getTargetId);
     }
 
-    public IPage<ResourceUserPermissionVO> resourceUserPermissionPage(String resourceId, String type, int current, int size, String nickname, String username, String[] permissions) {
+    @Override
+    public List<ResourceUserPermissionVO> resourceUserPermissionList(String target, String type, String username, String nickname, String[] permissions) {
+        String authTargetType = normalizeAuthTargetType(type);
         Set<String> permissionFilter = toPermissionSet(permissions);
-        LambdaQueryWrapper<UserEntity> userWrapper = Wrappers.<UserEntity>lambdaQuery()
+        LambdaQueryWrapper<UserEntity> userWrapper = buildUserPermissionWrapper(nickname, username);
+        // 无权限过滤时只加载返回用户的权限，避免全量拉取该资源的所有权限记录
+        if (permissionFilter.isEmpty()) {
+            List<UserEntity> users = userMapper.selectList(userWrapper);
+            Map<String, String> permissionMap = loadResourcePermissionMap(target, authTargetType,
+                    users.stream().map(UserEntity::getId).toList());
+            return users.stream().map(e -> buildUserPermissionVO(e, authTargetType, permissionMap)).toList();
+        }
+        // 有权限过滤时需全量权限记录计算 include/exclude ID 集合
+        Map<String, String> permissionMap = resolveResourcePermissionMap(target, authTargetType);
+        ResourcePermissionQuerySupport.PermissionIdFilter filter = ResourcePermissionQuerySupport.buildPermissionIdFilter(permissionMap, permissionFilter);
+        if (filter.emptyResult()) {
+            return List.of();
+        }
+        applyPermissionIdFilter(userWrapper, filter);
+        return userMapper.selectList(userWrapper).stream()
+                .map(e -> buildUserPermissionVO(e, authTargetType, permissionMap))
+                .toList();
+    }
+
+    @Override
+    public IPage<ResourceUserPermissionVO> resourceUserPermissionPage(String resourceId, String type, int current, int size, String nickname, String username, String[] permissions) {
+        String authTargetType = normalizeAuthTargetType(type);
+        Set<String> permissionFilter = toPermissionSet(permissions);
+        LambdaQueryWrapper<UserEntity> userWrapper = buildUserPermissionWrapper(nickname, username);
+        // 无权限过滤时 VO 仅需本页用户的权限，先分页再按本页 ID 批量加载，避免全量拉取该资源的所有权限记录
+        if (permissionFilter.isEmpty()) {
+            Page<UserEntity> userPage = userMapper.selectPage(new Page<>(current, size), userWrapper);
+            List<String> pageUserIds = userPage.getRecords().stream().map(UserEntity::getId).toList();
+            Map<String, String> pagePermissionMap = loadResourcePermissionMap(resourceId, authTargetType, pageUserIds);
+            return BeanUtil.copyPage(userPage, e -> buildUserPermissionVO(e, authTargetType, pagePermissionMap));
+        }
+        // 有权限过滤时需全量权限记录计算 include/exclude ID 集合
+        Map<String, String> permissionMap = resolveResourcePermissionMap(resourceId, authTargetType);
+        ResourcePermissionQuerySupport.PermissionIdFilter filter = ResourcePermissionQuerySupport.buildPermissionIdFilter(permissionMap, permissionFilter);
+        if (filter.emptyResult()) {
+            return new Page<>(current, size, 0);
+        }
+        applyPermissionIdFilter(userWrapper, filter);
+        Page<UserEntity> userPage = userMapper.selectPage(new Page<>(current, size), userWrapper);
+        return BeanUtil.copyPage(userPage, e -> buildUserPermissionVO(e, authTargetType, permissionMap));
+    }
+
+    private LambdaQueryWrapper<UserEntity> buildUserPermissionWrapper(String nickname, String username) {
+        return Wrappers.<UserEntity>lambdaQuery()
                 .select(UserEntity::getId, UserEntity::getNickname, UserEntity::getUsername)
                 .eq(UserEntity::getIsActive, true)
                 .ne(UserEntity::getId, userContext.getUserId())
                 .like(StringUtils.isNotBlank(nickname), UserEntity::getNickname, nickname)
                 .like(StringUtils.isNotBlank(username), UserEntity::getUsername, username)
                 .orderByAsc(UserEntity::getCreateTime);
-        // 无权限过滤时 VO 仅需本页用户的权限，先分页再按本页 ID 批量加载，避免全量拉取该资源的所有权限记录
-        if (permissionFilter.isEmpty()) {
-            Page<UserEntity> userPage = userMapper.selectPage(new Page<>(current, size), userWrapper);
-            List<String> pageUserIds = userPage.getRecords().stream().map(UserEntity::getId).toList();
-            Map<String, String> pagePermissionMap = loadResourcePermissionMap(resourceId, type, pageUserIds);
-            return BeanUtil.copyPage(userPage, e -> buildUserPermissionVO(e, type, pagePermissionMap));
+    }
+
+    private void applyPermissionIdFilter(LambdaQueryWrapper<UserEntity> wrapper, ResourcePermissionQuerySupport.PermissionIdFilter filter) {
+        if (CollectionUtils.isNotEmpty(filter.includeIds())) {
+            wrapper.in(UserEntity::getId, filter.includeIds());
         }
-        // 有权限过滤时需全量权限记录计算 include/exclude ID 集合
-        Map<String, String> permissionMap = resolvePermissionMap(
+        if (CollectionUtils.isNotEmpty(filter.excludeIds())) {
+            wrapper.notIn(UserEntity::getId, filter.excludeIds());
+        }
+    }
+
+    private Map<String, String> resolveResourcePermissionMap(String resourceId, String type) {
+        return resolvePermissionMap(
                 Wrappers.<UserResourcePermissionEntity>lambdaQuery()
                         .eq(UserResourcePermissionEntity::getTargetId, resourceId)
                         .eq(UserResourcePermissionEntity::getAuthTargetType, type)
                         .eq(UserResourcePermissionEntity::getWorkspaceId, AppConst.DEFAULT_ID),
                 UserResourcePermissionEntity::getUserId);
-        ResourcePermissionQuerySupport.PermissionIdFilter filter = ResourcePermissionQuerySupport.buildPermissionIdFilter(permissionMap, permissionFilter);
-        if (filter.emptyResult()) {
-            return new Page<>(current, size, 0);
-        }
-        if (CollectionUtils.isNotEmpty(filter.includeIds())) {
-            userWrapper.in(UserEntity::getId, filter.includeIds());
-        }
-        if (CollectionUtils.isNotEmpty(filter.excludeIds())) {
-            userWrapper.notIn(UserEntity::getId, filter.excludeIds());
-        }
-        Page<UserEntity> userPage = userMapper.selectPage(new Page<>(current, size), userWrapper);
-        return BeanUtil.copyPage(userPage, e -> buildUserPermissionVO(e, type, permissionMap));
+    }
+
+    private String normalizeAuthTargetType(String type) {
+        return type == null ? null : type.replace("_FOLDER", "");
     }
 
     /**
@@ -201,12 +243,13 @@ public class UserResourcePermissionServiceImpl extends ServiceImpl<UserResourceP
 
     @Transactional(rollbackFor = Exception.class)
     public boolean resourcePermissionUpdate(String resourceId, String resourceType, List<ResourcePermissionUpdateVO> list) {
+        String authTargetType = normalizeAuthTargetType(resourceType);
         List<String> userIds = list.stream().map(ResourcePermissionUpdateVO::getUserId).toList();
-        this.remove(Wrappers.<UserResourcePermissionEntity>lambdaUpdate().eq(UserResourcePermissionEntity::getTargetId, resourceId).eq(UserResourcePermissionEntity::getAuthTargetType, resourceType).in(UserResourcePermissionEntity::getUserId, userIds));
+        this.remove(Wrappers.<UserResourcePermissionEntity>lambdaUpdate().eq(UserResourcePermissionEntity::getTargetId, resourceId).eq(UserResourcePermissionEntity::getAuthTargetType, authTargetType).in(UserResourcePermissionEntity::getUserId, userIds));
         List<UserResourcePermissionEntity> saveList = list.stream().map(vo -> {
             UserResourcePermissionEntity entity = new UserResourcePermissionEntity();
             entity.setWorkspaceId(AppConst.DEFAULT_ID);
-            entity.setAuthTargetType(resourceType);
+            entity.setAuthTargetType(authTargetType);
             entity.setTargetId(resourceId);
             entity.setUserId(vo.getUserId());
             PermissionDef permissionDef = PermissionDefUtil.get(vo.getPermission());

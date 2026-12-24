@@ -35,12 +35,6 @@ public class ApplicationChatMessageController {
     private final UserContext userContext;
 
     @SaCheckPerm(PermissionEnum.APPLICATION_READ)
-    @GetMapping("/application/{id}/open")
-    public R<String> open(@PathVariable("id") String id) {
-        return R.data(chatService.chatOpen(id, true,userContext.getUserId()));
-    }
-
-    @SaCheckPerm(PermissionEnum.APPLICATION_READ)
     @GetMapping("/application/{id}/historical_conversation/{current}/{size}")
     public R<IPage<HistoricalConversation>> historicalConversation(@PathVariable("id") String id, @PathVariable("current") int current, @PathVariable("size") int size) {
         return R.data(chatService.historicalConversation(id, userContext.getUserId(), current, size));

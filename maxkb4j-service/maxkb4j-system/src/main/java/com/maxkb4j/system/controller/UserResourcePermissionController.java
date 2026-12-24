@@ -13,10 +13,13 @@ import com.maxkb4j.system.service.IUserService;
 import com.maxkb4j.system.service.IUserResourcePermissionService;
 import com.maxkb4j.system.vo.*;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * @author tarzan
@@ -52,6 +55,16 @@ public class UserResourcePermissionController {
     }
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
+    @GetMapping("/resource_user_permission/resource/{resourceId}/resource/{type}")
+    public R<List<ResourceUserPermissionVO>> resourceUserList(@PathVariable String resourceId, @PathVariable String type,
+                                                              String nickname, @RequestParam(value = "nick_name", required = false) String nickName,
+                                                              String username, String[] permission,
+                                                              @RequestParam(value = "permission[]", required = false) String[] permissionBracket) {
+        return R.data(userResourcePermissionService.resourceUserPermissionList(resourceId, type, username,
+                StringUtils.isNotBlank(nickname) ? nickname : nickName, mergePermissions(permission, permissionBracket)));
+    }
+
+    @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
     @GetMapping("/resource_user_permission/resource/{resourceId}/resource/{type}/{current}/{size}")
     public R<IPage<ResourceUserPermissionVO>> resourceUserPage(@PathVariable String resourceId, @PathVariable String type, @PathVariable int current, @PathVariable int size, String nickname, String username, String[] permission) {
         return R.data(userResourcePermissionService.resourceUserPermissionPage(resourceId, type, current, size, nickname, username, permission));
@@ -67,5 +80,11 @@ public class UserResourcePermissionController {
     @PutMapping("/user_resource_permission/user/{userId}/resource/{resourceType}")
     public R<Boolean> userPermissionUpdate(@PathVariable String userId, @PathVariable String resourceType, @RequestBody List<UserPermissionUpdateVO> list) {
         return R.status(userResourcePermissionService.userPermissionUpdate(userId, resourceType, list));
+    }
+
+    private String[] mergePermissions(String[] permission, String[] permissionBracket) {
+        return Stream.concat(permission == null ? Stream.empty() : Arrays.stream(permission),
+                        permissionBracket == null ? Stream.empty() : Arrays.stream(permissionBracket))
+                .toArray(String[]::new);
     }
 }

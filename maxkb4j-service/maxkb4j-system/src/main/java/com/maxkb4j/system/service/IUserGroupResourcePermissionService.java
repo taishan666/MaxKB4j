@@ -8,6 +8,7 @@ import com.maxkb4j.system.dto.UserGroupResourceAuthDTO;
 import com.maxkb4j.system.dto.UserResourceAuthDTO;
 import com.maxkb4j.system.entity.UserGroupResourcePermissionEntity;
 import com.maxkb4j.system.vo.ResourcePermissionVO;
+import com.maxkb4j.system.vo.ResourceUserGroupPermissionUpdateVO;
 import com.maxkb4j.system.vo.ResourceUserGroupPermissionVO;
 import com.maxkb4j.system.vo.ResourceUserGroupUserAuthVO;
 import com.maxkb4j.system.vo.UserPermissionUpdateVO;
@@ -20,6 +21,10 @@ public interface IUserGroupResourcePermissionService extends IUserGroupResourceP
     List<UserResourcePermissionVO> userGroupResourcePermissionList(String groupId, String type, String name, String[] permissions);
 
     Boolean userGroupPermissionUpdate(String groupId, String type, List<UserPermissionUpdateVO> list);
+
+    List<ResourceUserGroupPermissionVO> resourceUserGroupPermissionList(String target, String type, String name, String[] permissions);
+
+    boolean resourceUserGroupPermissionUpdate(String target, String type, List<ResourceUserGroupPermissionUpdateVO> list);
 
     IPage<ResourceUserGroupPermissionVO> resourceUserGroupPermissionPage(String resourceId, String type, int current, int size, String name, String[] permissions);
 

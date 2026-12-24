@@ -10,6 +10,7 @@ import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.constant.RoleConst;
+import com.maxkb4j.system.constant.UserSource;
 import com.maxkb4j.system.dto.ChatUserDTO;
 import com.maxkb4j.system.dto.ChatUserRePasswordDTO;
 import com.maxkb4j.system.dto.UserAddGroupDTO;
@@ -18,7 +19,6 @@ import com.maxkb4j.system.entity.UserGroupRelationEntity;
 import com.maxkb4j.system.service.IChatUserService;
 import com.maxkb4j.system.service.IUserGroupRelationService;
 import com.maxkb4j.system.vo.ChatUserVO;
-import com.maxkb4j.system.constant.UserSource;
 import com.maxkb4j.user.dto.UserQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -75,10 +76,12 @@ public class ChatUserController {
     @Transactional
     public R<Boolean> update(@PathVariable String id,@RequestBody ChatUserDTO dto) {
         dto.setId(id);
-        chatUserService.updateById(dto);
-        userGroupRelationService.lambdaUpdate().eq(UserGroupRelationEntity::getUserId,id).remove();
-        List<String> userGroupIds = dto.getUserGroupIds();
-        return R.data(userGroupRelationService.saveBatch(userGroupIds.stream().map(groupId -> UserGroupRelationEntity.builder().userId(dto.getId()).groupId(groupId).build()).toList()));
+        if (Objects.nonNull(dto.getUserGroupIds())) {
+            userGroupRelationService.lambdaUpdate().eq(UserGroupRelationEntity::getUserId,id).remove();
+            List<String> userGroupIds = dto.getUserGroupIds();
+            return R.data(userGroupRelationService.saveBatch(userGroupIds.stream().map(groupId -> UserGroupRelationEntity.builder().userId(id).groupId(groupId).build()).toList()));
+        }
+        return R.status(chatUserService.updateById(dto));
     }
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
