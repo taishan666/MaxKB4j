@@ -13,7 +13,7 @@ import com.maxkb4j.system.dto.ResetPasswordDTO;
 import com.maxkb4j.system.dto.UserLoginDTO;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.security.CaptchaSessionStore;
-import com.maxkb4j.system.security.PasswordService;
+import com.maxkb4j.system.security.PasswordHelper;
 import com.maxkb4j.system.service.IUserService;
 import com.wf.captcha.SpecCaptcha;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,7 +34,7 @@ import java.util.Objects;
 public class AuthController {
 
     private final IUserService userService;
-    private final PasswordService passwordService;
+    private final PasswordHelper passwordHelper;
     private final UserContext userContext;
     private final UserTokenRevokeCache tokenRevokeCache;
 
@@ -76,12 +76,12 @@ public class AuthController {
                     .select(UserEntity::getPassword)
                     .eq(UserEntity::getId, userId)
                     .one();
-            if (currentUser == null || !passwordService.matches(dto.getOldPassword(), currentUser.getPassword())) {
+            if (currentUser == null || !passwordHelper.matches(dto.getOldPassword(), currentUser.getPassword())) {
                 return R.fail(400, "auth.password.old.incorrect");
             }
             UserEntity user = new UserEntity();
             user.setId(userId);
-            user.setPassword(passwordService.encode(password));
+            user.setPassword(passwordHelper.encode(password));
             boolean updated = userService.updateById(user);
             if (updated) {
                 // stateless JWT 下 logout 无法使已签发令牌失效，修改口令后撤销存量令牌

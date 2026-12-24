@@ -1,9 +1,7 @@
 package com.maxkb4j.model.typehandler;
 
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.common.cache.SystemSettingStore;
-import com.maxkb4j.common.util.RSAUtil;
+import com.maxkb4j.common.security.RsaPayload;
 import com.maxkb4j.model.entity.ModelCredential;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +16,7 @@ import java.sql.SQLException;
 
 /**
  * 模型凭证加密 TypeHandler。
- * <p>作为 Spring Bean 注册并由 MyBatis 自动识别，构造函数注入 {@link SystemSettingStore}
+ * <p>作为 Spring Bean 注册并由 MyBatis 自动识别，构造函数注入 {@link RsaPayload}
  * 以读取 RSA 密钥对凭证进行加解密。</p>
  */
 @Slf4j
@@ -26,15 +24,14 @@ import java.sql.SQLException;
 @RequiredArgsConstructor
 public class ModelCredentialTypeHandler extends BaseTypeHandler<ModelCredential> {
 
-    private final SystemSettingStore systemSettingStore;
+    private final RsaPayload rsaPayload;
 
     @Override
     public void setNonNullParameter(PreparedStatement ps, int i, ModelCredential parameter, JdbcType jdbcType) throws SQLException {
         if (null != parameter) {
-            String publicKey = systemSettingStore.getPublicKey();
             String text;
             try {
-                text = RSAUtil.encryptPem(JSONObject.toJSONString(parameter), publicKey);
+                text = rsaPayload.encrypt(JSONObject.toJSONString(parameter));
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -62,14 +59,7 @@ public class ModelCredentialTypeHandler extends BaseTypeHandler<ModelCredential>
 
     private ModelCredential convert(String value) {
         if (notNull(value)) {
-            String privateKey = systemSettingStore.getPrivateKey();
-            String text;
-            try {
-                text = RSAUtil.rsaLongDecrypt(value, privateKey);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-            return JSON.parseObject(text, ModelCredential.class);
+            return rsaPayload.decryptObject(value, ModelCredential.class);
         }
         return null;
     }

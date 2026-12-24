@@ -4,7 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaIgnore;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.api.R;
-import com.maxkb4j.common.cache.SystemSettingStore;
+import com.maxkb4j.common.cache.SystemKeyStore;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.constant.RoleConst;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.*;
 public class SystemSettingController {
 
     private final ISystemSettingService systemSettingService;
-    private final SystemSettingStore systemSettingStore;
+    private final SystemKeyStore systemKeyStore;
 
     @SaIgnore
     @GetMapping("/profile")
@@ -33,7 +33,7 @@ public class SystemSettingController {
         json.put("edition", "CE");
         json.put("version", "v2.10.0 (build at 2026-06-23T15:28)");
         json.put("license_is_valid", false);
-        json.put("rsa", systemSettingStore.getPublicKey());
+        json.put("rsa", systemKeyStore.getPublicKey());
         return R.data(json);
     }
 

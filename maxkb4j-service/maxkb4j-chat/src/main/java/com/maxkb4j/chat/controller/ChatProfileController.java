@@ -9,7 +9,7 @@ import com.maxkb4j.application.vo.ApplicationVO;
 import com.maxkb4j.chat.service.ChatApiService;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.auth.constants.Edition;
-import com.maxkb4j.common.cache.SystemSettingStore;
+import com.maxkb4j.common.cache.SystemKeyStore;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.util.WebUtil;
 import com.maxkb4j.system.vo.ChatUserProfileVO;
@@ -49,7 +49,7 @@ public class ChatProfileController {
     private final IApplicationAccessTokenApi applicationAccessTokenApi;
     private final IApplicationApi applicationApi;
     private final ChatApiService chatApiService;
-    private final SystemSettingStore systemSettingStore;
+    private final SystemKeyStore systemKeyStore;
 
 
     /**
@@ -89,7 +89,7 @@ public class ChatProfileController {
         result.put("login_value", loginValue);
         result.put("configured_login_value", configuredLoginValue);
         result.put("default_value", null);
-        result.put("rsa_key", systemSettingStore.getPublicKey());
+        result.put("rsa_key", systemKeyStore.getPublicKey());
         result.put("custom_theme", customTheme);
         result.put("logo", application == null ? null : application.getIcon());
         result.put("edition", Edition.IS_EE ? "EE" : "CE");

@@ -1,8 +1,8 @@
 package com.maxkb4j.system.cache;
 
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.common.cache.SystemKeySetting;
-import com.maxkb4j.common.cache.SystemSettingStore;
+import com.maxkb4j.common.cache.SystemKey;
+import com.maxkb4j.common.cache.SystemKeyStore;
 import com.maxkb4j.common.enums.SettingType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,11 +14,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SystemSettingCacheServiceTest {
 
-    private SystemSettingStore store;
+    private SystemKeyStore store;
 
     @BeforeEach
     void setUp() {
-        store = new SystemSettingCacheService();
+        store = new SystemKeyCacheService();
     }
 
     @Test
@@ -34,8 +34,8 @@ class SystemSettingCacheServiceTest {
     @Test
     void keySetting_helpersReadThroughStore() {
         JSONObject meta = new JSONObject();
-        meta.put(SystemKeySetting.FIELD_PUBLIC_KEY, "pub-pem");
-        meta.put(SystemKeySetting.FIELD_ENCRYPTED_PRIVATE_KEY, "enc-priv-pem");
+        meta.put(SystemKey.FIELD_PUBLIC_KEY, "pub-pem");
+        meta.put(SystemKey.FIELD_ENCRYPTED_PRIVATE_KEY, "enc-priv-pem");
         store.put(SettingType.KEY.getType(), meta);
 
         assertThat(store.getPublicKey()).isEqualTo("pub-pem");

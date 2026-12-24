@@ -1,11 +1,10 @@
 package com.maxkb4j.start.listener;
 
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.common.cache.SystemKeySetting;
-import com.maxkb4j.common.cache.SystemSettingStore;
+import com.maxkb4j.common.cache.SystemKey;
+import com.maxkb4j.common.cache.SystemKeyStore;
 import com.maxkb4j.common.enums.SettingType;
 import com.maxkb4j.common.util.RSAUtil;
-import com.maxkb4j.system.dto.SystemSetting;
 import com.maxkb4j.system.service.ISystemSettingService;
 import com.maxkb4j.user.service.IUserApi;
 import lombok.RequiredArgsConstructor;
@@ -22,8 +21,6 @@ import java.net.UnknownHostException;
 import java.security.KeyPair;
 import java.security.PrivateKey;
 import java.security.PublicKey;
-import java.util.List;
-import java.util.Objects;
 
 /**
  * @author tarzan
@@ -37,31 +34,28 @@ public class StartedListener implements ApplicationListener<ApplicationStartedEv
     private final ISystemSettingService systemSettingService;
     private final IUserApi userApi;
     private final JwtSecretInitializer jwtSecretInitializer;
-    private final SystemSettingStore systemSettingStore;
+    private final SystemKeyStore systemKeyStore;
 
     @Override
     public void onApplicationEvent(@NonNull ApplicationStartedEvent event) {
         if (!userApi.existsUsers()) {
             userApi.createDefaultAdminUser();
         }
-        List<SystemSetting> systemSettings = systemSettingService.listAll();
-        if (systemSettings.stream().noneMatch(setting -> Objects.equals(setting.getType(), SettingType.KEY.getType()))) {
+        JSONObject keyMeta=systemSettingService.getSettingMeta(SettingType.KEY);
+        if (keyMeta==null) {
             try {
                 KeyPair keyPair = RSAUtil.generateRSAKeyPair();
                 PublicKey publicKey = keyPair.getPublic();
                 String publicKeyPem = RSAUtil.publicKeyPem(publicKey);
                 PrivateKey privateKey = keyPair.getPrivate();
                 String encryptPrivateKeyPem = RSAUtil.encryptPrivateKeyPem(privateKey);
-                JSONObject meta = new SystemKeySetting(publicKeyPem, encryptPrivateKeyPem).toMetaJson();
-                systemSettingService.saveOrUpdate(meta, SettingType.KEY);
-                systemSettingStore.put(SettingType.KEY.getType(), meta);
+                keyMeta=new SystemKey(publicKeyPem, encryptPrivateKeyPem).toMetaJson();
+                systemSettingService.saveOrUpdate(keyMeta, SettingType.KEY);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
         }
-        for (SystemSetting systemSetting : systemSettings) {
-            systemSettingStore.put(systemSetting.getType(), systemSetting.getMeta());
-        }
+        systemKeyStore.putKey(SystemKey.from(keyMeta));
         jwtSecretInitializer.initialize();
         printStartInfo(event);
     }

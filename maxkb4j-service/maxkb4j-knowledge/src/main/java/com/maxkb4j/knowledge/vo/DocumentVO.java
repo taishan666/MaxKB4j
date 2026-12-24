@@ -12,5 +12,6 @@ import java.util.List;
 public class DocumentVO extends DocumentEntity {
     private Integer paragraphCount;
     private Integer tagCount;
+    private String nickname;
     private List<TagEntity> tags;
 }

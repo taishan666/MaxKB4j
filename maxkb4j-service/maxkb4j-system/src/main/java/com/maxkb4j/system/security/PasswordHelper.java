@@ -5,6 +5,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+
 /**
  * 口令哈希服务。
  * <p>新写入一律使用 BCrypt（带盐、慢哈希）；校验时兼容存量无盐 MD5 哈希，
@@ -13,7 +16,7 @@ import org.springframework.stereotype.Component;
  * @author tarzan
  */
 @Component
-public class PasswordService {
+public class PasswordHelper {
 
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
@@ -39,6 +42,19 @@ public class PasswordService {
         }
         // 存量数据：无盐 MD5
         return SaSecureUtil.md5(rawPassword.toString()).equals(storedHash);
+    }
+
+    /**
+     * 校验口令：兼容 BCrypt、存量 MD5 以及管理端直接写入的明文口令。
+     */
+    public boolean verifyPassword(String rawPassword, String storedPassword) {
+        if (matches(rawPassword, storedPassword)) {
+            return true;
+        }
+        // 管理端新增/重置对话用户口令时按明文落库，此处常量时间比对以兼容存量数据
+        return storedPassword != null
+                && MessageDigest.isEqual(storedPassword.getBytes(StandardCharsets.UTF_8),
+                rawPassword.getBytes(StandardCharsets.UTF_8));
     }
 
     /**

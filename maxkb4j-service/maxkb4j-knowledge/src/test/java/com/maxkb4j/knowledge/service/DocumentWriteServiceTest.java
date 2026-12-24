@@ -1,15 +1,18 @@
 package com.maxkb4j.knowledge.service;
 
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
+import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
+import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.entity.ParagraphEntity;
 import com.maxkb4j.knowledge.entity.ProblemEntity;
 import com.maxkb4j.knowledge.entity.ProblemParagraphEntity;
 import com.maxkb4j.knowledge.event.DocumentIndexEvent;
 import com.maxkb4j.knowledge.mapper.DocumentMapper;
+import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -59,6 +62,10 @@ class DocumentWriteServiceTest {
     private ApplicationEventPublisher eventPublisher;
     @Mock
     private DocumentMapper documentMapper;
+    @Mock
+    private UserContext userContext;
+    @Mock
+    private KnowledgeMapper knowledgeMapper;
 
     @Spy
     @InjectMocks
@@ -85,6 +92,8 @@ class DocumentWriteServiceTest {
 
     @Test
     void batchCreateDocs_createsDocsParagraphsProblems_andPublishesIndexEvent() {
+        when(userContext.isLogin()).thenReturn(true);
+        when(userContext.getUserId()).thenReturn("user-1");
         stubExistingProblems(List.of());
         stubProblemLookup();
         stubParagraphCreation();
@@ -104,6 +113,7 @@ class DocumentWriteServiceTest {
         verify(documentWriteService).saveBatch(docsCaptor.capture());
         DocumentEntity savedDoc = docsCaptor.getValue().get(0);
         assertEquals(KNOWLEDGE_ID, savedDoc.getKnowledgeId());
+        assertEquals("user-1", savedDoc.getUserId());
         assertEquals("文档一", savedDoc.getName());
         assertEquals(Integer.valueOf(KnowledgeType.BASE), savedDoc.getType());
         assertEquals(6, savedDoc.getCharLength());
@@ -155,6 +165,22 @@ class DocumentWriteServiceTest {
         verify(problemParagraphService).saveBatch(problemParagraphsCaptor.capture());
         assertEquals("problem-exists", problemParagraphsCaptor.getValue().get(0).getProblemId());
         verify(eventPublisher).publishEvent(any(DocumentIndexEvent.class));
+    }
+
+    @Test
+    void batchCreateDocs_withoutLoginContext_fallsBackToKnowledgeCreator() {
+        when(userContext.isLogin()).thenReturn(false);
+        KnowledgeEntity knowledge = new KnowledgeEntity();
+        knowledge.setUserId("owner-1");
+        when(knowledgeMapper.selectById(KNOWLEDGE_ID)).thenReturn(knowledge);
+        stubExistingProblems(List.of());
+        doReturn(true).when(documentWriteService).saveBatch(anyList());
+
+        DocumentSimple doc = new DocumentSimple("文档", null);
+        documentWriteService.batchCreateDocs(KNOWLEDGE_ID, KnowledgeType.BASE, List.of(doc));
+
+        verify(documentWriteService).saveBatch(docsCaptor.capture());
+        assertEquals("owner-1", docsCaptor.getValue().get(0).getUserId());
     }
 
     private void stubExistingProblems(List<ProblemEntity> existing) {

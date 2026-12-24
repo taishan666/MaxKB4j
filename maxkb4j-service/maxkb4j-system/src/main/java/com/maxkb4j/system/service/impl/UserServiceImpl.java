@@ -8,7 +8,6 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.maxkb4j.common.cache.SystemSettingStore;
 import com.maxkb4j.common.cache.UserTokenRevokeCache;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.RoleConst;
@@ -16,6 +15,7 @@ import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.exception.LoginException;
 import com.maxkb4j.common.props.SystemProperties;
+import com.maxkb4j.common.security.RsaPayload;
 import com.maxkb4j.common.util.*;
 import com.maxkb4j.system.cache.AuthCodeCache;
 import com.maxkb4j.system.constant.UserLanguage;
@@ -26,7 +26,7 @@ import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.mapper.UserMapper;
 import com.maxkb4j.system.security.CaptchaSessionStore;
 import com.maxkb4j.system.security.LoginAttemptLimiter;
-import com.maxkb4j.system.security.PasswordService;
+import com.maxkb4j.system.security.PasswordHelper;
 import com.maxkb4j.system.service.IEmailService;
 import com.maxkb4j.system.service.IUserResourcePermissionService;
 import com.maxkb4j.system.service.IUserService;
@@ -69,12 +69,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     private final SystemProperties systemProperties;
     private final ClientIpResolver clientIpResolver;
     private final UserContext userContext;
-    private final PasswordService passwordService;
+    private final PasswordHelper passwordHelper;
     private final LoginAttemptLimiter loginAttemptLimiter;
     private final AuthCodeCache authCodeCache;
     private final IUserResourcePermissionService userResourcePermissionService;
     private final UserTokenRevokeCache tokenRevokeCache;
-    private final SystemSettingStore systemSettingStore;
+    private final RsaPayload rsaPayload;
 
 
     @Override
@@ -128,39 +128,20 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
 
 
     public String login(UserLoginDTO dto, HttpServletRequest request) {
-        if (StringUtils.isNotBlank(dto.getEncryptedData())) {
-            try {
-                String encryptedData = dto.getEncryptedData();
-                String text = RSAUtil.rsaLongDecrypt(encryptedData, systemSettingStore.getPrivateKey());
-                dto = JSON.parseObject(text, UserLoginDTO.class);
-            } catch (Exception e) {
-                throw new LoginException("login.password.decrypt.error");
-            }
-        }
-        if (StringUtils.isBlank(dto.getPassword())) {
+        UserLoginDTO loginDTO = decrypt(dto);
+        if (StringUtils.isBlank(loginDTO.getPassword())) {
             throw new LoginException("user.password.empty");
         }
-        HttpSession session = request.getSession();
-        // 多标签页可共存多个待验证验证码，任一次登录尝试都全部消费（一次性使用）
-        List<String> sessionCaptchas = CaptchaSessionStore.drain(session);
-        if (sessionCaptchas.isEmpty()) {
-            throw new LoginException("login.captcha.expired");
-        }
-        String submittedCaptcha = dto.getCaptcha();
-        boolean captchaMatched = StringUtils.isNotBlank(submittedCaptcha)
-                && sessionCaptchas.stream().anyMatch(c -> c.equalsIgnoreCase(submittedCaptcha));
-        if (!captchaMatched) {
-            throw new LoginException("login.captcha.error");
-        }
-        String limiterKey = buildLimiterKey(dto.getUsername());
+        verifyCaptcha(request.getSession(), loginDTO.getCaptcha());
+        String limiterKey = buildLimiterKey(loginDTO.getUsername());
         loginAttemptLimiter.checkLocked(limiterKey);
         UserEntity userEntity = this.lambdaQuery()
                 .select(UserEntity::getId, UserEntity::getIsActive, UserEntity::getLanguage, UserEntity::getPassword)
-                .eq(UserEntity::getUsername, dto.getUsername())
+                .eq(UserEntity::getUsername, loginDTO.getUsername())
                 .eq(UserEntity::getSource, UserSource.LOCAL)
                 .one();
         // 用户不存在与口令错误统一提示，避免用户名枚举
-        if (Objects.isNull(userEntity) || !passwordService.matches(dto.getPassword(), userEntity.getPassword())) {
+        if (Objects.isNull(userEntity) || !passwordHelper.matches(loginDTO.getPassword(), userEntity.getPassword())) {
             loginAttemptLimiter.recordFailure(limiterKey);
             throw new LoginException("login.user.not.exists");
         }
@@ -168,18 +149,54 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         if (!Boolean.TRUE.equals(userEntity.getIsActive())) {
             throw new LoginException("login.user.disabled");
         }
-        // 存量 MD5 口令验证通过后自动升级为 BCrypt
-        if (passwordService.isLegacyHash(userEntity.getPassword())) {
-            UserEntity upgrade = new UserEntity();
-            upgrade.setId(userEntity.getId());
-            upgrade.setPassword(passwordService.encode(dto.getPassword()));
-            this.updateById(upgrade);
-        }
+        upgradeLegacyHash(userEntity, loginDTO.getPassword());
         loginAttemptLimiter.recordSuccess(limiterKey);
         // 登录成功后立刻按用户表语言切换当前请求的返回消息
         LocaleContextHolder.setLocale(userEntity.getLanguage() != null && userEntity.getLanguage().toLowerCase().startsWith("en") ? Locale.US : Locale.SIMPLIFIED_CHINESE);
         StpKit.ADMIN.login(userEntity.getId());
         return StpKit.ADMIN.getTokenValue();
+    }
+
+    /**
+     * 存在 encryptedData 时以其解密结果为准。
+     */
+    private UserLoginDTO decrypt(UserLoginDTO dto) {
+        if (StringUtils.isBlank(dto.getEncryptedData())) {
+            return dto;
+        }
+        try {
+            return JSON.parseObject(rsaPayload.decryptText(dto.getEncryptedData()), UserLoginDTO.class);
+        } catch (Exception e) {
+            throw new LoginException("login.password.decrypt.error");
+        }
+    }
+
+    /**
+     * 校验并一次性消费 session 中的验证码。
+     */
+    private void verifyCaptcha(HttpSession session, String submittedCaptcha) {
+        // 多标签页可共存多个待验证验证码，任一次登录尝试都全部消费（一次性使用）
+        List<String> sessionCaptchas = CaptchaSessionStore.drain(session);
+        if (sessionCaptchas.isEmpty()) {
+            throw new LoginException("login.captcha.expired");
+        }
+        if (StringUtils.isBlank(submittedCaptcha)
+                || sessionCaptchas.stream().noneMatch(c -> c.equalsIgnoreCase(submittedCaptcha))) {
+            throw new LoginException("login.captcha.error");
+        }
+    }
+
+    /**
+     * 存量 MD5 口令验证通过后自动升级为 BCrypt。
+     */
+    private void upgradeLegacyHash(UserEntity userEntity, String rawPassword) {
+        if (!passwordHelper.isLegacyHash(userEntity.getPassword())) {
+            return;
+        }
+        UserEntity upgrade = new UserEntity();
+        upgrade.setId(userEntity.getId());
+        upgrade.setPassword(passwordHelper.encode(rawPassword));
+        this.updateById(upgrade);
     }
 
     /**
@@ -196,7 +213,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         user.setIsActive(true);
         user.setSource(UserSource.LOCAL);
         user.setLanguage(StringUtils.defaultIfBlank(user.getLanguage(), UserLanguage.ZH_CN));
-        user.setPassword(passwordService.encode(user.getPassword()));
+        user.setPassword(passwordHelper.encode(user.getPassword()));
         try {
             return save(user);
         } catch (org.springframework.dao.DuplicateKeyException e) {
@@ -244,7 +261,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         UserEntity user = new UserEntity();
         user.setNickname("系统管理员");
         user.setUsername(systemProperties.getDefaultUsername());
-        user.setPassword(passwordService.encode(defaultPassword));
+        user.setPassword(passwordHelper.encode(defaultPassword));
         user.setRole(RoleConst.ADMIN);
         user.setIsActive(true);
         user.setSource(UserSource.LOCAL);
@@ -318,7 +335,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         user.setWorkspaceList(workspaceList);
         String defaultPassword = systemProperties.getDefaultPassword();
         user.setIsEditPassword(StringUtils.isNotBlank(defaultPassword)
-                && passwordService.matches(defaultPassword, userEntity.getPassword()));
+                && passwordHelper.matches(defaultPassword, userEntity.getPassword()));
         return user;
     }
 
@@ -372,7 +389,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             UserEntity userEntity = new UserEntity();
             String userId = userContext.getUserId();
             userEntity.setId(userId);
-            userEntity.setPassword(passwordService.encode(dto.getPassword()));
+            userEntity.setPassword(passwordHelper.encode(dto.getPassword()));
             boolean updated = updateById(userEntity);
             if (updated) {
                 // 重置口令后撤销存量令牌，要求各端使用新口令重新登录
@@ -424,7 +441,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     public boolean updatePassword(String id, PasswordDTO dto) {
         UserEntity user = new UserEntity();
         user.setId(id);
-        user.setPassword(passwordService.encode(dto.getPassword()));
+        user.setPassword(passwordHelper.encode(dto.getPassword()));
         boolean updated = updateById(user);
         if (updated) {
             // 管理员重置口令后撤销存量令牌，旧口令签发的登录态立即失效

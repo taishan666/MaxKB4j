@@ -4,13 +4,16 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.knowledge.event.DocumentIndexEvent;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
+import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.entity.ParagraphEntity;
 import com.maxkb4j.knowledge.entity.ProblemEntity;
 import com.maxkb4j.knowledge.entity.ProblemParagraphEntity;
 import com.maxkb4j.knowledge.mapper.DocumentMapper;
+import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -36,6 +39,8 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
     private final IProblemService problemService;
     private final IProblemParagraphService problemParagraphService;
     private final ApplicationEventPublisher eventPublisher;
+    private final UserContext userContext;
+    private final KnowledgeMapper knowledgeMapper;
 
     @Override
     public boolean existsByKnowledgeIdAndId(String knowledgeId, String docId) {
@@ -65,6 +70,12 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         if (CollectionUtils.isEmpty(docs)) {
             return List.of();
         }
+        String userId = userContext.isLogin() ? userContext.getUserId() : null;
+        if (userId == null) {
+            // 异步抓取等无登录上下文场景，回退到知识库创建人
+            KnowledgeEntity knowledge = knowledgeMapper.selectById(knowledgeId);
+            userId = knowledge == null ? null : knowledge.getUserId();
+        }
         List<ProblemEntity> knowledgeProblems = problemService.lambdaQuery()
                 .eq(ProblemEntity::getKnowledgeId, knowledgeId)
                 .list();
@@ -74,6 +85,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         List<ProblemEntity> problemEntities = new ArrayList<>();
         for (DocumentSimple d : docs) {
             DocumentEntity doc = new DocumentEntity(knowledgeId, d.getName(), knowledgeType, resourceType);
+            doc.setUserId(userId);
             AtomicInteger docCharLength = new AtomicInteger();
             if (!CollectionUtils.isEmpty(d.getParagraphs())) {
                 int index = 1;

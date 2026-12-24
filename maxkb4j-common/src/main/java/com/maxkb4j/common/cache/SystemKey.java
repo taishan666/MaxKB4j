@@ -14,7 +14,7 @@ import com.alibaba.fastjson.JSONObject;
  * @param encryptedPrivateKeyPem 加密后的私钥 PEM
  * @author tarzan
  */
-public record SystemKeySetting(String publicKeyPem, String encryptedPrivateKeyPem) {
+public record SystemKey(String publicKeyPem, String encryptedPrivateKeyPem) {
 
     /**
      * meta JSON 中存放公钥 PEM 的字段名（历史命名，涉及存量数据，勿改）。
@@ -29,11 +29,11 @@ public record SystemKeySetting(String publicKeyPem, String encryptedPrivateKeyPe
     /**
      * 从 system_setting 的 meta JSON 解析密钥设置，meta 为 null 时返回 null。
      */
-    public static SystemKeySetting from(JSONObject meta) {
+    public static SystemKey from(JSONObject meta) {
         if (meta == null) {
             return null;
         }
-        return new SystemKeySetting(
+        return new SystemKey(
                 meta.getString(FIELD_PUBLIC_KEY),
                 meta.getString(FIELD_ENCRYPTED_PRIVATE_KEY));
     }

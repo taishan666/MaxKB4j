@@ -44,6 +44,7 @@ public class DocumentEntity extends BaseEntity {
     @TableField(typeHandler = JSONBTypeHandler.class)
     private JSONObject meta;
     private String knowledgeId;
+    private String userId;
     private String hitHandlingMethod;
     private Double directlyReturnSimilarity;
     @TableField(typeHandler = JSONBTypeHandler.class, fill = FieldFill.INSERT)

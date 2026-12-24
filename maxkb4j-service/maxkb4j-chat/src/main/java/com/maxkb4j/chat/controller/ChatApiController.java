@@ -10,6 +10,7 @@ import com.maxkb4j.application.service.IApplicationChatRecordApi;
 import com.maxkb4j.application.service.IApplicationSpeechApi;
 import com.maxkb4j.application.vo.ChatRecordVO;
 import com.maxkb4j.chat.service.ChatApiService;
+import com.maxkb4j.chat.service.KnowledgeRetrieveService;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.ChatUserAuth;
@@ -20,6 +21,7 @@ import com.maxkb4j.common.util.StpKit;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -41,6 +43,7 @@ public class ChatApiController {
     private final IApplicationChatApi chatApi;
     private final IApplicationChatRecordApi chatRecordApi;
     private final ChatApiService chatApiService;
+    private final KnowledgeRetrieveService knowledgeRetrieveService;
 
     @Operation(summary = "获取应用的会话ID", description = "获取应用的会话ID(首次对话前，需要调用该接口，生成对话ID)")
     @GetMapping("/application/{appId}/open")
@@ -129,6 +132,19 @@ public class ChatApiController {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("audio/mp3"));
         return new ResponseEntity<>(applicationSpeechApi.textToSpeech(appId, data, false), headers, HttpStatus.OK);
+    }
+
+    /**
+     * 知识库对外检索接口（对应 Python 的 knowledge/&lt;knowledge_id&gt;/retrieve），
+     * 服务内部自行校验 API Key、Origin 与请求参数。
+     */
+    @Hidden
+    @PostMapping(path = "/knowledge/{knowledgeId}/retrieve", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Object> retrieve(@PathVariable String knowledgeId, HttpServletRequest request) {
+        KnowledgeRetrieveService.RetrieveResult result = knowledgeRetrieveService.retrieve(request, knowledgeId);
+        return ResponseEntity.status(result.status())
+                .headers(result.headers())
+                .body(result.body());
     }
 
 }

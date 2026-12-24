@@ -4,7 +4,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.common.auth.constants.Edition;
-import com.maxkb4j.common.cache.SystemSettingStore;
+import com.maxkb4j.common.cache.SystemKeyStore;
 import com.maxkb4j.system.dto.PortalProfile;
 import com.maxkb4j.system.entity.PortalEntity;
 import com.maxkb4j.system.mapper.PortalMapper;
@@ -46,7 +46,7 @@ public class PortalServiceImpl extends ServiceImpl<PortalMapper, PortalEntity> i
 
     private static final String AUTH_CONFIG_TYPE = "type";
 
-    private final SystemSettingStore systemSettingStore;
+    private final SystemKeyStore systemKeyStore;
 
     @Override
     public PortalEntity getPortalInfo() {
@@ -89,7 +89,7 @@ public class PortalServiceImpl extends ServiceImpl<PortalMapper, PortalEntity> i
             return null;
         }
         PortalProfile profile = new PortalProfile();
-        profile.setRsaKey(systemSettingStore.getPublicKey());
+        profile.setRsaKey(systemKeyStore.getPublicKey());
         profile.setEdition(Edition.IS_EE ? "EE" : "CE");
         // 社区版无授权体系，授权相关能力恒为不可用
         profile.setLicenseIsValid(false);

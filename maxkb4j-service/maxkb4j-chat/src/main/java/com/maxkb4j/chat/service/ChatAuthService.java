@@ -1,7 +1,6 @@
 package com.maxkb4j.chat.service;
 
 import cn.dev33.satoken.exception.NotLoginException;
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
 import com.maxkb4j.application.service.IApplicationAccessTokenApi;
@@ -9,13 +8,12 @@ import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.chat.dto.ChatLoginDTO;
 import com.maxkb4j.chat.dto.ChatUserLanguageDTO;
 import com.maxkb4j.chat.dto.ChatUserPasswordDTO;
-import com.maxkb4j.common.cache.SystemSettingStore;
 import com.maxkb4j.common.cache.UserTokenRevokeCache;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.exception.LoginException;
+import com.maxkb4j.common.security.RsaPayload;
 import com.maxkb4j.common.util.I18nUtil;
-import com.maxkb4j.common.util.RSAUtil;
 import com.maxkb4j.common.util.StpKit;
 import com.maxkb4j.system.dto.ChatUserAuthDTO;
 import com.maxkb4j.system.service.IChatUserApi;
@@ -23,7 +21,6 @@ import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -53,7 +50,7 @@ public class ChatAuthService {
     private final IApplicationAccessTokenApi applicationAccessTokenApi;
     private final ChatTokenService chatTokenService;
     private final ChatLoginSecurity chatLoginSecurity;
-    private final SystemSettingStore systemSettingStore;
+    private final RsaPayload rsaPayload;
     private final UserTokenRevokeCache tokenRevokeCache;
 
     /**
@@ -70,12 +67,22 @@ public class ChatAuthService {
         if (StringUtils.isBlank(username) || StringUtils.isBlank(password)) {
             throw new LoginException("login.user.not.exists");
         }
-        ApplicationAccessTokenDTO applicationAccessToken = resolveAccessToken(accessToken);
+        resolveAccessToken(accessToken);
         String key = policyKey(accessToken, username);
         chatLoginSecurity.checkLocked(key);
         if (chatLoginSecurity.needCaptcha(key)) {
             chatLoginSecurity.validateCaptcha(key, loginDTO.getCaptcha());
         }
+        ChatUserAuthDTO chatUser = authenticate(key, username, password);
+        chatLoginSecurity.clear(key);
+        Map<String, Object> extraData = Map.of(ChatUserAuth.CHAT_USER_TYPE, ChatUserType.CHAT_USER.getKey());
+        return Map.of(ChatUserAuth.TOKEN, chatTokenService.issueChatUserToken(chatUser.getId(), extraData));
+    }
+
+    /**
+     * 认证对话用户：口令错误计入失败次数，用户不存在与口令错误统一提示。
+     */
+    private ChatUserAuthDTO authenticate(String key, String username, String password) {
         ChatUserAuthDTO chatUser = chatUserApi.authenticate(username, password);
         if (chatUser == null) {
             chatLoginSecurity.recordFailure(key);
@@ -84,10 +91,21 @@ public class ChatAuthService {
         if (!Boolean.TRUE.equals(chatUser.getIsActive())) {
             throw new LoginException("login.user.disabled");
         }
-        chatLoginSecurity.clear(key);
-        Map<String, Object> extraData = new HashMap<>();
-        extraData.put(ChatUserAuth.CHAT_USER_TYPE, ChatUserType.CHAT_USER.getKey());
-        return Map.of(ChatUserAuth.TOKEN, chatTokenService.issueChatUserToken(chatUser.getId(), extraData));
+        return chatUser;
+    }
+
+    /**
+     * 存在 encryptedData 时以其解密结果为准。
+     */
+    private ChatLoginDTO decrypt(ChatLoginDTO dto) {
+        if (dto == null || StringUtils.isBlank(dto.getEncryptedData())) {
+            return dto;
+        }
+        try {
+            return rsaPayload.decryptJson(dto.getEncryptedData()).toJavaObject(ChatLoginDTO.class);
+        } catch (Exception e) {
+            throw new LoginException("login.password.decrypt.error");
+        }
     }
 
     /**
@@ -118,15 +136,14 @@ public class ChatAuthService {
     /**
      * 校验 accessToken 是否有效，无效时抛出异常。
      */
-    private ApplicationAccessTokenDTO resolveAccessToken(String accessToken) {
+    private void resolveAccessToken(String accessToken) {
         if (StringUtils.isBlank(accessToken)) {
-            return null;
+            return;
         }
         ApplicationAccessTokenDTO applicationAccessToken = applicationAccessTokenApi.getByAccessToken(accessToken);
         if (applicationAccessToken == null) {
             throw new ApiException("application.token.invalid.or.disabled");
         }
-        return applicationAccessToken;
     }
 
     /**
@@ -137,20 +154,7 @@ public class ChatAuthService {
         return scope + "_" + StringUtils.defaultString(username);
     }
 
-    /**
-     * 存在 encryptedData 时以其解密结果为准。
-     */
-    private ChatLoginDTO decrypt(ChatLoginDTO dto) {
-        if (dto == null || StringUtils.isBlank(dto.getEncryptedData())) {
-            return dto;
-        }
-        try {
-            String text = RSAUtil.rsaLongDecrypt(dto.getEncryptedData(), systemSettingStore.getPrivateKey());
-            return JSON.parseObject(text, ChatLoginDTO.class);
-        } catch (Exception e) {
-            throw new LoginException("login.password.decrypt.error");
-        }
-    }
+
 
     /**
      * 切换当前对话用户语言。
@@ -211,8 +215,7 @@ public class ChatAuthService {
             return dto;
         }
         try {
-            String text = RSAUtil.rsaLongDecrypt(dto.getEncryptedData(), systemSettingStore.getPrivateKey());
-            JSONObject data = JSON.parseObject(text);
+            JSONObject data = rsaPayload.decryptJson(dto.getEncryptedData());
             ChatUserPasswordDTO decrypted = new ChatUserPasswordDTO();
             decrypted.setPassword(data.getString("password"));
             String rePassword = data.getString("re_password");

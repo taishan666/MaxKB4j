@@ -7,11 +7,12 @@ import com.maxkb4j.common.cache.UserTokenRevokeCache;
 import com.maxkb4j.common.constant.RoleConst;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.props.SystemProperties;
+import com.maxkb4j.common.security.RsaPayload;
 import com.maxkb4j.system.cache.AuthCodeCache;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.mapper.UserMapper;
 import com.maxkb4j.system.security.LoginAttemptLimiter;
-import com.maxkb4j.system.security.PasswordService;
+import com.maxkb4j.system.security.PasswordHelper;
 import com.maxkb4j.system.service.IUserResourcePermissionService;
 import com.maxkb4j.system.dto.PasswordDTO;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -43,7 +44,7 @@ class UserServiceImplTest {
     private static final String ADMIN_ID = "admin-1";
 
     private EmailServiceImpl emailService;
-    private PasswordService passwordService;
+    private PasswordHelper passwordHelper;
     private IUserResourcePermissionService userResourcePermissionService;
     private UserTokenRevokeCache tokenRevokeCache;
     private UserMapper userMapper;
@@ -61,7 +62,7 @@ class UserServiceImplTest {
     @BeforeEach
     void setUp() {
         emailService = mock(EmailServiceImpl.class);
-        passwordService = mock(PasswordService.class);
+        passwordHelper = mock(PasswordHelper.class);
         userResourcePermissionService = mock(IUserResourcePermissionService.class);
         tokenRevokeCache = mock(UserTokenRevokeCache.class);
         userMapper = mock(UserMapper.class);
@@ -71,12 +72,12 @@ class UserServiceImplTest {
                 new SystemProperties(),
                 mock(com.maxkb4j.common.util.ClientIpResolver.class),
                 mock(com.maxkb4j.common.context.UserContext.class),
-                passwordService,
+                passwordHelper,
                 mock(LoginAttemptLimiter.class),
                 mock(AuthCodeCache.class),
                 userResourcePermissionService,
                 tokenRevokeCache,
-                mock(com.maxkb4j.common.cache.SystemSettingStore.class));
+                mock(RsaPayload.class));
         ReflectionTestUtils.setField(userService, "baseMapper", userMapper);
         // IRepository.lambdaQuery() 经 getEntityClass() 解析实体类型时依赖真实 MybatisMapperProxy，
         // Mockito mock mapper 走不通该反射路径，预置实体类型短路掉
@@ -210,7 +211,7 @@ class UserServiceImplTest {
     @Test
     void updatePassword_success_revokesToken() {
         when(userMapper.updateById(any(UserEntity.class))).thenReturn(1);
-        when(passwordService.encode(anyString())).thenReturn("encoded");
+        when(passwordHelper.encode(anyString())).thenReturn("encoded");
         PasswordDTO dto = new PasswordDTO();
         dto.setPassword("new-password");
         dto.setRePassword("new-password");

@@ -8,6 +8,7 @@
                 typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
         <result property="statusMeta" column="status_meta"
                 typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
+        <result property="nickname" column="nickname"/>
     </resultMap>
     <update id="updateStatusMetaByIds">
         UPDATE "document"
@@ -74,8 +75,10 @@
         SELECT
         d.*,
         COALESCE(p_stats.paragraph_count, 0) AS paragraph_count,
-        COALESCE(dt_stats.tag_count, 0) AS tag_count
+        COALESCE(dt_stats.tag_count, 0) AS tag_count,
+        COALESCE(u.nickname, '') AS nickname
         FROM document d
+        LEFT JOIN "user" u ON d.user_id = u.id
         -- 使用子查询单独统计段落数
         LEFT JOIN (
         SELECT document_id, COUNT(*) AS paragraph_count

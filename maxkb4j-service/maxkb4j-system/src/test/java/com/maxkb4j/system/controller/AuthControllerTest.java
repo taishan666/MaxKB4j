@@ -12,7 +12,7 @@ import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.cache.UserTokenRevokeCache;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.common.util.StpKit;
-import com.maxkb4j.system.security.PasswordService;
+import com.maxkb4j.system.security.PasswordHelper;
 import com.maxkb4j.system.service.IUserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,7 +61,7 @@ class AuthControllerTest {
         userContext = mock(UserContext.class);
         authController = new AuthController(
                 mock(IUserService.class),
-                mock(PasswordService.class),
+                mock(PasswordHelper.class),
                 userContext,
                 tokenRevokeCache);
     }
