@@ -3,11 +3,11 @@ package com.maxkb4j.chat.controller;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.chat.dto.ChatLoginDTO;
 import com.maxkb4j.chat.dto.ChatUserLanguageDTO;
-import com.maxkb4j.chat.dto.ChatUserPasswordDTO;
 import com.maxkb4j.chat.service.ChatApiService;
 import com.maxkb4j.chat.service.ChatAuthService;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
+import com.maxkb4j.system.dto.UserPasswordDTO;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -83,7 +83,7 @@ public class ChatAuthController {
      */
     @Hidden
     @PostMapping("/chat_user/current/reset_password")
-    public R<Boolean> resetPassword(@RequestBody ChatUserPasswordDTO dto) {
+    public R<Boolean> resetPassword(@RequestBody UserPasswordDTO dto) {
         return R.status(chatAuthService.resetCurrentUserPassword(dto));
     }
 

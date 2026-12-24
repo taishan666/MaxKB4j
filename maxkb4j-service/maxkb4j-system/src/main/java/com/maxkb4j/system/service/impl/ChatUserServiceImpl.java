@@ -14,7 +14,6 @@ import com.maxkb4j.system.constant.UserLanguage;
 import com.maxkb4j.system.constant.UserSource;
 import com.maxkb4j.system.dto.ChatUserAuthDTO;
 import com.maxkb4j.system.dto.ChatUserDTO;
-import com.maxkb4j.system.dto.ChatUserRePasswordDTO;
 import com.maxkb4j.system.dto.UserAddGroupDTO;
 import com.maxkb4j.system.entity.ChatUserEntity;
 import com.maxkb4j.system.entity.UserGroupRelationEntity;
@@ -26,6 +25,7 @@ import com.maxkb4j.system.service.IUserGroupRelationService;
 import com.maxkb4j.system.vo.ChatUserProfileVO;
 import com.maxkb4j.system.vo.ChatUserSimpleVO;
 import com.maxkb4j.system.vo.ChatUserVO;
+import com.maxkb4j.system.dto.UserPasswordDTO;
 import com.maxkb4j.user.dto.UserQuery;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -160,7 +160,7 @@ public class ChatUserServiceImpl extends ServiceImpl<ChatUserMapper, ChatUserEnt
 
 
     @Override
-    public boolean rePassword(String userId, ChatUserRePasswordDTO dto) {
+    public boolean rePassword(String userId, UserPasswordDTO dto) {
         ChatUserEntity chatUser = super.lambdaQuery()
                 .select(ChatUserEntity::getId, ChatUserEntity::getSource)
                 .eq(ChatUserEntity::getId, userId)
@@ -168,20 +168,12 @@ public class ChatUserServiceImpl extends ServiceImpl<ChatUserMapper, ChatUserEnt
         if (chatUser == null) {
             throw new ApiException("chat.user.not.exists");
         }
-        String password = dto.getPassword();
-        String rePassword = dto.getRePassword();
         // 加密传输时以解密结果为准
         if (StringUtils.isNotBlank(dto.getEncryptedData())) {
-            JSONObject decrypted = rsaPayload.decryptJson(dto.getEncryptedData());
-            if (decrypted.containsKey("password")) {
-                password = decrypted.getString("password");
-            }
-            if (decrypted.containsKey("rePassword")) {
-                rePassword = decrypted.getString("rePassword");
-            } else if (decrypted.containsKey("re_password")) {
-                rePassword = decrypted.getString("re_password");
-            }
+            dto= rsaPayload.decryptObject(dto.getEncryptedData(), UserPasswordDTO.class);
         }
+        String password = dto.getPassword();
+        String rePassword = dto.getRePassword();
         passwordPolicy.validate(password, rePassword);
         // 第三方来源用户无本地口令，不允许修改
         if (!UserSource.LOCAL.equalsIgnoreCase(chatUser.getSource())) {
@@ -198,8 +190,8 @@ public class ChatUserServiceImpl extends ServiceImpl<ChatUserMapper, ChatUserEnt
     public boolean saveUser(ChatUserDTO dto) {
         dto.setSource(UserSource.LOCAL);
         dto.setIsActive(true);
-        dto.setPassword(rsaPayload.decryptText(dto.getPassword()));
-        //todo
+        String password=rsaPayload.decryptText(dto.getPassword());
+        dto.setPassword(passwordHelper.encode(password));
         super.save(dto);
         List<String> userGroupIds = dto.getUserGroupIds();
         return userGroupRelationService.saveBatch(userGroupIds.stream().map(groupId -> UserGroupRelationEntity.builder().userId(dto.getId()).groupId(groupId).build()).toList());

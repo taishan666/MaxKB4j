@@ -11,13 +11,13 @@ import com.maxkb4j.common.props.SystemProperties;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.I18nUtil;
 import com.maxkb4j.system.dto.UserCreateDTO;
+import com.maxkb4j.system.dto.UserPasswordDTO;
 import com.maxkb4j.system.dto.UserUpdateDTO;
 import com.maxkb4j.system.entity.SystemUserGroupRelationEntity;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.service.ISystemUserGroupRelationService;
 import com.maxkb4j.system.service.IUserService;
 import com.maxkb4j.system.vo.UserVO;
-import com.maxkb4j.system.dto.PasswordDTO;
 import com.maxkb4j.user.dto.UserQuery;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -125,7 +125,7 @@ public class UserManageController {
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
     @PutMapping("/user_manage/{id}/re_password")
-    public R<Boolean> updatePassword(@PathVariable("id") String id, @Valid @RequestBody PasswordDTO dto) {
+    public R<Boolean> updatePassword(@PathVariable("id") String id, @Valid @RequestBody UserPasswordDTO dto) {
         if (!dto.getPassword().equals(dto.getRePassword())) {
             return R.fail(I18nUtil.get("user.password.not.match"));
         }

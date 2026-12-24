@@ -20,8 +20,8 @@ import com.maxkb4j.common.util.*;
 import com.maxkb4j.system.cache.AuthCodeCache;
 import com.maxkb4j.system.constant.UserLanguage;
 import com.maxkb4j.system.constant.UserSource;
-import com.maxkb4j.system.dto.PasswordDTO;
 import com.maxkb4j.system.dto.UserLoginDTO;
+import com.maxkb4j.system.dto.UserPasswordDTO;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.mapper.UserMapper;
 import com.maxkb4j.system.security.CaptchaSessionStore;
@@ -384,7 +384,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         return sb.toString();
     }
 
-    public boolean resetPassword(PasswordDTO dto) {
+    public boolean resetPassword(UserPasswordDTO dto) {
+        if (StringUtils.isBlank(dto.getEncryptedData())) {
+            return false;
+        }
+        dto = rsaPayload.decryptObject(dto.getEncryptedData(),UserPasswordDTO.class);
         if (Objects.equals(dto.getPassword(), dto.getRePassword())) {
             UserEntity userEntity = new UserEntity();
             String userId = userContext.getUserId();
@@ -438,7 +442,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         return removed;
     }
 
-    public boolean updatePassword(String id, PasswordDTO dto) {
+    public boolean updatePassword(String id, UserPasswordDTO dto) {
         UserEntity user = new UserEntity();
         user.setId(id);
         user.setPassword(passwordHelper.encode(dto.getPassword()));

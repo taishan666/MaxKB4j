@@ -97,7 +97,7 @@ maxkb4j:
 system:
   default-username: admin
   # 默认管理员口令：未配置时首次启动自动生成随机口令并打印到日志（见 UserServiceImpl.createDefaultAdminUser）
-  default-password: ${SYSTEM_DEFAULT_PASSWORD:tarzan@123456}
+  default-password: ${SYSTEM_DEFAULT_PASSWORD:Tarzan@123}
   default-phone: 18838812345
   default-email: 1334512682@qq.com
   # 可信反向代理列表（精确 IP 或 IPv4 CIDR，如 ["172.16.0.0/12"]；回环地址始终可信）。

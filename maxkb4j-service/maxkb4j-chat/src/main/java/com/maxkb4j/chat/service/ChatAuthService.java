@@ -1,14 +1,12 @@
 package com.maxkb4j.chat.service;
 
 import cn.dev33.satoken.exception.NotLoginException;
-import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.application.dto.ApplicationAccessTokenDTO;
 import com.maxkb4j.application.service.IApplicationAccessTokenApi;
-import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.chat.dto.ChatLoginDTO;
 import com.maxkb4j.chat.dto.ChatUserLanguageDTO;
-import com.maxkb4j.chat.dto.ChatUserPasswordDTO;
 import com.maxkb4j.common.cache.UserTokenRevokeCache;
+import com.maxkb4j.common.constant.ChatUserAuth;
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.exception.LoginException;
@@ -16,6 +14,7 @@ import com.maxkb4j.common.security.RsaPayload;
 import com.maxkb4j.common.util.I18nUtil;
 import com.maxkb4j.common.util.StpKit;
 import com.maxkb4j.system.dto.ChatUserAuthDTO;
+import com.maxkb4j.system.dto.UserPasswordDTO;
 import com.maxkb4j.system.service.IChatUserApi;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -171,9 +170,9 @@ public class ChatAuthService {
      *
      * @param dto 口令报文（支持 encryptedData 整体加密）
      */
-    public boolean resetCurrentUserPassword(ChatUserPasswordDTO dto) {
+    public boolean resetCurrentUserPassword(UserPasswordDTO dto) {
         String chatUserId = currentChatUserId();
-        ChatUserPasswordDTO data = decryptPassword(dto);
+        UserPasswordDTO data = decryptPassword(dto);
         boolean updated = chatUserApi.resetCurrentUserPassword(chatUserId, currentSource(),
                 data.getPassword(), data.getRePassword());
         if (updated) {
@@ -207,20 +206,15 @@ public class ChatAuthService {
     /**
      * 存在 encryptedData 时以其解密结果为准。
      */
-    private ChatUserPasswordDTO decryptPassword(ChatUserPasswordDTO dto) {
+    private UserPasswordDTO decryptPassword(UserPasswordDTO dto) {
         if (dto == null) {
-            return new ChatUserPasswordDTO();
+            return new UserPasswordDTO();
         }
         if (StringUtils.isBlank(dto.getEncryptedData())) {
             return dto;
         }
         try {
-            JSONObject data = rsaPayload.decryptJson(dto.getEncryptedData());
-            ChatUserPasswordDTO decrypted = new ChatUserPasswordDTO();
-            decrypted.setPassword(data.getString("password"));
-            String rePassword = data.getString("re_password");
-            decrypted.setRePassword(rePassword != null ? rePassword : data.getString("rePassword"));
-            return decrypted;
+            return rsaPayload.decryptObject(dto.getEncryptedData(), UserPasswordDTO.class);
         } catch (Exception e) {
             throw new ApiException("user.password.decrypt.error");
         }

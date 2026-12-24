@@ -4,11 +4,11 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.maxkb4j.system.dto.UserLoginDTO;
+import com.maxkb4j.system.dto.UserPasswordDTO;
 import com.maxkb4j.system.entity.UserEntity;
 import com.maxkb4j.system.vo.UserNameVO;
 import com.maxkb4j.system.vo.UserProfileVO;
 import com.maxkb4j.system.vo.UserVO;
-import com.maxkb4j.system.dto.PasswordDTO;
 import com.maxkb4j.user.dto.UserQuery;
 import com.maxkb4j.user.service.IUserApi;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,11 +41,11 @@ public interface IUserService extends IUserApi, IService<UserEntity> {
 
     boolean checkCode(String email, String code);
 
-    boolean resetPassword(PasswordDTO dto);
+    boolean resetPassword(UserPasswordDTO dto);
 
     boolean batchDelete(List<String> ids);
 
-    boolean updatePassword(String id, PasswordDTO dto);
+    boolean updatePassword(String id, UserPasswordDTO dto);
 
     boolean updateLanguage(UserEntity user);
 

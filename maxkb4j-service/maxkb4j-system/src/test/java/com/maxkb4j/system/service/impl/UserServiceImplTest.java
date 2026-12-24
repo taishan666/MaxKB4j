@@ -14,7 +14,6 @@ import com.maxkb4j.system.mapper.UserMapper;
 import com.maxkb4j.system.security.LoginAttemptLimiter;
 import com.maxkb4j.system.security.PasswordHelper;
 import com.maxkb4j.system.service.IUserResourcePermissionService;
-import com.maxkb4j.system.dto.PasswordDTO;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;

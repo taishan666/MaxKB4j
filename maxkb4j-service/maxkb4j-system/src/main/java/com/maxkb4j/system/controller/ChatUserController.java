@@ -8,11 +8,11 @@ import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.common.constant.LoginType;
 import com.maxkb4j.common.constant.RoleConst;
 import com.maxkb4j.system.dto.ChatUserDTO;
-import com.maxkb4j.system.dto.ChatUserRePasswordDTO;
 import com.maxkb4j.system.dto.UserAddGroupDTO;
 import com.maxkb4j.system.entity.ChatUserEntity;
 import com.maxkb4j.system.service.IChatUserService;
 import com.maxkb4j.system.vo.ChatUserVO;
+import com.maxkb4j.system.dto.UserPasswordDTO;
 import com.maxkb4j.user.dto.UserQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,7 +56,7 @@ public class ChatUserController {
 
     @SaCheckRole(type = LoginType.ADMIN, value = RoleConst.ADMIN)
     @PutMapping("/system/chat_user/{userId}/re_password")
-    public R<Boolean> resetPassword(@PathVariable String userId, @RequestBody ChatUserRePasswordDTO dto) {
+    public R<Boolean> resetPassword(@PathVariable String userId, @RequestBody UserPasswordDTO dto) {
         return R.status(chatUserService.rePassword(userId, dto));
     }
 

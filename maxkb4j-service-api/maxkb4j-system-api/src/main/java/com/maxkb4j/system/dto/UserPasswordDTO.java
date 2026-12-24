@@ -1,6 +1,5 @@
-package com.maxkb4j.chat.dto;
+package com.maxkb4j.system.dto;
 
-import com.fasterxml.jackson.annotation.JsonAlias;
 import lombok.Data;
 
 /**
@@ -10,7 +9,7 @@ import lombok.Data;
  * @author tarzan
  */
 @Data
-public class ChatUserPasswordDTO {
+public class UserPasswordDTO {
 
     /**
      * 新口令
@@ -18,9 +17,8 @@ public class ChatUserPasswordDTO {
     private String password;
 
     /**
-     * 确认口令，兼容 MaxKB 的 re_password 字段
+     * 确认口令
      */
-    @JsonAlias("re_password")
     private String rePassword;
 
     /**

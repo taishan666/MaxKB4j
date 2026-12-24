@@ -26,7 +26,7 @@ public class PasswordPolicy {
         if (StringUtils.isBlank(password) || StringUtils.isBlank(rePassword)) {
             throw new ApiException("user.password.empty");
         }
-        if (!isValid(password) || !isValid(rePassword)) {
+        if (isValid(password) || isValid(rePassword)) {
             throw new ApiException("user.password.invalid");
         }
         if (!Objects.equals(password, rePassword)) {
@@ -39,7 +39,7 @@ public class PasswordPolicy {
      */
     private boolean isValid(String password) {
         if (password.length() < 6 || password.length() > 20) {
-            return false;
+            return true;
         }
         boolean lower = false;
         boolean upper = false;
@@ -56,9 +56,9 @@ public class PasswordPolicy {
                 special = true;
             } else {
                 // 出现允许字符集之外的字符
-                return false;
+                return true;
             }
         }
-        return lower && upper && digit && special;
+        return !lower || !upper || !digit || !special;
     }
 }

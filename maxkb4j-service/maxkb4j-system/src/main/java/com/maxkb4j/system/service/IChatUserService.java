@@ -4,11 +4,11 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.maxkb4j.system.dto.ChatUserDTO;
-import com.maxkb4j.system.dto.ChatUserRePasswordDTO;
 import com.maxkb4j.system.dto.UserAddGroupDTO;
 import com.maxkb4j.system.entity.ChatUserEntity;
 import com.maxkb4j.system.vo.ChatUserSimpleVO;
 import com.maxkb4j.system.vo.ChatUserVO;
+import com.maxkb4j.system.dto.UserPasswordDTO;
 import com.maxkb4j.user.dto.UserQuery;
 
 import java.util.List;
@@ -24,7 +24,7 @@ public interface IChatUserService extends IChatUserApi,IService<ChatUserEntity> 
      * @param userId 对话用户ID
      * @param dto    口令信息，支持 encryptedData 加密传输
      */
-    boolean rePassword(String userId, ChatUserRePasswordDTO dto);
+    boolean rePassword(String userId, UserPasswordDTO dto);
 
     boolean saveUser(ChatUserDTO dto);
 
