@@ -1,12 +1,15 @@
 package com.maxkb4j.knowledge.service.impl;
 
+import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.Split;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -245,6 +248,76 @@ class DocumentSplitServiceImplTest {
 
         assertEquals(1, body.size());
         assertEquals(" 二级标题", body.get(0).getTitle());
+    }
+
+    @Test
+    void split_smartModeSplitsByHeadingTree() {
+        String doc = "# 一级标题\n## 二级标题\n正文内容。\n";
+
+        List<ParagraphSimple> paragraphs = service.split(doc, Split.builder().mode("smart").limit(512).build());
+
+        List<ParagraphSimple> body = paragraphs.stream()
+                .filter(p -> p.getContent().contains("正文内容"))
+                .toList();
+        assertEquals(1, body.size());
+        assertEquals(" 二级标题", body.get(0).getTitle());
+    }
+
+    @Test
+    void split_advancedModeSplitsByCustomPatterns() {
+        String doc = "第一段内容。\n第二段内容。\n第三段内容。\n";
+        Split split = Split.builder()
+                .mode("advanced")
+                .patterns(List.of("(?<!\\n)\\n(?!\\n)"))
+                .limit(512)
+                .build();
+
+        List<ParagraphSimple> paragraphs = service.split(doc, split);
+
+        assertEquals(3, paragraphs.size());
+        assertEquals("第一段内容。", paragraphs.get(0).getContent());
+        assertEquals("第三段内容。", paragraphs.get(2).getContent());
+    }
+
+    @Test
+    void split_keepsAtomicBlocksWholeAndUncleaned() {
+        String doc = "前置文字。\n"
+                + "| 名称 | 说明 |\n| --- | --- |\n| 参数 | 描述 |\n"
+                + "```java\n# 不是标题\n    int value = 1;\n```\n";
+        Split split = Split.builder().mode("smart").limit(512).autoClean(true).build();
+
+        List<ParagraphSimple> paragraphs = service.split(doc, split);
+
+        List<ParagraphSimple> tables = paragraphs.stream()
+                .filter(p -> p.getContent().contains("| 参数 | 描述 |"))
+                .toList();
+        assertEquals(1, tables.size(), "表格应整体保留在一个分段");
+        assertTrue(tables.get(0).getContent().contains("| 名称 | 说明 |"), "数据行必须与表头同段");
+
+        List<ParagraphSimple> codes = paragraphs.stream()
+                .filter(p -> p.getContent().contains("int value"))
+                .toList();
+        assertEquals(1, codes.size(), "代码块应整体保留在一个分段");
+        assertTrue(codes.get(0).getContent().contains("# 不是标题"), "代码块内的 # 不应被清洗");
+        assertTrue(codes.get(0).getContent().contains("    int value = 1;"), "代码缩进不应被清洗压缩");
+    }
+
+    @Test
+    void split_smartModeHonorsChildLength() {
+        String doc = "句子内容。".repeat(200);
+        Split split = Split.builder().mode("smart").limit(100).childLength(50).build();
+
+        List<ParagraphSimple> paragraphs = service.split(doc, split);
+
+        assertFalse(paragraphs.isEmpty());
+        assertTrue(paragraphs.stream().allMatch(p -> p.getContent().length() <= 50), "段落长度不应超过 childLength");
+    }
+
+    @Test
+    void split_rejectsUnknownMode() {
+        Split split = Split.builder().mode("unknown").build();
+
+        assertThrows(ApiException.class, () -> service.split("正文内容。", split));
     }
 
     private static String join(List<ParagraphSimple> paragraphs) {

@@ -274,6 +274,8 @@ knowledge:
       "no":
         paragraphs: 没有可导入的分段内容
     split:
+      mode:
+        unsupported: 不支持的切分模式：{0}
       pattern:
         invalid: 分段正则表达式无效：{0}
 

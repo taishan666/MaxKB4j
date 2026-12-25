@@ -274,6 +274,8 @@ knowledge:
       "no":
         paragraphs: No importable paragraphs found
     split:
+      mode:
+        unsupported: "Unsupported split mode: {0}"
       pattern:
         invalid: "Invalid split pattern: {0}"
 
