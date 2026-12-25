@@ -25,6 +25,4 @@ public interface IProblemService extends IService<ProblemEntity> {
     boolean updateProblemById(ProblemEntity problem);
 
     void reIndexBatch(String knowledgeId, List<String> problemIds);
-
-    ProblemEntity findProblem(String content, List<ProblemEntity> problems);
 }

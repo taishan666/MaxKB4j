@@ -363,19 +363,6 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, ProblemEntity
     }
 
     /**
-     * 【辅助方法】从列表中查找相同内容的问题（建议仅用于内存小集合）
-     */
-    public ProblemEntity findProblem(String content, List<ProblemEntity> problems) {
-        if (CollectionUtils.isEmpty(problems)) {
-            return null;
-        }
-        return problems.stream()
-                .filter(p -> Objects.equals(p.getContent(), content))
-                .findFirst()
-                .orElse(null);
-    }
-
-    /**
      * 更新问题并重建向量索引
      *
      * <p>DB 更新为短事务；向量删除与重建（含 Embedding 远程调用）在事务提交后执行

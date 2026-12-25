@@ -1,12 +1,18 @@
 package com.maxkb4j.knowledge.dto;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
 /**
  * 切分策略
  */
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @Data
 public class Split {
 

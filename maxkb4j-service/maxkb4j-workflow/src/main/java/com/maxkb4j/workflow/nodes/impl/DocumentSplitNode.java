@@ -1,10 +1,11 @@
 package com.maxkb4j.workflow.nodes.impl;
-import com.maxkb4j.workflow.consts.WorkflowConstants.KnowledgeField;
-import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.Split;
 import com.maxkb4j.knowledge.service.IDocumentSplitApi;
+import com.maxkb4j.workflow.consts.WorkflowConstants.KnowledgeField;
+import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.ValueCoercion;
 import com.maxkb4j.workflow.logic.LfNode;
@@ -42,9 +43,13 @@ public class DocumentSplitNode extends WorkflowNode {
             if (STRATEGY_QA.equals(params.getSplitStrategy())) {
                 document.setParagraphs(qaSplit(document.getContent()));
             } else {
-                document.setParagraphs(documentSplitApi.split(
-                        document.getContent(), params.getPatterns(),
-                        params.getChunkSize(), 256,Boolean.TRUE.equals(params.getWithFilter())));
+                Split split=Split.builder()
+                        .mode("smart")
+                        .limit(params.getChunkSize())
+                        .childLength(256)
+                        .autoClean(params.getWithFilter())
+                        .build();
+                document.setParagraphs(documentSplitApi.split(document.getContent(),split));
             }
         }
 

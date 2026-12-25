@@ -3,7 +3,9 @@ package com.maxkb4j.knowledge.service;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
+import com.maxkb4j.knowledge.dto.DocStrategy;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
+import com.maxkb4j.knowledge.dto.Index;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
@@ -29,6 +31,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -95,7 +98,6 @@ class DocumentWriteServiceTest {
         when(userContext.isLogin()).thenReturn(true);
         when(userContext.getUserId()).thenReturn("user-1");
         stubExistingProblems(List.of());
-        stubProblemLookup();
         stubParagraphCreation();
         doReturn(true).when(documentWriteService).saveBatch(anyList());
 
@@ -119,6 +121,9 @@ class DocumentWriteServiceTest {
         assertEquals(6, savedDoc.getCharLength());
         assertEquals("file-1", savedDoc.getMeta().getString("sourceFileId"));
         assertEquals(Boolean.TRUE, savedDoc.getMeta().getBoolean("allowDownload"));
+        // 入参 DTO 不被改写：下载开关与源文件 ID 只写入落库实体
+        assertFalse(doc.getMeta().containsKey("allowDownload"));
+        assertFalse(doc.getMeta().containsKey("sourceFileId"));
 
         // 段落：两个段落按顺序落库
         verify(paragraphService).saveBatch(paragraphsCaptor.capture());
@@ -150,7 +155,6 @@ class DocumentWriteServiceTest {
         existing.setId("problem-exists");
         existing.setContent("已存在问题");
         stubExistingProblems(List.of(existing));
-        stubProblemLookup();
         stubParagraphCreation();
         doReturn(true).when(documentWriteService).saveBatch(anyList());
 
@@ -183,6 +187,33 @@ class DocumentWriteServiceTest {
         assertEquals("owner-1", docsCaptor.getValue().get(0).getUserId());
     }
 
+    @Test
+    void batchCreateDocs_titleAsQuestion_usesTitleAsProblemWithoutMutatingSource() {
+        when(userContext.isLogin()).thenReturn(true);
+        when(userContext.getUserId()).thenReturn("user-1");
+        stubExistingProblems(List.of());
+        stubParagraphCreation();
+        doReturn(true).when(documentWriteService).saveBatch(anyList());
+
+        ParagraphSimple paragraph = paragraph("段落标题", "内容", List.of("原问题"));
+        DocumentSimple doc = new DocumentSimple("文档", null);
+        doc.setParagraphs(List.of(paragraph));
+        Index index = new Index();
+        index.setTitleAsQuestion(true);
+        DocStrategy strategy = new DocStrategy();
+        strategy.setIndex(index);
+        doc.setDocStrategy(strategy);
+
+        documentWriteService.batchCreateDocs(KNOWLEDGE_ID, KnowledgeType.BASE, List.of(doc));
+
+        // 标题即问题：只落库标题，原问题列表被忽略
+        verify(problemService).saveBatch(problemsCaptor.capture());
+        assertEquals(List.of("段落标题"),
+                problemsCaptor.getValue().stream().map(ProblemEntity::getContent).toList());
+        // 入参段落的问题列表不被改写
+        assertEquals(List.of("原问题"), paragraph.getProblemList());
+    }
+
     private void stubExistingProblems(List<ProblemEntity> existing) {
         // LambdaQueryChainWrapper 的泛型链式方法（eq）无法被 RETURNS_DEEP_STUBS 解析，显式打桩
         @SuppressWarnings("unchecked")
@@ -190,20 +221,6 @@ class DocumentWriteServiceTest {
         when(problemService.lambdaQuery()).thenReturn(chain);
         when(chain.eq(any(), any())).thenReturn(chain);
         when(chain.list()).thenReturn(new ArrayList<>(existing));
-    }
-
-    /**
-     * 复现 {@code ProblemServiceImpl#findProblem} 的语义：在知识库已知问题中按内容匹配，未命中返回 null。
-     */
-    private void stubProblemLookup() {
-        when(problemService.findProblem(anyString(), anyList())).thenAnswer(invocation -> {
-            String content = invocation.getArgument(0);
-            List<ProblemEntity> known = invocation.getArgument(1);
-            return known.stream()
-                    .filter(p -> content.equals(p.getContent()))
-                    .findFirst()
-                    .orElse(null);
-        });
     }
 
     /**

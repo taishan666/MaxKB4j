@@ -8,9 +8,6 @@ import java.util.List;
 
 public interface IDocumentSplitApi {
 
-    List<ParagraphSimple> split(String docText, String[] patterns, Integer limit,Integer childLength, Boolean autoClean);
-
-
     List<KeyAndValue> splitPattern();
 
     List<ParagraphSimple> smartSplit(String text);
