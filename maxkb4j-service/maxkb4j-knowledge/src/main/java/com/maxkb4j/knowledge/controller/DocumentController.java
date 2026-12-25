@@ -18,7 +18,7 @@ import com.maxkb4j.knowledge.service.impl.DocumentImportService;
 import com.maxkb4j.knowledge.service.impl.DocumentMigrationService;
 import com.maxkb4j.knowledge.vo.DocumentVO;
 import com.maxkb4j.knowledge.vo.ImagePreviewVO;
-import com.maxkb4j.knowledge.vo.TextSegmentVO;
+import com.maxkb4j.knowledge.vo.DocumentSegmentVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -80,28 +80,23 @@ public class DocumentController {
         return R.status(documentImportService.importTableByFileIds(id, dto.getFileIdList()));
     }
 
-    @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
-    @PostMapping("/knowledge/{id}/document/split")
-    public R<List<TextSegmentVO>> split(@PathVariable String id, MultipartFile[] file, String[] patterns, Integer limit, Boolean withFilter) throws IOException {
-        return R.data(documentImportService.split(id, file, patterns, limit, withFilter));
-    }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_READ)
     @PostMapping("/knowledge/{id}/document/split_by_file_ids")
-    public R<List<TextSegmentVO>> splitByFileIds(@PathVariable String id, @Valid @RequestBody DocumentProcessDTO dto) throws IOException {
+    public R<List<DocumentSegmentVO>> splitByFileIds(@PathVariable String id, @Valid @RequestBody DocumentProcessDTO dto) throws IOException {
         return R.data(documentImportService.splitByFileIds(id, dto));
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
     @PostMapping("/knowledge/{id}/document/import")
     public R<Boolean> importByFileIds(@PathVariable String id, @Valid @RequestBody DocumentProcessDTO dto) throws IOException {
-        return R.status(documentImportService.importByFileIds(id, dto.getFileIdList()));
+        return R.status(documentImportService.importByFileIds(id, dto));
     }
 
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
     @PutMapping("/knowledge/{id}/document/batch_create")
-    public R<Boolean> createBatchDoc(@PathVariable("id") String id, @RequestBody List<DocumentSimple> docs) {
+    public R<Boolean> batchCreateDocs(@PathVariable("id") String id, @RequestBody List<DocumentSimple> docs) {
         return R.status(documentWriteService.batchCreateDocs(id, KnowledgeType.BASE, docs));
     }
 

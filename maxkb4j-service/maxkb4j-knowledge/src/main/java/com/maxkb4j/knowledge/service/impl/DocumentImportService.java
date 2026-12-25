@@ -4,20 +4,15 @@ import com.maxkb4j.common.domain.dto.OssFile;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.exception.FileLimitExceededException;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
-import com.maxkb4j.knowledge.dto.DocumentSimple;
-import com.maxkb4j.knowledge.dto.DocumentProcessDTO;
+import com.maxkb4j.knowledge.dto.*;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.handler.DocumentHandler;
 import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
-import com.maxkb4j.knowledge.service.DocumentWriteService;
-import com.maxkb4j.knowledge.service.IDocumentService;
-import com.maxkb4j.knowledge.service.IDocumentParseApi;
-import com.maxkb4j.knowledge.service.IDocumentSplitApi;
-import com.maxkb4j.knowledge.service.IDocumentWebApi;
+import com.maxkb4j.knowledge.service.*;
 import com.maxkb4j.knowledge.util.FilePathSecurityUtil;
 import com.maxkb4j.knowledge.vo.DocFileVO;
-import com.maxkb4j.knowledge.vo.TextSegmentVO;
+import com.maxkb4j.knowledge.vo.DocumentSegmentVO;
 import com.maxkb4j.oss.service.IOssFileApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,11 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -138,7 +129,7 @@ public class DocumentImportService {
         documentWriteService.batchCreateDocs(knowledgeId, KnowledgeType.WEB, docs);
     }
 
-    public List<TextSegmentVO> split(String knowledgeId, MultipartFile[] files, String[] patterns, Integer limit, Boolean withFilter) throws IOException {
+    public List<DocumentSegmentVO> split(String knowledgeId, MultipartFile[] files, String[] patterns, Integer limit, Boolean withFilter) throws IOException {
         if (checkFileLimit(knowledgeId, files)) {
             throw new FileLimitExceededException("common.file.limit.exceeded");
         }
@@ -161,35 +152,27 @@ public class DocumentImportService {
                 sourceFiles.add(new SourceFile(null, new DocFileVO(name, file.getBytes(), file.getContentType())));
             }
         }
-        return splitSourceFiles(sourceFiles, patterns, limit, withFilter);
+        return splitSourceFiles(sourceFiles, null);
     }
 
-    /**
-     * 根据已上传的文件 ID 切分文档（预览），直接复用已上传的源文件 ID，不重复存储。
-     * 切分参数取自 doc_strategy.split：patterns、limit、auto_clean。
-     */
-    public List<TextSegmentVO> splitByFileIds(String knowledgeId, DocumentProcessDTO dto) throws IOException {
+
+    public List<DocumentSegmentVO> splitByFileIds(String knowledgeId, DocumentProcessDTO dto) throws IOException {
         if (dto == null) {
             throw new ApiException("common.illegal.argument");
         }
         List<SourceFile> sourceFiles = loadUploadedFiles(knowledgeId, dto.getFileIdList());
-        DocumentProcessDTO.Split split = dto.getDocStrategy() == null ? null : dto.getDocStrategy().getSplit();
-        List<String> patternList = split == null ? null : split.getPatterns();
-        String[] patterns = CollectionUtils.isEmpty(patternList) ? null : patternList.toArray(new String[0]);
-        Integer limit = split == null ? null : split.getLimit();
-        Boolean withFilter = split == null ? null : split.getAutoClean();
-        return splitSourceFiles(sourceFiles, patterns, limit, withFilter);
+        return splitSourceFiles(sourceFiles,dto.getDocStrategy());
     }
 
     /**
      * 根据已上传的文件 ID 切分文本文件并创建文档。
      */
     @Transactional(rollbackFor = Exception.class)
-    public boolean importByFileIds(String knowledgeId, List<String> fileIds) throws IOException {
-        List<SourceFile> sourceFiles = loadUploadedFiles(knowledgeId, fileIds);
-        List<TextSegmentVO> segments = splitSourceFiles(sourceFiles, null, null, null);
+    public boolean importByFileIds(String knowledgeId, DocumentProcessDTO dto) throws IOException {
+        List<SourceFile> sourceFiles = loadUploadedFiles(knowledgeId, dto.getFileIdList());
+        List<DocumentSegmentVO> segments = splitSourceFiles(sourceFiles, dto.getDocStrategy());
         List<DocumentSimple> docs = new ArrayList<>();
-        for (TextSegmentVO segment : segments) {
+        for (DocumentSegmentVO segment : segments) {
             if (CollectionUtils.isEmpty(segment.getContent())) {
                 continue;
             }
@@ -346,17 +329,18 @@ public class DocumentImportService {
     /**
      * 解析文本并切分，sourceFileId 为 null 时先存储源文件。
      */
-    private List<TextSegmentVO> splitSourceFiles(List<SourceFile> sourceFiles, String[] patterns, Integer limit, Boolean withFilter) {
-        List<TextSegmentVO> result = new ArrayList<>();
+    private List<DocumentSegmentVO> splitSourceFiles(List<SourceFile> sourceFiles, DocStrategy docStrategy) {
+        List<DocumentSegmentVO> result = new ArrayList<>();
         for (SourceFile sourceFile : sourceFiles) {
             DocFileVO fs = sourceFile.file();
-            TextSegmentVO vo = new TextSegmentVO();
+            DocumentSegmentVO vo = new DocumentSegmentVO();
             vo.setName(fs.getName());
             String fileId = sourceFile.fileId() != null
                     ? sourceFile.fileId()
                     : ossFileApi.storeFile(fs.getBytes(), fs.getName(), fs.getContentType());
             String text = documentParseApi.extractText(fs.getName(), new ByteArrayInputStream(fs.getBytes()));
-            vo.setContent(documentSplitApi.split(text, patterns, limit, withFilter));
+            List<ParagraphSimple> paragraphs= documentSplitApi.split(text, docStrategy.getSplit());
+            vo.setContent(paragraphs);
             vo.setSourceFileId(fileId);
             result.add(vo);
         }

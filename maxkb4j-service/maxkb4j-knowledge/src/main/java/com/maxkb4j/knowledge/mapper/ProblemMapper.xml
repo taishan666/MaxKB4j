@@ -28,4 +28,18 @@
         p.create_time DESC
     </select>
 
+    <update id="updateHitInfoByParagraphIds">
+        UPDATE "problem"
+        SET hit_num = COALESCE(hit_num, 0) + 1,
+            last_hit_time = now()
+        WHERE "id" IN (
+            SELECT ppm.problem_id
+            FROM problem_paragraph_mapping ppm
+            WHERE ppm.paragraph_id IN
+            <foreach item="paragraphId" collection="paragraphIds" open="(" separator="," close=")">
+                #{paragraphId}
+            </foreach>
+        )
+    </update>
+
 </mapper>

@@ -24,4 +24,6 @@ public interface DocumentMapper extends BaseMapper<DocumentEntity> {
 
     boolean updateCharLengthById(String id);
 
+    void updateHitInfoByIds(List<String> ids);
+
 }

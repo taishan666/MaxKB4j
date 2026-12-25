@@ -3,6 +3,7 @@ package com.maxkb4j.knowledge.service.impl;
 import com.maxkb4j.common.domain.dto.KeyAndValue;
 import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.Split;
 import com.maxkb4j.knowledge.service.IDocumentSplitApi;
 import com.maxkb4j.knowledge.util.SentenceSplitter;
 import com.maxkb4j.knowledge.util.TextSplitter;
@@ -985,6 +986,11 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
         }
         restoreAll(result, mask);
         return result;
+    }
+
+    @Override
+    public List<ParagraphSimple> split(String docText, Split split) {
+        return List.of();
     }
 
     /**

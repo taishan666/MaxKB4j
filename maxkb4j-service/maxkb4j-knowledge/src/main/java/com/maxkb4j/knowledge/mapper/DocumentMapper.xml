@@ -71,6 +71,15 @@
         ), 0)
         WHERE doc.id =#{id};
     </update>
+    <update id="updateHitInfoByIds">
+        UPDATE "document"
+        SET hit_num = COALESCE(hit_num, 0) + 1,
+            last_hit_time = now()
+        WHERE "id" IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
     <select id="selectDocPage" resultMap="docResultMap">
         SELECT
         d.*,

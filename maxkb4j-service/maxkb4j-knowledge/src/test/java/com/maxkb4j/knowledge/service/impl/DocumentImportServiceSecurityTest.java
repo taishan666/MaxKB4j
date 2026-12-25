@@ -8,7 +8,7 @@ import com.maxkb4j.knowledge.service.IDocumentService;
 import com.maxkb4j.knowledge.service.IDocumentParseApi;
 import com.maxkb4j.knowledge.service.IDocumentSplitApi;
 import com.maxkb4j.knowledge.service.IDocumentWebApi;
-import com.maxkb4j.knowledge.vo.TextSegmentVO;
+import com.maxkb4j.knowledge.vo.DocumentSegmentVO;
 import com.maxkb4j.oss.service.IOssFileApi;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -58,7 +58,7 @@ class DocumentImportServiceSecurityTest {
         byte[] content = "content".getBytes(StandardCharsets.UTF_8);
         MockMultipartFile file = zipFile(zip("a.txt", content));
 
-        List<TextSegmentVO> result = documentImportService.split(
+        List<DocumentSegmentVO> result = documentImportService.split(
                 "knowledge-1", new MockMultipartFile[]{file}, null, null, null);
 
         assertEquals(1, result.size());

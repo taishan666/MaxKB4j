@@ -19,4 +19,6 @@ public interface ParagraphMapper extends BaseMapper<ParagraphEntity> {
     List<String> listParagraphIdsByStates(String docId, int fromIndex, List<String> stateList);
 
     int shiftPositions(String documentId, String knowledgeId, int fromPosition, int offset);
+
+    void updateHitInfoByIds(List<String> paragraphIds);
 }

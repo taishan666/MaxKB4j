@@ -2,7 +2,9 @@ package com.maxkb4j.knowledge.retriever;
 
 import com.maxkb4j.common.enums.ChatUserType;
 import com.maxkb4j.knowledge.dto.ParagraphQuery;
+import com.maxkb4j.knowledge.mapper.DocumentMapper;
 import com.maxkb4j.knowledge.mapper.ParagraphMapper;
+import com.maxkb4j.knowledge.mapper.ProblemMapper;
 import com.maxkb4j.knowledge.service.IKnowledgeApi;
 import com.maxkb4j.knowledge.service.IRetrieveApi;
 import com.maxkb4j.knowledge.vo.ParagraphRagVO;
@@ -29,6 +31,8 @@ public class ParagraphRetriever implements IRetrieveApi {
     private static final int DEFAULT_TOP_NUMBER = 5;
 
     private final ParagraphMapper paragraphMapper;
+    private final DocumentMapper documentMapper;
+    private final ProblemMapper problemMapper;
     private final DataRetriever dataRetriever;
     private final IKnowledgeApi knowledgeApi;
 
@@ -58,7 +62,7 @@ public class ParagraphRetriever implements IRetrieveApi {
         Map<String, ParagraphRagVO> paragraphMap = paragraphMapper.retrievalParagraph(paragraphIds).stream()
                 .collect(Collectors.toMap(ParagraphRagVO::getId, Function.identity()));
         // 按检索结果的原始顺序回填得分并组装结果
-        return chunks.stream()
+        List<ParagraphRagVO> paragraphs = chunks.stream()
                 .map(chunk -> {
                     ParagraphRagVO paragraph = paragraphMap.get(chunk.getSourceId());
                     if (paragraph == null) {
@@ -72,6 +76,23 @@ public class ParagraphRetriever implements IRetrieveApi {
                 })
                 .filter(Objects::nonNull)
                 .toList();
+        List<String> hitParagraphIds = paragraphs.stream()
+                .map(ParagraphRagVO::getId)
+                .distinct()
+                .toList();
+        if (!hitParagraphIds.isEmpty()) {
+            paragraphMapper.updateHitInfoByIds(hitParagraphIds);
+            problemMapper.updateHitInfoByParagraphIds(hitParagraphIds);
+        }
+        List<String> documentIds = paragraphs.stream()
+                .map(ParagraphRagVO::getDocumentId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (!documentIds.isEmpty()) {
+            documentMapper.updateHitInfoByIds(documentIds);
+        }
+        return paragraphs;
     }
 
 }

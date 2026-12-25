@@ -5,17 +5,16 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.common.context.UserContext;
-import com.maxkb4j.knowledge.event.DocumentIndexEvent;
+import com.maxkb4j.knowledge.dto.DocStrategy;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
-import com.maxkb4j.knowledge.entity.DocumentEntity;
-import com.maxkb4j.knowledge.entity.KnowledgeEntity;
-import com.maxkb4j.knowledge.entity.ParagraphEntity;
-import com.maxkb4j.knowledge.entity.ProblemEntity;
-import com.maxkb4j.knowledge.entity.ProblemParagraphEntity;
+import com.maxkb4j.knowledge.dto.Index;
+import com.maxkb4j.knowledge.entity.*;
+import com.maxkb4j.knowledge.event.DocumentIndexEvent;
 import com.maxkb4j.knowledge.mapper.DocumentMapper;
 import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,7 +64,8 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         return doBatchCreateDocs(knowledgeId, knowledgeType, resourceType, docs);
     }
 
-    private List<String> doBatchCreateDocs(String knowledgeId, int knowledgeType, String resourceType,
+    @Transactional(rollbackFor = Exception.class)
+    public List<String> doBatchCreateDocs(String knowledgeId, int knowledgeType, String resourceType,
                                            List<DocumentSimple> docs) {
         if (CollectionUtils.isEmpty(docs)) {
             return List.of();
@@ -83,7 +83,17 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         List<ParagraphEntity> paragraphEntities = new ArrayList<>();
         List<ProblemParagraphEntity> problemParagraphs = new ArrayList<>();
         List<ProblemEntity> problemEntities = new ArrayList<>();
+
         for (DocumentSimple d : docs) {
+            DocStrategy docStrategy=d.getDocStrategy();
+            Index indexStrategy=docStrategy.getIndex();
+            if (indexStrategy!=null&&Boolean.TRUE.equals(indexStrategy.getTitleAsQuestion())) {
+                d.getParagraphs().forEach(e->{
+                    if (StringUtils.isNotBlank(e.getTitle())){
+                        e.setProblemList(List.of(e.getTitle()));
+                    }
+                });
+            }
             DocumentEntity doc = new DocumentEntity(knowledgeId, d.getName(), knowledgeType, resourceType);
             doc.setUserId(userId);
             AtomicInteger docCharLength = new AtomicInteger();

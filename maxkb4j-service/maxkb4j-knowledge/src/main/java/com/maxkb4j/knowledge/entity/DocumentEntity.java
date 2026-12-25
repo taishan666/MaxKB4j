@@ -12,6 +12,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.util.Date;
+
 
 /**
  * @author tarzan
@@ -46,6 +48,8 @@ public class DocumentEntity extends BaseEntity {
     private String knowledgeId;
     private String userId;
     private String hitHandlingMethod;
+    private Date lastHitTime;
+    private Integer hitNum;
     private Double directlyReturnSimilarity;
     @TableField(typeHandler = JSONBTypeHandler.class, fill = FieldFill.INSERT)
     private JSONObject statusMeta;

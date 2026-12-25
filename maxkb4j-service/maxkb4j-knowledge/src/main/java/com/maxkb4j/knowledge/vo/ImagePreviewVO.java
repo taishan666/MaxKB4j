@@ -1,6 +1,6 @@
 package com.maxkb4j.knowledge.vo;
 
-import com.maxkb4j.knowledge.dto.DocumentProcessDTO;
+import com.maxkb4j.knowledge.dto.DocStrategy;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
 import lombok.Data;
 
@@ -20,5 +20,5 @@ public class ImagePreviewVO {
 
     private List<ParagraphSimple> content;
 
-    private DocumentProcessDTO.DocStrategy docStrategy;
+    private DocStrategy docStrategy;
 }

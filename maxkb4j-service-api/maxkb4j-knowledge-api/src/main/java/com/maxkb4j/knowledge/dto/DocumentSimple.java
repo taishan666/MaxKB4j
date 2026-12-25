@@ -15,6 +15,7 @@ public class DocumentSimple {
     private JSONObject meta;
     private List<ParagraphSimple> paragraphs;
     private String sourceFileId;
+    private DocStrategy docStrategy;
 
     public DocumentSimple(String name, String content) {
         this.name = name;

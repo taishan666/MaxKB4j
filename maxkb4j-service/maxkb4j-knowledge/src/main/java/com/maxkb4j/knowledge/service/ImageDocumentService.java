@@ -10,12 +10,16 @@ import com.maxkb4j.common.util.MimeTypeUtils;
 import com.maxkb4j.core.assistant.Assistant;
 import com.maxkb4j.core.langchain4j.AiServiceFactory;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
+import com.maxkb4j.knowledge.dto.DocStrategy;
 import com.maxkb4j.knowledge.dto.DocumentProcessDTO;
 import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.dto.ImageBatchCreateDTO;
 import com.maxkb4j.knowledge.dto.ImagePreviewImportDraft;
 import com.maxkb4j.knowledge.dto.ImagePreviewParagraphDTO;
+import com.maxkb4j.knowledge.dto.Index;
 import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.Split;
+import com.maxkb4j.knowledge.dto.Visual;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
@@ -85,7 +89,7 @@ public class ImageDocumentService {
         if (new HashSet<>(dto.getFileIdList()).size() != dto.getFileIdList().size()) {
             throw new ApiException("knowledge.document.file.duplicate");
         }
-        DocumentProcessDTO.DocStrategy strategy = normalizeStrategy(dto.getDocStrategy());
+        DocStrategy strategy = normalizeStrategy(dto.getDocStrategy());
         List<ImageFile> images = loadImages(knowledgeId, dto.getFileIdList());
         List<ImagePreviewVO> result = new ArrayList<>();
         for (ImageFile image : images) {
@@ -110,7 +114,7 @@ public class ImageDocumentService {
         }
         LinkedHashSet<String> orderedIds = new LinkedHashSet<>(dto.getFileIdList());
         Map<String, ImagePreviewImportDraft> drafts = resolveDrafts(dto.getPreviewList(), orderedIds);
-        DocumentProcessDTO.DocStrategy strategy = normalizeStrategy(dto.getDocStrategy());
+        DocStrategy strategy = normalizeStrategy(dto.getDocStrategy());
         List<ImageFile> images = loadImages(knowledgeId, new ArrayList<>(orderedIds));
 
         List<DocumentSimple> docs = new ArrayList<>();
@@ -163,7 +167,7 @@ public class ImageDocumentService {
                 (a, b) -> a, LinkedHashMap::new));
     }
 
-    private List<ParagraphSimple> buildParagraphs(ImageFile image, DocumentProcessDTO.DocStrategy strategy,
+    private List<ParagraphSimple> buildParagraphs(ImageFile image, DocStrategy strategy,
                                                    ImagePreviewParagraphDTO draft) {
         if (draft != null) {
             return List.of(ParagraphSimple.builder()
@@ -190,8 +194,8 @@ public class ImageDocumentService {
         return result;
     }
 
-    private Recognition recognize(ImageFile image, DocumentProcessDTO.DocStrategy strategy) {
-        DocumentProcessDTO.Visual visual = strategy == null ? null : strategy.getVisual();
+    private Recognition recognize(ImageFile image, DocStrategy strategy) {
+        Visual visual = strategy == null ? null : strategy.getVisual();
         if (visual == null || !Boolean.TRUE.equals(visual.getEnabled())
                 || StringUtils.isBlank(visual.getModelId())) {
             return null;
@@ -279,10 +283,10 @@ public class ImageDocumentService {
         return images;
     }
 
-    private DocumentProcessDTO.DocStrategy normalizeStrategy(DocumentProcessDTO.DocStrategy input) {
-        DocumentProcessDTO.DocStrategy strategy = input == null ? new DocumentProcessDTO.DocStrategy() : input;
-        DocumentProcessDTO.Split split = strategy.getSplit() == null
-                ? new DocumentProcessDTO.Split() : strategy.getSplit();
+    private DocStrategy normalizeStrategy(DocStrategy input) {
+        DocStrategy strategy = input == null ? new DocStrategy() : input;
+        Split split = strategy.getSplit() == null
+                ? new Split() : strategy.getSplit();
         if (StringUtils.isBlank(split.getMode())) {
             split.setMode("smart");
         }
@@ -297,8 +301,8 @@ public class ImageDocumentService {
         }
         strategy.setSplit(split);
 
-        DocumentProcessDTO.Visual visual = strategy.getVisual() == null
-                ? new DocumentProcessDTO.Visual() : strategy.getVisual();
+        Visual visual = strategy.getVisual() == null
+                ? new Visual() : strategy.getVisual();
         if (visual.getEnabled() == null) {
             visual.setEnabled(false);
         }
@@ -307,8 +311,8 @@ public class ImageDocumentService {
         }
         strategy.setVisual(visual);
 
-        DocumentProcessDTO.Index index = strategy.getIndex() == null
-                ? new DocumentProcessDTO.Index() : strategy.getIndex();
+        Index index = strategy.getIndex() == null
+                ? new Index() : strategy.getIndex();
         if (index.getTitleAsQuestion() == null) {
             index.setTitleAsQuestion(false);
         }
