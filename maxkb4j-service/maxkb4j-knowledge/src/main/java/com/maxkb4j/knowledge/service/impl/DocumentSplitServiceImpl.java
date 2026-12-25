@@ -2,9 +2,10 @@ package com.maxkb4j.knowledge.service.impl;
 
 import com.maxkb4j.common.domain.dto.KeyAndValue;
 import com.maxkb4j.common.exception.ApiException;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import com.maxkb4j.knowledge.dto.Split;
 import com.maxkb4j.knowledge.service.IDocumentSplitApi;
+import com.maxkb4j.knowledge.split.ChildChunkSplitter;
 import com.maxkb4j.knowledge.split.HeadingTracker;
 import com.maxkb4j.knowledge.split.MarkdownPatterns;
 import com.maxkb4j.knowledge.split.MarkdownProtector;
@@ -49,7 +50,6 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
     @Value("${knowledge.split.overlap-percent:10}")
     private int overlapPercent = 10;
 
-    @Override
     public List<KeyAndValue> splitPattern() {
         return Arrays.asList(
                 new KeyAndValue("#", "(?<=^)# .*|(?<=\\n)# .*"),
@@ -75,10 +75,11 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
      *     patterns 非空时覆盖默认的 h1~h6 标题层级。</li>
      *     <li>advanced/custom（高级分段）：按自定义分段标识逐层切分，超长片段再按句子切分。</li>
      * </ul>
+     * 段落长度由 limit 控制；childLength 非空时把段落内容二次切分写入 {@link ParagraphSplit#getChunks()}。
      * 原子块（围栏代码块、引用块、表格）在两种模式下都整体保留为一个段落。
      */
     @Override
-    public List<ParagraphSimple> split(String docText, Split split) {
+    public List<ParagraphSplit> split(String docText, Split split) {
         if (StringUtils.isBlank(docText)) {
             return Collections.emptyList();
         }
@@ -88,15 +89,28 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
                 : split.getPatterns().toArray(new String[0]);
         int limit = normalizeLimit(split == null ? null : split.getLimit(), DEFAULT_LIMIT);
         boolean autoClean = split != null && Boolean.TRUE.equals(split.getAutoClean());
-        if (MODE_SMART.equals(mode)) {
-            int childLimit = normalizeChildLength(split == null ? null : split.getChildLength(), limit);
-            return PatternTreeSplitter.split(docText, patterns, limit, childLimit, autoClean);
+        List<ParagraphSplit> paragraphs = MODE_SMART.equals(mode)
+                ? PatternTreeSplitter.split(docText, patterns, limit, autoClean)
+                : recursive(docText, patterns, limit, autoClean);
+        return attachChunks(paragraphs, split == null ? null : split.getChildLength());
+    }
+
+    /**
+     * 按 childLength 把段落内容二次切分写入 chunks；未配置 childLength 时不生成子块。
+     */
+    private static List<ParagraphSplit> attachChunks(List<ParagraphSplit> paragraphs, Integer childLength) {
+        if (childLength == null) {
+            return paragraphs;
         }
-        return recursive(docText, patterns, limit, autoClean);
+        int childLimit = Math.max(1, Math.min(MAX_LIMIT, childLength));
+        for (ParagraphSplit paragraph : paragraphs) {
+            paragraph.setChunks(ChildChunkSplitter.split(paragraph.getContent(), childLimit));
+        }
+        return paragraphs;
     }
 
     @Override
-    public List<ParagraphSimple> smartSplit(String text) {
+    public List<ParagraphSplit> smartSplit(String text) {
         if (StringUtils.isBlank(text)) {
             return Collections.emptyList();
         }
@@ -104,11 +118,11 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
 
         // 阶段1：按原子块与标题切分。标题状态跨块维护，代码块中的 # 不会被误判为标题
         HeadingTracker tracker = new HeadingTracker();
-        List<ParagraphSimple> parts = new ArrayList<>();
+        List<ParagraphSplit> parts = new ArrayList<>();
         for (TextSegment segment : protector.protect(text)) {
             if (segment.atomic()) {
                 if (StringUtils.isNotBlank(segment.content())) {
-                    parts.add(ParagraphSimple.builder().title(tracker.currentTitle()).content(segment.content()).build());
+                    parts.add(ParagraphSplit.builder().title(tracker.currentTitle()).content(segment.content()).build());
                 }
             } else {
                 tracker.splitInto(parts, segment.content());
@@ -117,15 +131,15 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
 
         // 阶段2：超长段落按句子切分
         // 阶段3：按原子块切分，块整体保留、非块文本清洗后按行合并
-        List<ParagraphSimple> result = new ArrayList<>();
-        for (ParagraphSimple part : parts) {
+        List<ParagraphSplit> result = new ArrayList<>();
+        for (ParagraphSplit part : parts) {
             if (StringUtils.isBlank(part.getContent())) {
                 continue;
             }
-            List<ParagraphSimple> splitParts = part.getContent().length() <= DEFAULT_LIMIT
+            List<ParagraphSplit> splitParts = part.getContent().length() <= DEFAULT_LIMIT
                     ? Collections.singletonList(part)
                     : splitContentPreserveTable(part, DEFAULT_LIMIT, protector);
-            for (ParagraphSimple splitPart : splitParts) {
+            for (ParagraphSplit splitPart : splitParts) {
                 if (StringUtils.isNotBlank(splitPart.getContent())) {
                     result.addAll(splitPreservingBlocks(splitPart.getTitle(), splitPart.getContent(),
                             DEFAULT_LIMIT, protector));
@@ -139,7 +153,7 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
     /**
      * 按自定义 pattern 逐层切分，超长片段再按句子切分。
      */
-    public List<ParagraphSimple> recursive(String docText, String[] patterns, int limit, Boolean autoClean) {
+    public List<ParagraphSplit> recursive(String docText, String[] patterns, int limit, Boolean autoClean) {
         if (StringUtils.isEmpty(docText)) {
             return Collections.emptyList();
         }
@@ -149,18 +163,18 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
         MarkdownProtector protector = new MarkdownProtector(docText);
 
         // 初始只有一个完整文本
-        List<ParagraphSimple> parts = Collections.singletonList(
-                ParagraphSimple.builder().title("").content(docText).build());
+        List<ParagraphSplit> parts = Collections.singletonList(
+                ParagraphSplit.builder().title("").content(docText).build());
         // 按照标题层级循环切分；原子块跳过 pattern 切分，避免表格/代码/引用被切碎
         for (Pattern pattern : compiledPatterns) {
             if (pattern == null) {
                 continue;
             }
-            List<ParagraphSimple> titleParts = new ArrayList<>();
-            for (ParagraphSimple part : parts) {
+            List<ParagraphSplit> titleParts = new ArrayList<>();
+            for (ParagraphSplit part : parts) {
                 for (TextSegment segment : protector.protect(part.getContent())) {
                     if (segment.atomic()) {
-                        titleParts.add(ParagraphSimple.builder()
+                        titleParts.add(ParagraphSplit.builder()
                                 .title(part.getTitle()).content(segment.content()).build());
                     } else {
                         splitByPattern(titleParts, part.getTitle(), segment.content(), pattern);
@@ -170,8 +184,8 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
             parts = titleParts;
         }
         // 所有 pattern 分割完成后，处理超长片段
-        List<ParagraphSimple> result = new ArrayList<>();
-        for (ParagraphSimple part : parts) {
+        List<ParagraphSplit> result = new ArrayList<>();
+        for (ParagraphSplit part : parts) {
             if (StringUtils.isNotBlank(part.getContent())) {
                 // 内容已不超过 limit，无需再次切分
                 if (part.getContent().length() <= limit) {
@@ -181,8 +195,8 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
                 }
             }
         }
-        List<ParagraphSimple> paragraphs = new ArrayList<>();
-        for (ParagraphSimple paragraph : result) {
+        List<ParagraphSplit> paragraphs = new ArrayList<>();
+        for (ParagraphSplit paragraph : result) {
             if (StringUtils.isBlank(paragraph.getContent())) {
                 continue;
             }
@@ -200,14 +214,14 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
      * 对超长内容切分，原子块整体保留为一个分段，
      * 非块文本按句子合并切分并回填 overlap 上下文。
      */
-    public List<ParagraphSimple> splitContentPreserveTable(ParagraphSimple part, int limit) {
+    public List<ParagraphSplit> splitContentPreserveTable(ParagraphSplit part, int limit) {
         MarkdownProtector protector = new MarkdownProtector(part.getContent());
-        List<ParagraphSimple> result = splitContentPreserveTable(part, limit, protector);
+        List<ParagraphSplit> result = splitContentPreserveTable(part, limit, protector);
         protector.restore(result);
         return result;
     }
 
-    private List<ParagraphSimple> splitContentPreserveTable(ParagraphSimple part, int limit, MarkdownProtector protector) {
+    private List<ParagraphSplit> splitContentPreserveTable(ParagraphSplit part, int limit, MarkdownProtector protector) {
         String content = part.getContent();
         if (StringUtils.isBlank(content)) {
             return Collections.emptyList();
@@ -218,15 +232,15 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
             return Collections.singletonList(part);
         }
 
-        List<ParagraphSimple> result = new ArrayList<>();
+        List<ParagraphSplit> result = new ArrayList<>();
         for (TextSegment segment : protector.protect(content)) {
             if (segment.atomic()) {
-                result.add(ParagraphSimple.builder().title(part.getTitle()).content(segment.content()).build());
+                result.add(ParagraphSplit.builder().title(part.getTitle()).content(segment.content()).build());
                 continue;
             }
             for (String text : SentenceSplitter.split(segment.content(), limit, overlapOf(limit))) {
                 if (StringUtils.isNotBlank(text)) {
-                    result.add(ParagraphSimple.builder().title(part.getTitle()).content(text.trim()).build());
+                    result.add(ParagraphSplit.builder().title(part.getTitle()).content(text.trim()).build());
                 }
             }
         }
@@ -237,17 +251,17 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
      * 按原子块切分：块整体保留为一个分段（不拆分、不清洗），非块文本清洗后按行合并。
      * 块不参与清洗，避免空行折叠把相邻两张表粘连成一张、代码缩进被压缩。
      */
-    private static List<ParagraphSimple> splitPreservingBlocks(String title, String content, int limit,
+    private static List<ParagraphSplit> splitPreservingBlocks(String title, String content, int limit,
                                                               MarkdownProtector protector) {
-        List<ParagraphSimple> result = new ArrayList<>();
+        List<ParagraphSplit> result = new ArrayList<>();
         for (TextSegment segment : protector.protect(content)) {
             if (segment.atomic()) {
-                result.add(ParagraphSimple.builder().title(title).content(segment.content()).build());
+                result.add(ParagraphSplit.builder().title(title).content(segment.content()).build());
                 continue;
             }
             for (String line : lineSplit(MarkdownTextCleaner.clean(segment.content()), limit)) {
                 if (StringUtils.isNotBlank(line)) {
-                    result.add(ParagraphSimple.builder().title(title).content(line).build());
+                    result.add(ParagraphSplit.builder().title(title).content(line).build());
                 }
             }
         }
@@ -258,13 +272,13 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
         return TextSplitter.mergeChunksIntoParts(Arrays.asList(text.split("\n")), limit, "\n");
     }
 
-    private static void splitByPattern(List<ParagraphSimple> target, String title, String content, Pattern pattern) {
+    private static void splitByPattern(List<ParagraphSplit> target, String title, String content, Pattern pattern) {
         Matcher matcher = pattern.matcher(content);
         int lastEnd = 0;
         String lastTitle = title;
         while (matcher.find()) {
             String lastContent = content.substring(lastEnd, matcher.start()).trim();
-            target.add(ParagraphSimple.builder().title(lastTitle).content(lastContent).build());
+            target.add(ParagraphSplit.builder().title(lastTitle).content(lastContent).build());
             String matched = matcher.group().trim();
             // 一级/二级标题作为新标题起点，不再拼接上级标题
             lastTitle = MarkdownPatterns.ROOT_HEADING.matcher(matched).matches()
@@ -274,7 +288,7 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
         }
         String endContent = content.substring(lastEnd).trim();
         if (!endContent.isEmpty()) {
-            target.add(ParagraphSimple.builder().title(lastTitle).content(endContent).build());
+            target.add(ParagraphSplit.builder().title(lastTitle).content(endContent).build());
         }
     }
 
@@ -301,9 +315,5 @@ public class DocumentSplitServiceImpl implements IDocumentSplitApi {
     private static int normalizeLimit(Integer value, int defaultLimit) {
         int limit = value == null ? defaultLimit : value;
         return Math.max(MIN_LIMIT, Math.min(MAX_LIMIT, limit));
-    }
-
-    private static int normalizeChildLength(Integer value, int sectionLimit) {
-        return value == null ? sectionLimit : Math.max(1, Math.min(MAX_LIMIT, value));
     }
 }

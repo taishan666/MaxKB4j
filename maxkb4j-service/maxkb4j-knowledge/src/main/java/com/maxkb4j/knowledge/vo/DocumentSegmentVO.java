@@ -1,7 +1,7 @@
 package com.maxkb4j.knowledge.vo;
 
 import com.maxkb4j.knowledge.dto.DocStrategy;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import lombok.Data;
 
 import java.util.List;
@@ -11,7 +11,7 @@ public class DocumentSegmentVO {
 
     private String name;
 
-    private List<ParagraphSimple> content;
+    private List<ParagraphSplit> content;
 
     private String sourceFileId;
 

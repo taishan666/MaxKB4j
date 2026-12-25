@@ -1,8 +1,8 @@
 package com.maxkb4j.knowledge.service.impl;
 
 import com.alibaba.fastjson.JSONObject;
-import com.maxkb4j.knowledge.dto.DocumentSimple;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import com.maxkb4j.knowledge.service.IDocumentParseApi;
 import com.maxkb4j.knowledge.service.IDocumentSplitApi;
 import com.maxkb4j.knowledge.service.IDocumentWebApi;
@@ -36,8 +36,8 @@ public class DocumentWebServiceImpl implements IDocumentWebApi {
     private final IDocumentSplitApi documentSplitApi;
     private final IDocumentParseApi documentParseApi;
 
-    public List<DocumentSimple> getDocumentList(String sourceUrl, String selector, boolean isRecursive) {
-        List<DocumentSimple> documentList = new ArrayList<>();
+    public List<DocumentSplit> getDocumentList(String sourceUrl, String selector, boolean isRecursive) {
+        List<DocumentSplit> documentList = new ArrayList<>();
         selector = StringUtils.isBlank(selector) ? "body" : selector;
 
         // 抓取主页面并去广告清洗
@@ -56,18 +56,18 @@ public class DocumentWebServiceImpl implements IDocumentWebApi {
         return documentList;
     }
 
-    public List<DocumentSimple> getWebDocuments(String sourceUrl, String selector, boolean isRecursive) {
-        List<DocumentSimple> docs = getDocumentList(sourceUrl, selector, isRecursive);
-        for (DocumentSimple doc : docs) {
+    public List<DocumentSplit> getWebDocuments(String sourceUrl, String selector, boolean isRecursive) {
+        List<DocumentSplit> docs = getDocumentList(sourceUrl, selector, isRecursive);
+        for (DocumentSplit doc : docs) {
             String content = doc.getContent();
-            List<ParagraphSimple> paragraphs = documentSplitApi.smartSplit(content);
+            List<ParagraphSplit> paragraphs = documentSplitApi.smartSplit(content);
             doc.setParagraphs(paragraphs);
         }
         return docs;
     }
 
 
-    private void processDocument(Document doc, String url, String selector, List<DocumentSimple> list) {
+    private void processDocument(Document doc, String url, String selector, List<DocumentSplit> list) {
         Elements elements = doc.select(selector);
         String htmlContent = elements.html();
         if (htmlContent.isBlank()) {
@@ -82,7 +82,7 @@ public class DocumentWebServiceImpl implements IDocumentWebApi {
         meta.put("sourceUrl", url);
         meta.put("selector", selector);
         String title = doc.title().isBlank() ? url : doc.title();
-        list.add(new DocumentSimple(title, mdText, meta));
+        list.add(new DocumentSplit(title, mdText, meta));
     }
 
     private Set<String> extractSubLinks(Document doc, String sourceUrl) {

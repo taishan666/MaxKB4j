@@ -5,9 +5,9 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.knowledge.dto.DocStrategy;
-import com.maxkb4j.knowledge.dto.DocumentSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
 import com.maxkb4j.knowledge.dto.Index;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.entity.ParagraphEntity;
@@ -52,7 +52,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public boolean batchCreateDocs(String knowledgeId, int knowledgeType, List<DocumentSimple> docs) {
+    public boolean batchCreateDocs(String knowledgeId, int knowledgeType, List<DocumentSplit> docs) {
         createDocuments(knowledgeId, knowledgeType, RESOURCE_TYPE_DOCUMENT, docs);
         return true;
     }
@@ -62,12 +62,12 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
      */
     @Transactional(rollbackFor = Exception.class)
     public List<String> batchCreateImageDocs(String knowledgeId, int knowledgeType, String resourceType,
-                                             List<DocumentSimple> docs) {
+                                             List<DocumentSplit> docs) {
         return createDocuments(knowledgeId, knowledgeType, resourceType, docs);
     }
 
     private List<String> createDocuments(String knowledgeId, int knowledgeType, String resourceType,
-                                         List<DocumentSimple> docs) {
+                                         List<DocumentSplit> docs) {
         if (CollectionUtils.isEmpty(docs)) {
             return List.of();
         }
@@ -75,7 +75,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         ProblemLinkAssembler problemAssembler = new ProblemLinkAssembler(knowledgeId, listKnowledgeProblems(knowledgeId));
         List<DocumentEntity> documents = new ArrayList<>();
         List<ParagraphEntity> paragraphs = new ArrayList<>();
-        for (DocumentSimple source : docs) {
+        for (DocumentSplit source : docs) {
             DocumentEntity document = buildDocument(knowledgeId, knowledgeType, resourceType, userId, source);
             document.setCharLength(charLength(source));
             documents.add(document);
@@ -113,7 +113,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
     }
 
     private static DocumentEntity buildDocument(String knowledgeId, int knowledgeType, String resourceType,
-                                                String userId, DocumentSimple source) {
+                                                String userId, DocumentSplit source) {
         DocumentEntity document = new DocumentEntity(knowledgeId, source.getName(), knowledgeType, resourceType);
         document.setUserId(userId);
         JSONObject meta = document.getMeta();
@@ -125,14 +125,14 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         return document;
     }
 
-    private List<ParagraphEntity> buildParagraphs(String knowledgeId, DocumentEntity document, DocumentSimple source,
+    private List<ParagraphEntity> buildParagraphs(String knowledgeId, DocumentEntity document, DocumentSplit source,
                                                   ProblemLinkAssembler problemAssembler) {
         List<ParagraphEntity> paragraphs = new ArrayList<>();
         if (CollectionUtils.isEmpty(source.getParagraphs())) {
             return paragraphs;
         }
         int position = 1;
-        for (ParagraphSimple paragraphSource : source.getParagraphs()) {
+        for (ParagraphSplit paragraphSource : source.getParagraphs()) {
             ParagraphEntity paragraph = paragraphService.createParagraph(knowledgeId, document.getId(),
                     paragraphSource.getTitle(), contentOf(paragraphSource), position++);
             paragraphs.add(paragraph);
@@ -142,7 +142,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         return paragraphs;
     }
 
-    private static List<String> resolveProblems(ParagraphSimple paragraph, DocStrategy strategy) {
+    private static List<String> resolveProblems(ParagraphSplit paragraph, DocStrategy strategy) {
         Index index = strategy == null ? null : strategy.getIndex();
         if (index != null && Boolean.TRUE.equals(index.getTitleAsQuestion())
                 && StringUtils.isNotBlank(paragraph.getTitle())) {
@@ -151,14 +151,14 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         return paragraph.getProblemList();
     }
 
-    private static int charLength(DocumentSimple source) {
+    private static int charLength(DocumentSplit source) {
         if (CollectionUtils.isEmpty(source.getParagraphs())) {
             return 0;
         }
         return source.getParagraphs().stream().mapToInt(paragraph -> contentOf(paragraph).length()).sum();
     }
 
-    private static String contentOf(ParagraphSimple paragraph) {
+    private static String contentOf(ParagraphSplit paragraph) {
         return paragraph.getContent() == null ? "" : paragraph.getContent();
     }
 }

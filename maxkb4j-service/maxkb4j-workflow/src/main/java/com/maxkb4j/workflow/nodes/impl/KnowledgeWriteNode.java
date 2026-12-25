@@ -3,7 +3,7 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 
 import com.maxkb4j.knowledge.consts.KnowledgeType;
-import com.maxkb4j.knowledge.dto.DocumentSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
 import com.maxkb4j.knowledge.service.IDocumentApi;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.context.ValueCoercion;
@@ -41,7 +41,7 @@ public class KnowledgeWriteNode extends WorkflowNode {
             return;
         }
         // 引用值可能来自恢复的上下文（JSONArray，元素 JSONObject），需安全重建
-        List<DocumentSimple> documents = ValueCoercion.toList(value, DocumentSimple.class);
+        List<DocumentSplit> documents = ValueCoercion.toList(value, DocumentSplit.class);
         documentApi.batchCreateDocs(knowledgeId.toString(), KnowledgeType.WORKFLOW, documents);
     }
 

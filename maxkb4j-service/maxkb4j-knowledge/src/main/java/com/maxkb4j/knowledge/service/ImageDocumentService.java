@@ -12,12 +12,12 @@ import com.maxkb4j.core.langchain4j.AiServiceFactory;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.DocStrategy;
 import com.maxkb4j.knowledge.dto.DocumentProcessDTO;
-import com.maxkb4j.knowledge.dto.DocumentSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
 import com.maxkb4j.knowledge.dto.ImageBatchCreateDTO;
 import com.maxkb4j.knowledge.dto.ImagePreviewImportDraft;
 import com.maxkb4j.knowledge.dto.ImagePreviewParagraphDTO;
 import com.maxkb4j.knowledge.dto.Index;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import com.maxkb4j.knowledge.dto.Split;
 import com.maxkb4j.knowledge.dto.Visual;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
@@ -117,13 +117,13 @@ public class ImageDocumentService {
         DocStrategy strategy = normalizeStrategy(dto.getDocStrategy());
         List<ImageFile> images = loadImages(knowledgeId, new ArrayList<>(orderedIds));
 
-        List<DocumentSimple> docs = new ArrayList<>();
+        List<DocumentSplit> docs = new ArrayList<>();
         for (ImageFile image : images) {
             ImagePreviewImportDraft draft = drafts.get(image.sourceFileId());
-            List<ParagraphSimple> paragraphs = draft == null
+            List<ParagraphSplit> paragraphs = draft == null
                     ? buildParagraphs(image, strategy, null)
                     : toParagraphs(draft.getContent());
-            DocumentSimple doc = new DocumentSimple();
+            DocumentSplit doc = new DocumentSplit();
             doc.setName(stripExtension(image.name()));
             doc.setSourceFileId(image.sourceFileId());
             JSONObject meta = new JSONObject();
@@ -167,10 +167,10 @@ public class ImageDocumentService {
                 (a, b) -> a, LinkedHashMap::new));
     }
 
-    private List<ParagraphSimple> buildParagraphs(ImageFile image, DocStrategy strategy,
-                                                   ImagePreviewParagraphDTO draft) {
+    private List<ParagraphSplit> buildParagraphs(ImageFile image, DocStrategy strategy,
+                                                 ImagePreviewParagraphDTO draft) {
         if (draft != null) {
-            return List.of(ParagraphSimple.builder()
+            return List.of(ParagraphSplit.builder()
                     .title(draft.getTitle())
                     .content(draft.getContent() == null ? "" : draft.getContent())
                     .problemList(draft.getProblemList())
@@ -179,13 +179,13 @@ public class ImageDocumentService {
         String title = stripExtension(image.name());
         Recognition recognition = recognize(image, strategy);
         String content = recognition == null || StringUtils.isBlank(recognition.text()) ? title : recognition.text();
-        return List.of(ParagraphSimple.builder().title(title).content(content).build());
+        return List.of(ParagraphSplit.builder().title(title).content(content).build());
     }
 
-    private List<ParagraphSimple> toParagraphs(List<ImagePreviewParagraphDTO> paragraphs) {
-        List<ParagraphSimple> result = new ArrayList<>();
+    private List<ParagraphSplit> toParagraphs(List<ImagePreviewParagraphDTO> paragraphs) {
+        List<ParagraphSplit> result = new ArrayList<>();
         for (ImagePreviewParagraphDTO p : paragraphs) {
-            result.add(ParagraphSimple.builder()
+            result.add(ParagraphSplit.builder()
                     .title(p.getTitle())
                     .content(p.getContent() == null ? "" : p.getContent())
                     .problemList(p.getProblemList())

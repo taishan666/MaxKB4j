@@ -152,7 +152,7 @@ public class DocumentTagController {
     }
 
     private boolean documentExists(String knowledgeId, String docId) {
-        return documentService.getByKnowledgeIdAndId(knowledgeId, docId) == null;
+        return documentService.lambdaQuery().eq(DocumentEntity::getKnowledgeId,knowledgeId).eq(DocumentEntity::getId,docId).exists();
     }
 
     private boolean documentsBelongToKnowledge(String knowledgeId, List<String> documentIds) {

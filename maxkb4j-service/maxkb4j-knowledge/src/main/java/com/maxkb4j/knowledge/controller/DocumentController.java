@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.maxkb4j.common.annotation.SaCheckPerm;
 import com.maxkb4j.common.api.R;
 import com.maxkb4j.common.constant.AppConst;
-import com.maxkb4j.common.domain.dto.KeyAndValue;
 import com.maxkb4j.common.enums.PermissionEnum;
 import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
@@ -16,9 +15,9 @@ import com.maxkb4j.knowledge.service.IDocumentSplitApi;
 import com.maxkb4j.knowledge.service.ImageDocumentService;
 import com.maxkb4j.knowledge.service.impl.DocumentImportService;
 import com.maxkb4j.knowledge.service.impl.DocumentMigrationService;
+import com.maxkb4j.knowledge.vo.DocumentSegmentVO;
 import com.maxkb4j.knowledge.vo.DocumentVO;
 import com.maxkb4j.knowledge.vo.ImagePreviewVO;
-import com.maxkb4j.knowledge.vo.DocumentSegmentVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -96,7 +95,7 @@ public class DocumentController {
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
     @PutMapping("/knowledge/{id}/document/batch_create")
-    public R<Boolean> batchCreateDocs(@PathVariable("id") String id, @RequestBody List<DocumentSimple> docs) {
+    public R<Boolean> batchCreateDocs(@PathVariable("id") String id, @RequestBody List<DocumentSplit> docs) {
         return R.status(documentWriteService.batchCreateDocs(id, KnowledgeType.BASE, docs));
     }
 
@@ -110,11 +109,6 @@ public class DocumentController {
     @PutMapping("/knowledge/{id}/document/image/batch_create")
     public R<List<DocumentVO>> batchCreateImage(@PathVariable String id, @Valid @RequestBody ImageBatchCreateDTO dto) throws IOException {
         return R.data(imageDocumentService.batchCreate(id, dto));
-    }
-
-    @GetMapping("/knowledge/{id}/document/split_pattern")
-    public R<List<KeyAndValue>> splitPattern(@PathVariable("id") String id) {
-        return R.data(documentSplitApi.splitPattern());
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_READ)

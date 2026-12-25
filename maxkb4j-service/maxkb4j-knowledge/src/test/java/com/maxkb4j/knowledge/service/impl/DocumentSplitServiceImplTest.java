@@ -1,7 +1,7 @@
 package com.maxkb4j.knowledge.service.impl;
 
 import com.maxkb4j.common.exception.ApiException;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import com.maxkb4j.knowledge.dto.Split;
 import org.junit.jupiter.api.Test;
 
@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -26,7 +27,7 @@ class DocumentSplitServiceImplTest {
             text.append("| 参数").append(i).append(" | 描述").append(i).append(" |\n");
         }
 
-        List<ParagraphSimple> slices = tableSlices(service.smartSplit(text.toString()));
+        List<ParagraphSplit> slices = tableSlices(service.smartSplit(text.toString()));
 
         assertEquals(1, slices.size(), "表格应整体保留在一个分段");
         assertTrue(slices.get(0).getContent().contains("| 参数19 | 描述19 |"));
@@ -39,7 +40,7 @@ class DocumentSplitServiceImplTest {
             text.append("| 参数").append(i).append(" | 描述说明文字").append(i).append(" |\n");
         }
 
-        List<ParagraphSimple> slices = tableSlices(service.smartSplit(text.toString()));
+        List<ParagraphSplit> slices = tableSlices(service.smartSplit(text.toString()));
 
         assertEquals(1, slices.size(), "超长表格也不拆分，应完整放入一个分段");
         String content = slices.get(0).getContent();
@@ -49,7 +50,7 @@ class DocumentSplitServiceImplTest {
         assertTrue(content.contains("| 参数119 | 描述说明文字119 |"));
     }
 
-    private static List<ParagraphSimple> tableSlices(List<ParagraphSimple> paragraphs) {
+    private static List<ParagraphSplit> tableSlices(List<ParagraphSplit> paragraphs) {
         return paragraphs.stream().filter(p -> p.getContent().contains("| 参数")).toList();
     }
 
@@ -66,7 +67,7 @@ class DocumentSplitServiceImplTest {
         }
         text.append("\n后续文字。".repeat(80));
 
-        List<ParagraphSimple> slices = tableSlices(service.smartSplit(text.toString()));
+        List<ParagraphSplit> slices = tableSlices(service.smartSplit(text.toString()));
 
         assertEquals(1, slices.size(), "跨页表格应完整放入一个分段");
         String content = slices.get(0).getContent();
@@ -83,12 +84,12 @@ class DocumentSplitServiceImplTest {
         }
         text.append("\n后续文字。".repeat(80));
 
-        List<ParagraphSimple> paragraphs = service.smartSplit(text.toString());
+        List<ParagraphSplit> paragraphs = service.smartSplit(text.toString());
 
         String all = join(paragraphs);
         assertTrue(all.contains("| 参数0 | 描述0 |"));
         assertTrue(all.contains("| 参数29 | 描述29 |"));
-        for (ParagraphSimple paragraph : paragraphs) {
+        for (ParagraphSplit paragraph : paragraphs) {
             if (paragraph.getContent().contains("| 参数")) {
                 assertTrue(paragraph.getContent().contains("| 名称 | 说明 |"), "数据行必须与表头同段");
             }
@@ -103,12 +104,12 @@ class DocumentSplitServiceImplTest {
             text.append("参数").append(i).append(" | 描述").append(i).append("\n");
         }
 
-        List<ParagraphSimple> paragraphs = service.smartSplit(text.toString());
+        List<ParagraphSplit> paragraphs = service.smartSplit(text.toString());
 
         String all = join(paragraphs);
         assertTrue(all.contains("参数0 | 描述0"));
         assertTrue(all.contains("参数29 | 描述29"));
-        for (ParagraphSimple paragraph : paragraphs) {
+        for (ParagraphSplit paragraph : paragraphs) {
             if (paragraph.getContent().contains("参数5 | 描述5")) {
                 assertTrue(paragraph.getContent().contains("名称 | 说明"), "数据行必须与表头同段");
             }
@@ -119,7 +120,7 @@ class DocumentSplitServiceImplTest {
     void recursive_customPatternsDoNotShredTable() {
         String doc = "# 标题\n| 列A | 列B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |\n";
 
-        List<ParagraphSimple> paragraphs = service.recursive(doc, new String[]{"(?<!\\n)\\n(?!\\n)"}, 512, false);
+        List<ParagraphSplit> paragraphs = service.recursive(doc, new String[]{"(?<!\\n)\\n(?!\\n)"}, 512, false);
 
         assertTrue(paragraphs.stream().anyMatch(p -> p.getContent().contains("| 列A | 列B |")
                 && p.getContent().contains("| 1 | 2 |")
@@ -131,7 +132,7 @@ class DocumentSplitServiceImplTest {
         String image = "![图 1](https://example.com/a,b(c).png \"标题\")";
         String doc = "# 标题\n" + "说明文字，重复。".repeat(60) + "\n" + image + "\n" + "结尾文字。".repeat(60);
 
-        List<ParagraphSimple> paragraphs = service.recursive(
+        List<ParagraphSplit> paragraphs = service.recursive(
                 doc, new String[]{"(?<!，)，(?!，)", "(?<! ) (?! )", "(?<!\\n)\\n(?!\\n)"}, 200, false);
 
         String all = join(paragraphs);
@@ -145,7 +146,7 @@ class DocumentSplitServiceImplTest {
         String imageLink = "[![图 2](https://example.com/i.png)](https://example.com/target)";
         String doc = "前置文字，重复。".repeat(60) + "\n" + link + "\n" + imageLink + "\n" + "结尾文字。".repeat(60);
 
-        List<ParagraphSimple> paragraphs = service.recursive(
+        List<ParagraphSplit> paragraphs = service.recursive(
                 doc, new String[]{"(?<!，)，(?!，)", "(?<! ) (?! )", "(?<!\\n)\\n(?!\\n)"}, 200, true);
 
         String all = join(paragraphs);
@@ -159,7 +160,7 @@ class DocumentSplitServiceImplTest {
         String definition = "[ref-1]: https://example.com/doc \"参考 标题\"";
         String doc = "前置文字，重复。".repeat(60) + "\n" + usage + "\n" + definition + "\n";
 
-        List<ParagraphSimple> paragraphs = service.recursive(
+        List<ParagraphSplit> paragraphs = service.recursive(
                 doc, new String[]{"(?<!，)，(?!，)", "(?<! ) (?! )"}, 200, true);
 
         String all = join(paragraphs);
@@ -177,9 +178,9 @@ class DocumentSplitServiceImplTest {
         code.append("```\n");
         String doc = "前置说明文字。".repeat(80) + "\n" + code + "\n后续文字。".repeat(80);
 
-        List<ParagraphSimple> paragraphs = service.smartSplit(doc);
+        List<ParagraphSplit> paragraphs = service.smartSplit(doc);
 
-        List<ParagraphSimple> codeSlices = paragraphs.stream()
+        List<ParagraphSplit> codeSlices = paragraphs.stream()
                 .filter(p -> p.getContent().contains("int value"))
                 .toList();
         assertEquals(1, codeSlices.size(), "代码块应整体保留在一个分段");
@@ -198,9 +199,9 @@ class DocumentSplitServiceImplTest {
         }
         String doc = "前置说明文字。".repeat(80) + "\n" + quote + "\n后续文字。".repeat(80);
 
-        List<ParagraphSimple> paragraphs = service.smartSplit(doc);
+        List<ParagraphSplit> paragraphs = service.smartSplit(doc);
 
-        List<ParagraphSimple> quoteSlices = paragraphs.stream()
+        List<ParagraphSplit> quoteSlices = paragraphs.stream()
                 .filter(p -> p.getContent().contains("> 引用内容"))
                 .toList();
         assertEquals(1, quoteSlices.size(), "引用块应整体保留在一个分段");
@@ -213,7 +214,7 @@ class DocumentSplitServiceImplTest {
                 + "行内代码 `a, b (c)` 结束。\n"
                 + "```\n# 注释, 逗号\n第二行\n```\n";
 
-        List<ParagraphSimple> paragraphs = service.recursive(
+        List<ParagraphSplit> paragraphs = service.recursive(
                 doc, new String[]{"(?<!，)，(?!，)", "(?<! ) (?! )", "(?<!\\n)\\n(?!\\n)"}, 200, true);
 
         String all = join(paragraphs);
@@ -229,9 +230,9 @@ class DocumentSplitServiceImplTest {
                 "(?<=\\n)(?<!#)## (?!#).*|(?<=^)(?<!#)## (?!#).*"
         };
 
-        List<ParagraphSimple> paragraphs = service.recursive(doc, patterns, 512, false);
+        List<ParagraphSplit> paragraphs = service.recursive(doc, patterns, 512, false);
 
-        List<ParagraphSimple> body = paragraphs.stream()
+        List<ParagraphSplit> body = paragraphs.stream()
                 .filter(p -> p.getContent().contains("正文内容"))
                 .toList();
         assertEquals(1, body.size());
@@ -242,7 +243,7 @@ class DocumentSplitServiceImplTest {
     void smartSplit_doesNotJoinLevelOneHeadingWithLevelTwoHeading() {
         String doc = "# 一级标题\n## 二级标题\n正文内容。\n";
 
-        List<ParagraphSimple> body = service.smartSplit(doc).stream()
+        List<ParagraphSplit> body = service.smartSplit(doc).stream()
                 .filter(p -> p.getContent().contains("正文内容"))
                 .toList();
 
@@ -254,9 +255,9 @@ class DocumentSplitServiceImplTest {
     void split_smartModeSplitsByHeadingTree() {
         String doc = "# 一级标题\n## 二级标题\n正文内容。\n";
 
-        List<ParagraphSimple> paragraphs = service.split(doc, Split.builder().mode("smart").limit(512).build());
+        List<ParagraphSplit> paragraphs = service.split(doc, Split.builder().mode("smart").limit(512).build());
 
-        List<ParagraphSimple> body = paragraphs.stream()
+        List<ParagraphSplit> body = paragraphs.stream()
                 .filter(p -> p.getContent().contains("正文内容"))
                 .toList();
         assertEquals(1, body.size());
@@ -272,7 +273,7 @@ class DocumentSplitServiceImplTest {
                 .limit(512)
                 .build();
 
-        List<ParagraphSimple> paragraphs = service.split(doc, split);
+        List<ParagraphSplit> paragraphs = service.split(doc, split);
 
         assertEquals(3, paragraphs.size());
         assertEquals("第一段内容。", paragraphs.get(0).getContent());
@@ -286,15 +287,15 @@ class DocumentSplitServiceImplTest {
                 + "```java\n# 不是标题\n    int value = 1;\n```\n";
         Split split = Split.builder().mode("smart").limit(512).autoClean(true).build();
 
-        List<ParagraphSimple> paragraphs = service.split(doc, split);
+        List<ParagraphSplit> paragraphs = service.split(doc, split);
 
-        List<ParagraphSimple> tables = paragraphs.stream()
+        List<ParagraphSplit> tables = paragraphs.stream()
                 .filter(p -> p.getContent().contains("| 参数 | 描述 |"))
                 .toList();
         assertEquals(1, tables.size(), "表格应整体保留在一个分段");
         assertTrue(tables.get(0).getContent().contains("| 名称 | 说明 |"), "数据行必须与表头同段");
 
-        List<ParagraphSimple> codes = paragraphs.stream()
+        List<ParagraphSplit> codes = paragraphs.stream()
                 .filter(p -> p.getContent().contains("int value"))
                 .toList();
         assertEquals(1, codes.size(), "代码块应整体保留在一个分段");
@@ -303,14 +304,59 @@ class DocumentSplitServiceImplTest {
     }
 
     @Test
-    void split_smartModeHonorsChildLength() {
+    void split_fillsChunksByChildLength() {
         String doc = "句子内容。".repeat(200);
         Split split = Split.builder().mode("smart").limit(100).childLength(50).build();
 
-        List<ParagraphSimple> paragraphs = service.split(doc, split);
+        List<ParagraphSplit> paragraphs = service.split(doc, split);
 
         assertFalse(paragraphs.isEmpty());
-        assertTrue(paragraphs.stream().allMatch(p -> p.getContent().length() <= 50), "段落长度不应超过 childLength");
+        assertTrue(paragraphs.stream().allMatch(p -> p.getContent().length() <= 100), "段落长度不应超过 limit");
+        assertTrue(paragraphs.stream().allMatch(p -> p.getChunks() != null && !p.getChunks().isEmpty()),
+                "配置 childLength 后应生成子块");
+        assertTrue(paragraphs.stream().flatMap(p -> p.getChunks().stream()).allMatch(chunk -> chunk.length() <= 50),
+                "子块长度不应超过 childLength");
+    }
+
+    @Test
+    void split_keepsChunksNullWithoutChildLength() {
+        List<ParagraphSplit> paragraphs = service.split("正文内容。",
+                Split.builder().mode("smart").limit(512).build());
+
+        assertEquals(1, paragraphs.size());
+        assertNull(paragraphs.get(0).getChunks(), "未配置 childLength 时不生成子块");
+    }
+
+    @Test
+    void split_chunksKeepAtomicBlockWhole() {
+        String doc = "| 名称 | 说明 |\n| --- | --- |\n| 参数 | 描述 |\n";
+        Split split = Split.builder().mode("smart").limit(512).childLength(20).build();
+
+        List<ParagraphSplit> paragraphs = service.split(doc, split);
+
+        ParagraphSplit table = paragraphs.stream()
+                .filter(p -> p.getContent().contains("| 参数 | 描述 |"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(1, table.getChunks().size(), "原子块应整体作为一个子块");
+        assertTrue(table.getChunks().get(0).contains("| 名称 | 说明 |"));
+    }
+
+    @Test
+    void split_chunksKeepInlineSyntaxIntact() {
+        String image = "![图 1](https://example.com/a,b(c).png \"标题\")";
+        String doc = "前置说明文字。".repeat(30) + image + "结尾文字。".repeat(30);
+        Split split = Split.builder().mode("smart").limit(512).childLength(60).build();
+
+        List<String> chunks = service.split(doc, split).stream()
+                .flatMap(p -> p.getChunks().stream())
+                .toList();
+
+        for (String chunk : chunks) {
+            if (chunk.contains("![")) {
+                assertTrue(chunk.contains(image), "图片语法不应被子块切断");
+            }
+        }
     }
 
     @Test
@@ -320,9 +366,9 @@ class DocumentSplitServiceImplTest {
         assertThrows(ApiException.class, () -> service.split("正文内容。", split));
     }
 
-    private static String join(List<ParagraphSimple> paragraphs) {
+    private static String join(List<ParagraphSplit> paragraphs) {
         StringBuilder sb = new StringBuilder();
-        for (ParagraphSimple paragraph : paragraphs) {
+        for (ParagraphSplit paragraph : paragraphs) {
             sb.append(paragraph.getContent()).append("\n");
         }
         return sb.toString();

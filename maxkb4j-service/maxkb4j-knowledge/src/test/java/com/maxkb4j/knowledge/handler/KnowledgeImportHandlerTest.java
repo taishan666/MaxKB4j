@@ -5,8 +5,8 @@ import com.alibaba.excel.ExcelWriter;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
-import com.maxkb4j.knowledge.dto.DocumentSimple;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.excel.KnowledgeExcel;
 import com.maxkb4j.knowledge.service.DocumentWriteService;
@@ -75,7 +75,7 @@ class KnowledgeImportHandlerTest {
     @InjectMocks
     private KnowledgeImportHandler knowledgeImportHandler;
     @Captor
-    private ArgumentCaptor<List<DocumentSimple>> docsCaptor;
+    private ArgumentCaptor<List<DocumentSplit>> docsCaptor;
 
     @BeforeEach
     void setUp() {
@@ -107,13 +107,13 @@ class KnowledgeImportHandlerTest {
 
         verify(documentWriteService).batchCreateDocs(
                 eq("knowledge-1"), eq(KnowledgeType.BASE), docsCaptor.capture());
-        List<DocumentSimple> docs = docsCaptor.getValue();
+        List<DocumentSplit> docs = docsCaptor.getValue();
         assertEquals(List.of("产品说明", "常见问题"),
-                docs.stream().map(DocumentSimple::getName).toList());
+                docs.stream().map(DocumentSplit::getName).toList());
         assertEquals(List.of("标题一"),
-                docs.get(0).getParagraphs().stream().map(ParagraphSimple::getTitle).toList());
+                docs.get(0).getParagraphs().stream().map(ParagraphSplit::getTitle).toList());
         assertEquals(List.of("标题二", "标题三"),
-                docs.get(1).getParagraphs().stream().map(ParagraphSimple::getTitle).toList());
+                docs.get(1).getParagraphs().stream().map(ParagraphSplit::getTitle).toList());
         assertEquals(List.of("问题二", "问题三"), docs.get(1).getParagraphs().get(0).getProblemList());
         assertEquals("内容三", docs.get(1).getParagraphs().get(1).getContent());
     }
@@ -230,12 +230,12 @@ class KnowledgeImportHandlerTest {
 
         verify(documentWriteService).batchCreateDocs(
                 eq("knowledge-1"), eq(KnowledgeType.BASE), docsCaptor.capture());
-        List<DocumentSimple> docs = docsCaptor.getValue();
+        List<DocumentSplit> docs = docsCaptor.getValue();
         // 两张表都导入，重名的第二张追加序号区分，与导出侧命名约定一致
         assertEquals(List.of("产品说明", "产品说明(2)"),
-                docs.stream().map(DocumentSimple::getName).toList());
-        assertEquals(List.of("标题一"), docs.get(0).getParagraphs().stream().map(ParagraphSimple::getTitle).toList());
-        assertEquals(List.of("标题二"), docs.get(1).getParagraphs().stream().map(ParagraphSimple::getTitle).toList());
+                docs.stream().map(DocumentSplit::getName).toList());
+        assertEquals(List.of("标题一"), docs.get(0).getParagraphs().stream().map(ParagraphSplit::getTitle).toList());
+        assertEquals(List.of("标题二"), docs.get(1).getParagraphs().stream().map(ParagraphSplit::getTitle).toList());
     }
 
     /**

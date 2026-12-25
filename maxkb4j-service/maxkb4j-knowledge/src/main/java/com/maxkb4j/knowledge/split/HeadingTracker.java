@@ -1,6 +1,6 @@
 package com.maxkb4j.knowledge.split;
 
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 
 import java.util.List;
 import java.util.regex.Matcher;
@@ -17,14 +17,14 @@ public final class HeadingTracker {
         return title;
     }
 
-    public void splitInto(List<ParagraphSimple> target, String text) {
+    public void splitInto(List<ParagraphSplit> target, String text) {
         Matcher matcher = MarkdownPatterns.UNIFIED_HEADING.matcher(text);
         int lastEnd = 0;
         while (matcher.find()) {
             // 本标题之前的内容
             String contentBefore = text.substring(lastEnd, matcher.start()).trim();
             if (!contentBefore.isEmpty()) {
-                target.add(ParagraphSimple.builder().title(title).content(contentBefore).build());
+                target.add(ParagraphSplit.builder().title(title).content(contentBefore).build());
             }
 
             // 更新标题层级栈
@@ -42,7 +42,7 @@ public final class HeadingTracker {
         // 最后一段内容
         String endContent = text.substring(lastEnd).trim();
         if (!endContent.isEmpty()) {
-            target.add(ParagraphSimple.builder().title(title).content(endContent).build());
+            target.add(ParagraphSplit.builder().title(title).content(endContent).build());
         }
     }
 

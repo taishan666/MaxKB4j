@@ -6,8 +6,8 @@ import com.alibaba.excel.read.metadata.ReadSheet;
 import com.alibaba.fastjson.JSONObject;
 import com.maxkb4j.common.constant.AppConst;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
-import com.maxkb4j.knowledge.dto.DocumentSimple;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.excel.KnowledgeExcel;
 import com.maxkb4j.knowledge.listener.ExcelDataListener;
@@ -233,16 +233,16 @@ public class KnowledgeImportHandler {
      * 创建文档和段落
      */
     private void createDocuments(String knowledgeId, Map<String, List<KnowledgeExcel>> excelDataBySheet) {
-        List<DocumentSimple> docs = new ArrayList<>();
+        List<DocumentSplit> docs = new ArrayList<>();
         for (Map.Entry<String, List<KnowledgeExcel>> sheetData : excelDataBySheet.entrySet()) {
             if (sheetData.getValue().isEmpty()) {
                 continue;
             }
-            DocumentSimple doc = new DocumentSimple();
+            DocumentSplit doc = new DocumentSplit();
             doc.setName(sheetData.getKey());
-            List<ParagraphSimple> paragraphs = new ArrayList<>();
+            List<ParagraphSplit> paragraphs = new ArrayList<>();
             for (KnowledgeExcel excel : sheetData.getValue()) {
-                ParagraphSimple paragraph = ParagraphSimple.builder()
+                ParagraphSplit paragraph = ParagraphSplit.builder()
                         .title(excel.getTitle())
                         .content(excel.getContent())
                         .build();

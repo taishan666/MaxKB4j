@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.maxkb4j.knowledge.dto.DatasetBatchHitHandlingDTO;
 import com.maxkb4j.knowledge.dto.DocQuery;
+import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.dto.GenerateProblemDTO;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.vo.DocumentVO;
@@ -23,6 +24,10 @@ public interface IDocumentService extends IService<DocumentEntity> {
     boolean embedByDocIds(String knowledgeId, List<String> docIds, List<String> stateList);
 
     DocumentEntity getByKnowledgeIdAndId(String knowledgeId, String docId);
+
+    DocumentSimple getSimpleById(String knowledgeId, String docId);
+
+    List<DocumentSimple> listSimpleByIds(String knowledgeId, List<String> docIds);
 
     boolean cancelTask(String knowledgeId, String docId, int taskType);
 

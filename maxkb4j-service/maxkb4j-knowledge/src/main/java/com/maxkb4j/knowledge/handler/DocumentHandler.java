@@ -9,8 +9,8 @@ import com.alibaba.fastjson.JSON;
 import com.maxkb4j.common.exception.FileLimitExceededException;
 import com.maxkb4j.knowledge.util.EncodingDetectUtil;
 import com.maxkb4j.knowledge.util.FilePathSecurityUtil;
-import com.maxkb4j.knowledge.dto.DocumentSimple;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import com.maxkb4j.knowledge.excel.KnowledgeExcel;
 import com.maxkb4j.knowledge.listener.ExcelDataListener;
 import com.maxkb4j.oss.service.IOssFileApi;
@@ -54,7 +54,7 @@ public class DocumentHandler {
     /**
      * 处理ZIP格式的QA文件
      */
-    public List<DocumentSimple> processZipQaFile(MultipartFile zipFile) throws IOException {
+    public List<DocumentSplit> processZipQaFile(MultipartFile zipFile) throws IOException {
         try (InputStream fis = zipFile.getInputStream()) {
             return processZipQaFile(fis, null);
         }
@@ -65,14 +65,14 @@ public class DocumentHandler {
      *
      * @param sourceFileId 已上传的源文件 ID，为 null 时重新存储源文件
      */
-    public List<DocumentSimple> processZipQaFile(byte[] zipBytes, String sourceFileId) throws IOException {
+    public List<DocumentSplit> processZipQaFile(byte[] zipBytes, String sourceFileId) throws IOException {
         try (InputStream input = new ByteArrayInputStream(zipBytes)) {
             return processZipQaFile(input, sourceFileId);
         }
     }
 
-    private List<DocumentSimple> processZipQaFile(InputStream input, String sourceFileId) throws IOException {
-        List<DocumentSimple> docs = new ArrayList<>();
+    private List<DocumentSplit> processZipQaFile(InputStream input, String sourceFileId) throws IOException {
+        List<DocumentSplit> docs = new ArrayList<>();
         // 全部条目有界读取：条目数、单条目解压大小、累计解压大小三重上限，防止解压炸弹撑爆内存
         long totalUncompressedSize = 0;
         int entryCount = 0;
@@ -147,7 +147,7 @@ public class DocumentHandler {
      *
      * @return 解析后的文档列表
      */
-    public List<DocumentSimple> processQaFile(byte[] bytes, String fileName) {
+    public List<DocumentSplit> processQaFile(byte[] bytes, String fileName) {
         return processQaFile(bytes, fileName, null);
     }
 
@@ -157,21 +157,21 @@ public class DocumentHandler {
      * @param sourceFileId 已上传的源文件 ID，为 null 时重新存储源文件
      * @return 解析后的文档列表
      */
-    public List<DocumentSimple> processQaFile(byte[] bytes, String fileName, String sourceFileId) {
+    public List<DocumentSplit> processQaFile(byte[] bytes, String fileName, String sourceFileId) {
         // 验证文件名安全性
         if (FilePathSecurityUtil.illegalityFileName(fileName)) {
             log.warn("非法的文件名: {}", fileName);
             throw new IllegalArgumentException("非法文件名");
         }
-        List<DocumentSimple> docs = new ArrayList<>();
+        List<DocumentSplit> docs = new ArrayList<>();
         // 判断是否为 CSV 文件（不区分大小写）
         boolean isCsv = fileName.toLowerCase().endsWith(".csv");
         String fileId = StringUtils.isNotBlank(sourceFileId) ? sourceFileId : ossFileApi.storeFile(bytes, fileName, null);
         if (isCsv) {
-            DocumentSimple docSimple = new DocumentSimple();
+            DocumentSplit docSimple = new DocumentSplit();
             docSimple.setName(fileName);
             docSimple.setSourceFileId(fileId);
-            List<ParagraphSimple> paragraphs = new ArrayList<>();
+            List<ParagraphSplit> paragraphs = new ArrayList<>();
             // === 处理 CSV 文件 ===
             String charsetName = detectCsvCharset(bytes);
             log.info("检测到 CSV 文件编码: {}", charsetName);
@@ -189,7 +189,7 @@ public class DocumentHandler {
                     if (record.size() < 2) {
                         continue;
                     }
-                    ParagraphSimple paragraph = ParagraphSimple.builder()
+                    ParagraphSplit paragraph = ParagraphSplit.builder()
                             .title(record.get(0))
                             .content(record.get(1))
                             .build();
@@ -210,17 +210,17 @@ public class DocumentHandler {
             try (ExcelReader excelReader = EasyExcel.read(new ByteArrayInputStream(bytes), KnowledgeExcel.class, dataListener).build()) {
                 List<ReadSheet> sheets = excelReader.excelExecutor().sheetList();
                 for (ReadSheet sheet : sheets) {
-                    DocumentSimple docSimple = new DocumentSimple();
+                    DocumentSplit docSimple = new DocumentSplit();
                     String sheetName = StringUtils.defaultIfBlank(sheet.getSheetName(), fileName);
                     docSimple.setName(sheetName);
                     docSimple.setSourceFileId(fileId);
-                    List<ParagraphSimple> paragraphs = new ArrayList<>();
+                    List<ParagraphSplit> paragraphs = new ArrayList<>();
                     log.info("正在读取 Sheet: {}", sheet.getSheetName());
                     excelReader.read(sheet);
                     List<KnowledgeExcel> dataList = dataListener.getDataList();
                     for (KnowledgeExcel data : dataList) {
                         log.info("在Sheet {} 中读取到一条数据: {}", sheet.getSheetName(), JSON.toJSONString(data));
-                        ParagraphSimple paragraph = ParagraphSimple.builder()
+                        ParagraphSplit paragraph = ParagraphSplit.builder()
                                 .title(data.getTitle())
                                 .content(data.getContent())
                                 .build();
@@ -248,7 +248,7 @@ public class DocumentHandler {
      *
      * @return 解析后的文档列表
      */
-    public List<DocumentSimple> processTable(byte[] bytes, String fileName) {
+    public List<DocumentSplit> processTable(byte[] bytes, String fileName) {
         return processTable(bytes, fileName, null);
     }
 
@@ -258,20 +258,20 @@ public class DocumentHandler {
      * @param sourceFileId 已上传的源文件 ID，为 null 时重新存储源文件
      * @return 解析后的文档列表
      */
-    public List<DocumentSimple> processTable(byte[] bytes, String fileName, String sourceFileId) {
+    public List<DocumentSplit> processTable(byte[] bytes, String fileName, String sourceFileId) {
         // 验证文件名安全性
         if (FilePathSecurityUtil.illegalityFileName(fileName)) {
             log.warn("非法的文件名: {}", fileName);
             throw new IllegalArgumentException("非法文件名");
         }
-        List<DocumentSimple> docs = new ArrayList<>();
+        List<DocumentSplit> docs = new ArrayList<>();
         // 判断是否为 CSV 文件（不区分大小写）
         boolean isCsv = fileName.toLowerCase().endsWith(".csv");
         String fileId = StringUtils.isNotBlank(sourceFileId) ? sourceFileId : ossFileApi.storeFile(bytes, fileName, null);
-        DocumentSimple docSimple = new DocumentSimple();
+        DocumentSplit docSimple = new DocumentSplit();
         docSimple.setName(fileName);
         docSimple.setSourceFileId(fileId);
-        List<ParagraphSimple> paragraphs = new ArrayList<>();
+        List<ParagraphSplit> paragraphs = new ArrayList<>();
         if (isCsv) {
             // === 处理 CSV 文件 ===
             String charsetName = detectCsvCharset(bytes);
@@ -291,7 +291,7 @@ public class DocumentHandler {
                     for (String headerName : headerNames) {
                         row.add(headerName + ":" + record.get(headerName));
                     }
-                    ParagraphSimple paragraph = ParagraphSimple.builder()
+                    ParagraphSplit paragraph = ParagraphSplit.builder()
                             .title("")
                             .content(String.join("|", row))
                             .build();
@@ -332,7 +332,7 @@ public class DocumentHandler {
                         String header = headMap.get(i);
                         row.add((header == null ? "列" + (i + 1) : header) + ":" + value);
                     }
-                    ParagraphSimple paragraph = ParagraphSimple.builder()
+                    ParagraphSplit paragraph = ParagraphSplit.builder()
                             .title("")
                             .content(String.join("|", row))
                             .build();

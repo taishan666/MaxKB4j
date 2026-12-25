@@ -2,7 +2,7 @@ package com.maxkb4j.knowledge.listener;
 
 import com.maxkb4j.knowledge.event.CreateWebDocsEvent;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
-import com.maxkb4j.knowledge.dto.DocumentSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
 import com.maxkb4j.knowledge.service.DocumentWriteService;
 import com.maxkb4j.knowledge.service.IDocumentWebApi;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +34,7 @@ public class WebDocsListener {
     public void handleEvent(CreateWebDocsEvent event) {
         log.info("收到Web文档创建事件: knowledgeId={}, sourceUrl={}", event.getKnowledgeId(), event.getSourceUrl());
         try {
-            List<DocumentSimple> docs = documentWebApi.getWebDocuments(
+            List<DocumentSplit> docs = documentWebApi.getWebDocuments(
                     event.getSourceUrl(),
                     event.getSelector(),
                     true

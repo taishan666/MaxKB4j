@@ -5,7 +5,6 @@ import com.maxkb4j.common.exception.ApiException;
 import com.maxkb4j.common.exception.FileLimitExceededException;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.*;
-import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.handler.DocumentHandler;
 import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
@@ -61,7 +60,7 @@ public class DocumentImportService {
             throw new FileLimitExceededException("common.file.limit.exceeded");
         }
         if (files == null) return;
-        List<DocumentSimple> docs = new ArrayList<>();
+        List<DocumentSplit> docs = new ArrayList<>();
         for (MultipartFile file : files) {
             if (file == null || file.isEmpty()) continue;
             String fileName = file.getOriginalFilename();
@@ -88,7 +87,7 @@ public class DocumentImportService {
             throw new FileLimitExceededException("common.file.limit.exceeded");
         }
         if (files == null) return;
-        List<DocumentSimple> docs = new ArrayList<>();
+        List<DocumentSplit> docs = new ArrayList<>();
         for (MultipartFile uploadFile : files) {
             if (uploadFile == null || uploadFile.isEmpty()) continue;
             String originalFilename = uploadFile.getOriginalFilename();
@@ -111,20 +110,20 @@ public class DocumentImportService {
     public void createWebDoc(String knowledgeId, List<String> sourceUrlList, String selector) {
         for (String sourceUrl : sourceUrlList) {
             // HTTP 抓网页移至事务外，避免长事务
-            List<DocumentSimple> docs = documentWebApi.getWebDocuments(sourceUrl, selector, false);
+            List<DocumentSplit> docs = documentWebApi.getWebDocuments(sourceUrl, selector, false);
             documentWriteService.batchCreateDocs(knowledgeId, KnowledgeType.WEB, docs);
         }
     }
 
     @Transactional(rollbackFor = Exception.class)
     public void syncWebDoc(String knowledgeId, String docId) {
-        DocumentEntity doc = documentService.getByKnowledgeIdAndId(knowledgeId, docId);
+        DocumentSimple doc = documentService.getSimpleById(knowledgeId, docId);
         if (doc == null || doc.getMeta() == null) return;
         String sourceUrl = doc.getMeta().getString("sourceUrl");
         String selector = doc.getMeta().getString("selector");
         if (StringUtils.isAnyBlank(sourceUrl, selector)) return;
         // HTTP 抓网页移至事务外，避免长事务
-        List<DocumentSimple> docs = documentWebApi.getWebDocuments(sourceUrl, selector, false);
+        List<DocumentSplit> docs = documentWebApi.getWebDocuments(sourceUrl, selector, false);
         documentService.deleteDocByIds(knowledgeId, List.of(docId));
         documentWriteService.batchCreateDocs(knowledgeId, KnowledgeType.WEB, docs);
     }
@@ -171,12 +170,12 @@ public class DocumentImportService {
     public boolean importByFileIds(String knowledgeId, DocumentProcessDTO dto) throws IOException {
         List<SourceFile> sourceFiles = loadUploadedFiles(knowledgeId, dto.getFileIdList());
         List<DocumentSegmentVO> segments = splitSourceFiles(sourceFiles, dto.getDocStrategy());
-        List<DocumentSimple> docs = new ArrayList<>();
+        List<DocumentSplit> docs = new ArrayList<>();
         for (DocumentSegmentVO segment : segments) {
             if (CollectionUtils.isEmpty(segment.getContent())) {
                 continue;
             }
-            DocumentSimple doc = new DocumentSimple();
+            DocumentSplit doc = new DocumentSplit();
             doc.setName(segment.getName());
             doc.setParagraphs(segment.getContent());
             doc.setSourceFileId(segment.getSourceFileId());
@@ -195,7 +194,7 @@ public class DocumentImportService {
     public boolean importTableByFileIds(String knowledgeId, List<String> fileIds) throws IOException {
         // 表格文件不做 ZIP 展开，与文件上传导入保持一致
         List<SourceFile> sourceFiles = loadUploadedFiles(knowledgeId, fileIds, false);
-        List<DocumentSimple> docs = new ArrayList<>();
+        List<DocumentSplit> docs = new ArrayList<>();
         for (SourceFile sourceFile : sourceFiles) {
             DocFileVO file = sourceFile.file();
             if (!documentHandler.isExcelOrCsv(file.getName())) {
@@ -214,7 +213,7 @@ public class DocumentImportService {
     public boolean importQaByFileIds(String knowledgeId, List<String> fileIds) throws IOException {
         // QA 文件的 ZIP 压缩包由解析流程处理，此处不做展开，与文件上传导入保持一致
         List<SourceFile> sourceFiles = loadUploadedFiles(knowledgeId, fileIds, false);
-        List<DocumentSimple> docs = new ArrayList<>();
+        List<DocumentSplit> docs = new ArrayList<>();
         for (SourceFile sourceFile : sourceFiles) {
             DocFileVO file = sourceFile.file();
             String name = file.getName();
@@ -339,7 +338,7 @@ public class DocumentImportService {
                     ? sourceFile.fileId()
                     : ossFileApi.storeFile(fs.getBytes(), fs.getName(), fs.getContentType());
             String text = documentParseApi.extractText(fs.getName(), new ByteArrayInputStream(fs.getBytes()));
-            List<ParagraphSimple> paragraphs= documentSplitApi.split(text, docStrategy.getSplit());
+            List<ParagraphSplit> paragraphs= documentSplitApi.split(text, docStrategy.getSplit());
             vo.setContent(paragraphs);
             vo.setSourceFileId(fileId);
             result.add(vo);

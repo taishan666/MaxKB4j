@@ -187,7 +187,7 @@ public class ParagraphServiceImpl extends ServiceImpl<ParagraphMapper, Paragraph
         paragraph.setTitle(title == null ? "" : title);
         paragraph.setContent(content == null ? "" : content);
         paragraph.setKnowledgeId(knowledgeId);
-        paragraph.setStatus("nn0");
+        paragraph.setStatus("nnn0");
         paragraph.setHitNum(0);
         paragraph.setIsActive(true);
         paragraph.setPosition(position == null ? 1 : position);

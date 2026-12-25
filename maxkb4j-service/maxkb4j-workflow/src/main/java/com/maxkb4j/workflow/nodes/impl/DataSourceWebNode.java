@@ -4,7 +4,7 @@ import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.HttpField;
 import com.maxkb4j.workflow.consts.WorkflowConstants.ParamField;
 
-import com.maxkb4j.knowledge.dto.DocumentSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
 import com.maxkb4j.knowledge.service.IDocumentWebApi;
 import com.maxkb4j.workflow.context.NodeScope;
 import com.maxkb4j.workflow.logic.LfNode;
@@ -37,7 +37,7 @@ public class DataSourceWebNode extends WorkflowNode {
 
         String sourceUrl = dataSource.getSourceUrl();
         String selector = dataSource.getSelector() == null ? HttpField.BODY : dataSource.getSelector();
-        List<DocumentSimple> documents = documentWebApi.getDocumentList(sourceUrl, selector, true);
+        List<DocumentSplit> documents = documentWebApi.getDocumentList(sourceUrl, selector, true);
 
         Map<String, Object> inputParams = new LinkedHashMap<>();
         inputParams.put(DataSourceField.SOURCE_URL, sourceUrl);

@@ -1,7 +1,7 @@
 package com.maxkb4j.workflow.nodes.impl;
 
-import com.maxkb4j.knowledge.dto.DocumentSimple;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import com.maxkb4j.knowledge.dto.Split;
 import com.maxkb4j.knowledge.service.IDocumentSplitApi;
 import com.maxkb4j.workflow.consts.WorkflowConstants.KnowledgeField;
@@ -36,10 +36,10 @@ public class DocumentSplitNode extends WorkflowNode {
     protected void execute() {
         Params params = scope().params(Params.class);
         // 引用值可能来自恢复的上下文（JSONArray，元素 JSONObject），需安全重建
-        List<DocumentSimple> documents = ValueCoercion.toList(
-                scope().resolve(params.getDocumentList()), DocumentSimple.class);
+        List<DocumentSplit> documents = ValueCoercion.toList(
+                scope().resolve(params.getDocumentList()), DocumentSplit.class);
 
-        for (DocumentSimple document : documents) {
+        for (DocumentSplit document : documents) {
             if (STRATEGY_QA.equals(params.getSplitStrategy())) {
                 document.setParagraphs(qaSplit(document.getContent()));
             } else {
@@ -65,17 +65,17 @@ public class DocumentSplitNode extends WorkflowNode {
     /**
      * 按配置把段落标题、文档名补进段落的关联问题列表。
      */
-    private void relateProblems(List<DocumentSimple> documents, Params params) {
+    private void relateProblems(List<DocumentSplit> documents, Params params) {
         boolean titleRelates = Boolean.TRUE.equals(params.getParagraphTitleRelateProblem());
         boolean nameRelates = Boolean.TRUE.equals(params.getDocumentNameRelateProblem());
         if (!titleRelates && !nameRelates) {
             return;
         }
-        for (DocumentSimple document : documents) {
+        for (DocumentSplit document : documents) {
             if (document.getParagraphs() == null) {
                 continue;
             }
-            for (ParagraphSimple paragraph : document.getParagraphs()) {
+            for (ParagraphSplit paragraph : document.getParagraphs()) {
                 List<String> problems = paragraph.getProblemList();
                 if (problems == null) {
                     problems = new ArrayList<>();
@@ -94,8 +94,8 @@ public class DocumentSplitNode extends WorkflowNode {
     /**
      * 问答对分段：解析 Markdown 表格，每行一条「标题 / 内容 / 问题」。
      */
-    private List<ParagraphSimple> qaSplit(String content) {
-        List<ParagraphSimple> paragraphs = new ArrayList<>();
+    private List<ParagraphSplit> qaSplit(String content) {
+        List<ParagraphSplit> paragraphs = new ArrayList<>();
         boolean dataStarted = false;
         for (String rawLine : (content == null ? "" : content).split("\n")) {
             String line = rawLine.trim();
@@ -124,7 +124,7 @@ public class DocumentSplitNode extends WorkflowNode {
                             .filter(question -> !question.isEmpty())
                             .toList();
 
-            paragraphs.add(ParagraphSimple.builder()
+            paragraphs.add(ParagraphSplit.builder()
                     .title(cells[0].isEmpty() ? null : cells[0])
                     .content(cells[1])
                     .problemList(new ArrayList<>(questions))

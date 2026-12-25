@@ -4,9 +4,9 @@ import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapp
 import com.maxkb4j.common.context.UserContext;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.DocStrategy;
-import com.maxkb4j.knowledge.dto.DocumentSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
 import com.maxkb4j.knowledge.dto.Index;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.entity.ParagraphEntity;
@@ -101,9 +101,9 @@ class DocumentWriteServiceTest {
         stubParagraphCreation();
         doReturn(true).when(documentWriteService).saveBatch(anyList());
 
-        ParagraphSimple first = paragraph("标题一", "内容一", List.of(" 问题A ", "  "));
-        ParagraphSimple second = paragraph("标题二", "内容二", List.of("问题A"));
-        DocumentSimple doc = new DocumentSimple("文档一", null);
+        ParagraphSplit first = paragraph("标题一", "内容一", List.of(" 问题A ", "  "));
+        ParagraphSplit second = paragraph("标题二", "内容二", List.of("问题A"));
+        DocumentSplit doc = new DocumentSplit("文档一", null);
         doc.setParagraphs(List.of(first, second));
         doc.setSourceFileId("file-1");
 
@@ -158,8 +158,8 @@ class DocumentWriteServiceTest {
         stubParagraphCreation();
         doReturn(true).when(documentWriteService).saveBatch(anyList());
 
-        ParagraphSimple paragraph = paragraph("标题", "内容", List.of("已存在问题"));
-        DocumentSimple doc = new DocumentSimple("文档", null);
+        ParagraphSplit paragraph = paragraph("标题", "内容", List.of("已存在问题"));
+        DocumentSplit doc = new DocumentSplit("文档", null);
         doc.setParagraphs(List.of(paragraph));
 
         documentWriteService.batchCreateDocs(KNOWLEDGE_ID, KnowledgeType.BASE, List.of(doc));
@@ -180,7 +180,7 @@ class DocumentWriteServiceTest {
         stubExistingProblems(List.of());
         doReturn(true).when(documentWriteService).saveBatch(anyList());
 
-        DocumentSimple doc = new DocumentSimple("文档", null);
+        DocumentSplit doc = new DocumentSplit("文档", null);
         documentWriteService.batchCreateDocs(KNOWLEDGE_ID, KnowledgeType.BASE, List.of(doc));
 
         verify(documentWriteService).saveBatch(docsCaptor.capture());
@@ -195,8 +195,8 @@ class DocumentWriteServiceTest {
         stubParagraphCreation();
         doReturn(true).when(documentWriteService).saveBatch(anyList());
 
-        ParagraphSimple paragraph = paragraph("段落标题", "内容", List.of("原问题"));
-        DocumentSimple doc = new DocumentSimple("文档", null);
+        ParagraphSplit paragraph = paragraph("段落标题", "内容", List.of("原问题"));
+        DocumentSplit doc = new DocumentSplit("文档", null);
         doc.setParagraphs(List.of(paragraph));
         Index index = new Index();
         index.setTitleAsQuestion(true);
@@ -236,8 +236,8 @@ class DocumentWriteServiceTest {
                 });
     }
 
-    private static ParagraphSimple paragraph(String title, String content, List<String> problems) {
-        return ParagraphSimple.builder()
+    private static ParagraphSplit paragraph(String title, String content, List<String> problems) {
+        return ParagraphSplit.builder()
                 .title(title)
                 .content(content)
                 .problemList(problems)

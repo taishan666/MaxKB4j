@@ -1,8 +1,9 @@
 package com.maxkb4j.knowledge.split;
 
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -64,14 +65,25 @@ final class InlineSyntaxMask {
         return sb.toString();
     }
 
-    void restore(List<ParagraphSimple> paragraphs) {
+    void restore(List<ParagraphSplit> paragraphs) {
         if (values.isEmpty()) {
             return;
         }
-        for (ParagraphSimple paragraph : paragraphs) {
+        for (ParagraphSplit paragraph : paragraphs) {
             paragraph.setTitle(restoreText(paragraph.getTitle()));
             paragraph.setContent(restoreText(paragraph.getContent()));
         }
+    }
+
+    List<String> restoreAll(List<String> texts) {
+        if (values.isEmpty()) {
+            return texts;
+        }
+        List<String> restored = new ArrayList<>(texts.size());
+        for (String text : texts) {
+            restored.add(restoreText(text));
+        }
+        return restored;
     }
 
     private String put(String original) {

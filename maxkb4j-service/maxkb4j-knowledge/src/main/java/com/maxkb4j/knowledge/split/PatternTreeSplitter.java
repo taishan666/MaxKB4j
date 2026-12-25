@@ -1,7 +1,7 @@
 package com.maxkb4j.knowledge.split;
 
 import com.maxkb4j.common.exception.ApiException;
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -16,7 +16,7 @@ import java.util.regex.PatternSyntaxException;
 
 /**
  * 对齐 MaxKB SplitModel 的切分器：按 pattern 层级建树，正文按句末标点智能分段，
- * 标题参与父级链路，超长标题的尾部回填到正文；limit 控制分段正文，childLength 控制最终段落。
+ * 标题参与父级链路，超长标题的尾部回填到正文；limit 控制段落长度。
  * 原子块（围栏代码块、引用块、表格）整体保留为一个段落，不清洗、不按长度切分。
  */
 public final class PatternTreeSplitter {
@@ -59,17 +59,15 @@ public final class PatternTreeSplitter {
     /**
      * patterns 为空时按标题层级切分。
      */
-    public static List<ParagraphSimple> split(String text, String[] patterns,
-                                             int sectionLimit, int childLimit, boolean autoClean) {
+    public static List<ParagraphSplit> split(String text, String[] patterns, int sectionLimit, boolean autoClean) {
         if (StringUtils.isBlank(text)) {
             return Collections.emptyList();
         }
         String[] effectivePatterns = patterns != null && patterns.length > 0 ? patterns : DEFAULT_PATTERNS;
-        return split(MarkdownTextCleaner.normalize(text), compile(effectivePatterns), sectionLimit, childLimit, autoClean);
+        return split(MarkdownTextCleaner.normalize(text), compile(effectivePatterns), sectionLimit, autoClean);
     }
 
-    private static List<ParagraphSimple> split(String text, Pattern[] patterns,
-                                               int sectionLimit, int childLimit, boolean autoClean) {
+    private static List<ParagraphSplit> split(String text, Pattern[] patterns, int sectionLimit, boolean autoClean) {
         MarkdownProtector protector = new MarkdownProtector(text);
 
         List<Section> sections = new ArrayList<>();
@@ -93,13 +91,13 @@ public final class PatternTreeSplitter {
             }
         }
 
-        List<ParagraphSimple> result = new ArrayList<>();
+        List<ParagraphSplit> result = new ArrayList<>();
         for (Section section : sections) {
             String title = section.title();
             String content = section.content();
             if (section.atomic()) {
                 if (StringUtils.isNotBlank(content)) {
-                    result.add(ParagraphSimple.builder().title(title).content(content.trim()).build());
+                    result.add(ParagraphSplit.builder().title(title).content(content.trim()).build());
                 }
                 continue;
             }
@@ -123,59 +121,17 @@ public final class PatternTreeSplitter {
                 title = title.substring(0, MAX_TITLE_LENGTH);
                 content = tail + content;
             }
-            for (String part : smartSplitParagraph(content, sectionLimit, false)) {
+            for (String part : ParagraphSplitter.split(content, sectionLimit, false)) {
                 if (autoClean) {
                     part = MarkdownTextCleaner.filterSpecialChars(part);
                 }
-                for (String chunk : smartSplitParagraph(part, childLimit, true)) {
-                    if (StringUtils.isNotBlank(chunk)) {
-                        result.add(ParagraphSimple.builder().title(title).content(chunk.trim()).build());
-                    }
+                if (StringUtils.isNotBlank(part)) {
+                    result.add(ParagraphSplit.builder().title(title).content(part.trim()).build());
                 }
             }
         }
         protector.restore(result);
         return result;
-    }
-
-    /**
-     * 在 limit 之前寻找最近的句末标点或换行，分隔符保留在当前段。
-     */
-    private static List<String> smartSplitParagraph(String content, int limit, boolean keepWhitespace) {
-        List<String> result = new ArrayList<>();
-        if (StringUtils.isEmpty(content)) {
-            return result;
-        }
-        int length = content.length();
-        int start = 0;
-        while (start < length) {
-            int end = start + limit;
-            if (end >= length) {
-                result.add(content.substring(start));
-                break;
-            }
-            int bestSplit = end;
-            int lower = start + limit / 2;
-            for (int pos = end; pos > lower; pos--) {
-                char c = content.charAt(pos - 1);
-                if (c == '。' || c == '.' || c == '！' || c == '!' || c == '？' || c == '?' || c == '\n') {
-                    bestSplit = pos;
-                    break;
-                }
-            }
-            result.add(content.substring(start, bestSplit));
-            start = bestSplit;
-        }
-        if (keepWhitespace) {
-            return result;
-        }
-        List<String> nonBlank = new ArrayList<>();
-        for (String text : result) {
-            if (StringUtils.isNotBlank(text)) {
-                nonBlank.add(text);
-            }
-        }
-        return nonBlank;
     }
 
     private static List<TitleMatch> findTitles(String text, Pattern[] patterns, int index) {

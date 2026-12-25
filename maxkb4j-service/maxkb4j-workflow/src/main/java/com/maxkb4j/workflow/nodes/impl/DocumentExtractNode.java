@@ -2,7 +2,7 @@ package com.maxkb4j.workflow.nodes.impl;
 import com.maxkb4j.workflow.consts.WorkflowConstants.NodeField;
 
 import com.maxkb4j.common.domain.dto.OssFile;
-import com.maxkb4j.knowledge.dto.DocumentSimple;
+import com.maxkb4j.knowledge.dto.DocumentSplit;
 import com.maxkb4j.knowledge.service.IDocumentParseApi;
 import com.maxkb4j.oss.service.IOssFileApi;
 import com.maxkb4j.workflow.context.NodeScope;
@@ -37,13 +37,13 @@ public class DocumentExtractNode extends WorkflowNode {
         Params params = scope().params(Params.class);
         List<String> reference = params.getDocumentList();
         List<String> contentList = new ArrayList<>();
-        List<DocumentSimple> documents = new ArrayList<>();
+        List<DocumentSplit> documents = new ArrayList<>();
         for (OssFile file : ossFiles(reference)) {
             // 对象存储流占用连接与游标，必须显式关闭
             try (InputStream stream = ossFileApi.getStream(file.getFileId())) {
                 String text = documentParseApi.extractText(file.getName(), stream);
                 contentList.add(text);
-                documents.add(new DocumentSimple(file.getName(), text, file.getFileId()));
+                documents.add(new DocumentSplit(file.getName(), text, file.getFileId()));
             }
         }
 

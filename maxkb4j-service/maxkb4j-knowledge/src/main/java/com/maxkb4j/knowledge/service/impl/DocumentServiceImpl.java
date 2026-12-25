@@ -4,10 +4,12 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.knowledge.consts.TaskStatus;
 import com.maxkb4j.knowledge.consts.TaskType;
 import com.maxkb4j.knowledge.dto.DatasetBatchHitHandlingDTO;
 import com.maxkb4j.knowledge.dto.DocQuery;
+import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.dto.GenerateProblemDTO;
 import com.maxkb4j.knowledge.entity.*;
 import com.maxkb4j.knowledge.event.DocumentIndexEvent;
@@ -60,6 +62,24 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, DocumentEnt
 
     public List<DocumentEntity> listDocByKnowledgeId(String id) {
         return this.lambdaQuery().eq(DocumentEntity::getKnowledgeId, id).list();
+    }
+
+    public DocumentSimple getSimpleById(String knowledgeId, String docId) {
+        DocumentEntity entity= baseMapper.selectOne(
+                Wrappers.<DocumentEntity>lambdaQuery()
+                        .select(DocumentEntity::getId,DocumentEntity::getName,DocumentEntity::getMeta)
+                        .eq(DocumentEntity::getKnowledgeId, knowledgeId)
+                        .eq(DocumentEntity::getId, docId));
+        return entity==null?null: BeanUtil.copy(entity, DocumentSimple.class);
+    }
+
+    public List<DocumentSimple> listSimpleByIds(String knowledgeId, List<String> docIds) {
+        List<DocumentEntity> list= baseMapper.selectList(
+                Wrappers.<DocumentEntity>lambdaQuery()
+                        .select(DocumentEntity::getId,DocumentEntity::getName,DocumentEntity::getMeta)
+                        .eq(DocumentEntity::getKnowledgeId, knowledgeId)
+                        .in(DocumentEntity::getId, docIds));
+        return BeanUtil.copyList(list, DocumentSimple.class);
     }
 
     public DocumentEntity getByKnowledgeIdAndId(String knowledgeId, String docId) {
@@ -132,10 +152,8 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, DocumentEnt
     }
 
     public boolean cancelTask(String knowledgeId, String docId, int taskType) {
-        DocumentEntity entity = getByKnowledgeIdAndId(knowledgeId, docId);
-        if (entity == null) return false;
-        String status = entity.getStatus();
-        if (status == null || status.length() < 3) return false;
+        String status = getStatusById(knowledgeId, docId);
+        if (status == null || status.length() < 4) return false;
         StringBuilder newStatus = new StringBuilder(status);
         if (taskType == TaskType.EMBEDDING) {
             newStatus.setCharAt(2, TaskStatus.FAILURE); // 向量化取消
@@ -149,6 +167,15 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, DocumentEnt
                         .eq(DocumentEntity::getKnowledgeId, knowledgeId)
                         .eq(DocumentEntity::getId, docId)
                         .set(DocumentEntity::getStatus, newStatus.toString())) > 0;
+    }
+
+    public String getStatusById(String knowledgeId, String docId) {
+        DocumentEntity entity= baseMapper.selectOne(
+                Wrappers.<DocumentEntity>lambdaQuery()
+                        .select(DocumentEntity::getStatus)
+                        .eq(DocumentEntity::getKnowledgeId, knowledgeId)
+                        .eq(DocumentEntity::getId, docId));
+        return entity==null?null:entity.getStatus();
     }
 
     public DocumentEntity updateAndGetById(String knowledgeId, String docId, DocumentEntity documentEntity) {

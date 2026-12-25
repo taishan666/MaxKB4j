@@ -8,7 +8,7 @@ import java.util.List;
 
 @Builder
 @Data
-public class ParagraphSimple {
+public class ParagraphSplit {
     private String title;
     private String content;
     private JSONObject meta;

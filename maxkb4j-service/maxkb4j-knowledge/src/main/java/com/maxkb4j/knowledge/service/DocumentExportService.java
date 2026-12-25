@@ -3,7 +3,7 @@ package com.maxkb4j.knowledge.service;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.maxkb4j.knowledge.entity.DocumentEntity;
+import com.maxkb4j.knowledge.dto.DocumentSimple;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.excel.KnowledgeExcel;
 import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
@@ -32,7 +32,7 @@ public class DocumentExportService {
     private final KnowledgeExcelDataBuilder excelDataBuilder;
 
     public void exportExcel(String knowledgeId, String docId, HttpServletResponse response) throws IOException {
-        DocumentEntity doc = documentService.getByKnowledgeIdAndId(knowledgeId, docId);
+        DocumentSimple doc = documentService.getSimpleById(knowledgeId, docId);
         if (doc == null) return;
         ExcelExportSupport.prepareExcelResponse(response, doc.getName());
         EasyExcel.write(response.getOutputStream(), KnowledgeExcel.class)
@@ -42,33 +42,33 @@ public class DocumentExportService {
 
     public void exportExcel(String knowledgeId, List<String> docIds, HttpServletResponse response) throws IOException {
         KnowledgeEntity knowledge = loadKnowledgeName(knowledgeId);
-        List<DocumentEntity> docs = loadDocSummaries(knowledgeId, docIds);
+        List<DocumentSimple> docs = documentService.listSimpleByIds(knowledgeId, docIds);
         if (docs.isEmpty()) return;
 
         ExcelExportSupport.prepareExcelResponse(response, knowledge.getName());
         try (ExcelWriter writer = EasyExcel.write(response.getOutputStream(), KnowledgeExcel.class).build()) {
-            ExcelExportSupport.writeSheets(writer, docs, DocumentEntity::getName,
+            ExcelExportSupport.writeSheets(writer, docs, DocumentSimple::getName,
                     doc -> excelDataBuilder.buildByDocId(doc.getId()));
         }
     }
 
     public void exportZip(String knowledgeId, String docId, HttpServletResponse response) throws IOException {
-        DocumentEntity doc = documentService.getByKnowledgeIdAndId(knowledgeId, docId);
+        DocumentSimple doc = documentService.getSimpleById(knowledgeId, docId);
         if (doc == null) return;
         writeZip(List.of(doc), doc.getName(), response);
     }
 
     public void exportZip(String knowledgeId, List<String> docIds, HttpServletResponse response) throws IOException {
         KnowledgeEntity knowledge = loadKnowledgeName(knowledgeId);
-        List<DocumentEntity> docs = loadDocSummaries(knowledgeId, docIds);
+        List<DocumentSimple> docs = documentService.listSimpleByIds(knowledgeId, docIds);
         writeZip(docs, knowledge.getName(), response);
     }
 
-    private void writeZip(List<DocumentEntity> docs, String exportName, HttpServletResponse response) throws IOException {
+    private void writeZip(List<DocumentSimple> docs, String exportName, HttpServletResponse response) throws IOException {
         if (docs.isEmpty()) return;
         ExcelExportSupport.prepareZipResponse(response, exportName);
         ExcelExportSupport.writeZippedExcel(response.getOutputStream(), exportName, KnowledgeExcel.class,
-                docs, DocumentEntity::getName, doc -> excelDataBuilder.buildByDocId(doc.getId()));
+                docs, DocumentSimple::getName, doc -> excelDataBuilder.buildByDocId(doc.getId()));
     }
 
     private KnowledgeEntity loadKnowledgeName(String knowledgeId) {
@@ -77,11 +77,4 @@ public class DocumentExportService {
                 .eq(KnowledgeEntity::getId, knowledgeId));
     }
 
-    private List<DocumentEntity> loadDocSummaries(String knowledgeId, List<String> docIds) {
-        return documentService.lambdaQuery()
-                .select(DocumentEntity::getId, DocumentEntity::getName)
-                .eq(DocumentEntity::getKnowledgeId, knowledgeId)
-                .in(DocumentEntity::getId, docIds)
-                .list();
-    }
 }

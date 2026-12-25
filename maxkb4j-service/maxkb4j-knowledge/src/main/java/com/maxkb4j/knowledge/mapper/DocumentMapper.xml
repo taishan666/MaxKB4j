@@ -44,9 +44,9 @@
     <update id="updateStatusByIds">
         UPDATE "document"
         SET status = reverse (
-        SUBSTRING ( reverse ( LPAD( status, 3, 'n' ) ) :: TEXT FROM 1 FOR (#{type}-1) ) || #{status} || SUBSTRING (
+        SUBSTRING ( reverse ( LPAD( status, 4, 'n' ) ) :: TEXT FROM 1 FOR (#{type}-1) ) || #{status} || SUBSTRING (
         reverse (
-        LPAD( status, 3, 'n' ) ) :: TEXT FROM (#{type}+1) )
+        LPAD( status, 4, 'n' ) ) :: TEXT FROM (#{type}+1) )
         ),
         status_meta = jsonb_set (
         "document".status_meta,

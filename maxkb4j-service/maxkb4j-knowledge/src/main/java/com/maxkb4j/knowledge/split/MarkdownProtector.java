@@ -1,6 +1,6 @@
 package com.maxkb4j.knowledge.split;
 
-import com.maxkb4j.knowledge.dto.ParagraphSimple;
+import com.maxkb4j.knowledge.dto.ParagraphSplit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +26,7 @@ public final class MarkdownProtector {
         return segments;
     }
 
-    public void restore(List<ParagraphSimple> paragraphs) {
+    public void restore(List<ParagraphSplit> paragraphs) {
         mask.restore(paragraphs);
     }
 }
