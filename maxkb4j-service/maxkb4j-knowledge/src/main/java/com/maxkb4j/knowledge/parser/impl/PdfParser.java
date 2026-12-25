@@ -1,24 +1,19 @@
 package com.maxkb4j.knowledge.parser.impl;
 
-import com.benjaminwan.ocrlibrary.OcrResult;
 import com.maxkb4j.common.exception.FileLimitExceededException;
 import com.maxkb4j.knowledge.parser.DocumentParser;
+import com.maxkb4j.knowledge.util.OcrUtil;
 import com.maxkb4j.oss.service.IOssFileApi;
-import io.github.mymonstercat.Model;
-import io.github.mymonstercat.ocr.InferenceEngine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.opendataloader.pdf.api.Config;
 import org.opendataloader.pdf.api.OpenDataLoaderPDF;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -60,10 +55,6 @@ public class PdfParser implements DocumentParser {
      */
     private static final int MIN_TEXT_CHARS_PER_PAGE = 10;
     /**
-     * 引擎为 JNI 原生实例，非线程安全，必须串行调用
-     */
-    private static final Object OCR_LOCK = new Object();
-    /**
      * OpenDataLoader 并行解析时会在工作线程残留源文件句柄，句柄要等 GC 才释放，
      * 立即删除失败后交给后台线程重试，避免临时目录堆积。
      */
@@ -102,7 +93,7 @@ public class PdfParser implements DocumentParser {
             try (PDDocument document = Loader.loadPDF(pdfPath.toFile())) {
                 if (isScanned(document)) {
                     log.info("PDF 全部为扫描页，改用 OCR 引擎提取文本");
-                    return ocr(document, workDir);
+                    return OcrUtil.ocr(document, workDir);
                 }
             }
 
@@ -132,29 +123,6 @@ public class PdfParser implements DocumentParser {
             }
         }
         return true;
-    }
-
-    /**
-     * 逐页渲染为图片后通过本地推理引擎识别文本，临时图片随 workDir 一起清理。
-     */
-    private static String ocr(PDDocument document, Path workDir) throws IOException {
-        InferenceEngine engine = OcrEngineHolder.INSTANCE;
-        PDFRenderer renderer = new PDFRenderer(document);
-        StringBuilder fullText = new StringBuilder();
-        for (int i = 0; i < document.getNumberOfPages(); i++) {
-            BufferedImage image = renderer.renderImage(i);
-            Path pageImage = workDir.resolve("ocr_page_" + i + ".png");
-            ImageIO.write(image, "png", pageImage.toFile());
-            OcrResult result;
-            synchronized (OCR_LOCK) {
-                result = engine.runOcr(pageImage.toString());
-            }
-            if (result != null && result.getStrRes() != null) {
-                fullText.append(result.getStrRes()).append("\n\n");
-            }
-            Files.deleteIfExists(pageImage);
-        }
-        return fullText.toString().trim();
     }
 
     private String parseWithOpenDataLoader(Path pdfPath, Path workDir) throws IOException {
@@ -307,7 +275,7 @@ public class PdfParser implements DocumentParser {
 
     private static boolean deleteImmediately(Path workDir) {
         try {
-            Files.walkFileTree(workDir, new SimpleFileVisitor<Path>() {
+            Files.walkFileTree(workDir, new SimpleFileVisitor<>() {
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
                     deleteQuietly(file);
@@ -360,13 +328,5 @@ public class PdfParser implements DocumentParser {
             }
             CLEANUP_EXECUTOR.schedule(this, CLEANUP_RETRY_INTERVAL_SECONDS, TimeUnit.SECONDS);
         }
-    }
-
-    /**
-     * 持有者模式延迟加载：原生模型体积大，只在真的遇到扫描件时才初始化，
-     * 初始化失败也不会连带普通文本 PDF 无法解析。
-     */
-    private static final class OcrEngineHolder {
-        private static final InferenceEngine INSTANCE = InferenceEngine.getInstance(Model.ONNX_PPOCR_V4);
     }
 }

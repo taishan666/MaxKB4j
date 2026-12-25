@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface IDocumentApi {
 
-    boolean batchCreateDocs(String knowledgeId, int knowledgeType, List<DocumentSplit> docs);
+    boolean batchCreateDocs(String knowledgeId, int knowledgeType,List<DocumentSplit> docs);
 
     boolean existsByKnowledgeIdAndId(String knowledgeId, String docId);
 }

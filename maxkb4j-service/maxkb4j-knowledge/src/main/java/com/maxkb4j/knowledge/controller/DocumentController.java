@@ -94,7 +94,7 @@ public class DocumentController {
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)
     @PutMapping("/knowledge/{id}/document/batch_create")
     public R<Boolean> batchCreateDocs(@PathVariable("id") String id, @RequestBody List<DocumentSplit> docs) {
-        return R.status(documentWriteService.batchCreateDocs(id, KnowledgeType.BASE, docs));
+        return R.status(documentWriteService.batchCreateDocs(id, KnowledgeType.BASE,docs));
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_CREATE)

@@ -36,12 +36,13 @@ public class ParagraphIndexListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void handleDocumentEvent(DocumentIndexEvent event) {
         log.info("收到文档向量化事件消息: {}", event.getDocIds());
-        EmbeddingModel embeddingModel = knowledgeModelService.getEmbeddingModel(event.getKnowledgeId());
+        String knowledgeId=event.getKnowledgeId();
+        EmbeddingModel embeddingModel = knowledgeModelService.getEmbeddingModel(knowledgeId);
         documentService.updateStatusByIds(event.getDocIds(), TaskType.EMBEDDING, TaskStatus.PENDING);
         for (String docId : event.getDocIds()) {
             try {
                 List<String> paragraphIds = paragraphService.listParagraphIdsByStates(docId, TaskType.EMBEDDING, event.getStateList());
-                indexBatchExecutor.indexBatch(embeddingModel, event.getKnowledgeId(), docId, paragraphIds);
+                indexBatchExecutor.indexBatch(embeddingModel, knowledgeId, docId, paragraphIds);
             } catch (Exception e) {
                 log.error("文档索引失败: {}, 错误: {}", docId, e.getMessage(), e);
                 // 单个文档失败不影响其他文档继续处理
@@ -57,9 +58,10 @@ public class ParagraphIndexListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void handleParagraphEvent(ParagraphIndexEvent event) {
         log.info("收到段落向量化事件消息: {}", event.getParagraphIds());
-        EmbeddingModel embeddingModel = knowledgeModelService.getEmbeddingModel(event.getKnowledgeId());
+        String knowledgeId=event.getKnowledgeId();
+        EmbeddingModel embeddingModel = knowledgeModelService.getEmbeddingModel(knowledgeId);
         try {
-            indexBatchExecutor.indexBatch(embeddingModel, event.getKnowledgeId(), event.getDocId(), event.getParagraphIds());
+            indexBatchExecutor.indexBatch(embeddingModel, knowledgeId, event.getDocId(), event.getParagraphIds());
         } catch (Exception e) {
             log.error("段落索引失败: docId={}, paragraphIds={}, 错误: {}",
                     event.getDocId(), event.getParagraphIds(), e.getMessage(), e);

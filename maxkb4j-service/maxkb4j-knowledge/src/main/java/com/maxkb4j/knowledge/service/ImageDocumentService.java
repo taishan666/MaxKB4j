@@ -9,6 +9,7 @@ import com.maxkb4j.common.util.BeanUtil;
 import com.maxkb4j.common.util.MimeTypeUtils;
 import com.maxkb4j.core.assistant.Assistant;
 import com.maxkb4j.core.langchain4j.AiServiceFactory;
+import com.maxkb4j.knowledge.constant.DocumentResourceType;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
 import com.maxkb4j.knowledge.dto.*;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
@@ -118,18 +119,10 @@ public class ImageDocumentService {
         }
 
         List<String> docIds = documentWriteService.createDocuments(
-                knowledgeId, KnowledgeType.BASE, RESOURCE_TYPE_IMAGE, docs);
-        List<DocumentVO> result = new ArrayList<>();
-        for (int i = 0; i < docIds.size(); i++) {
-            DocumentEntity entity = documentService.getByKnowledgeIdAndId(knowledgeId, docIds.get(i));
-            if (entity == null) {
-                continue;
-            }
-            DocumentVO vo = BeanUtil.copy(entity, DocumentVO.class);
-            vo.setParagraphCount(docs.get(i).getParagraphs().size());
-            result.add(vo);
-        }
-        return result;
+                knowledgeId, KnowledgeType.BASE, DocumentResourceType.IMAGE, docs);
+        List< DocumentEntity> list=documentService.listByIds(docIds);
+        documentWriteService.publishIndexEvent(knowledgeId,docIds);
+        return BeanUtil.copyList(list, DocumentVO.class);
     }
 
     private Map<String, ImagePreviewImportDraft> resolveDrafts(List<ImagePreviewImportDraft> previewList,

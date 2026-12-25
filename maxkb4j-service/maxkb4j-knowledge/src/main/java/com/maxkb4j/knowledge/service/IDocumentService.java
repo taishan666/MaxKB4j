@@ -48,4 +48,6 @@ public interface IDocumentService extends IService<DocumentEntity> {
     List<String> getNoActiveDocIds(List<String> knowledgeIds);
 
     void deleteByKnowledgeIds(List<String> knowledgeIds);
+
+    String getResourceTypeById(String docId);
 }

@@ -1,5 +1,6 @@
 package com.maxkb4j.knowledge.event;
 
+import com.maxkb4j.knowledge.constant.DocumentResourceType;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
@@ -18,5 +19,6 @@ public class DocumentIndexEvent extends ApplicationEvent {
         this.docIds = docIds;
         this.stateList = stateList;
     }
+
 
 }

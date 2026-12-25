@@ -3,6 +3,7 @@ package com.maxkb4j.knowledge.service;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.common.util.BatchUtil;
+import com.maxkb4j.knowledge.constant.DocumentResourceType;
 import com.maxkb4j.knowledge.consts.SourceType;
 import com.maxkb4j.knowledge.consts.TaskStatus;
 import com.maxkb4j.knowledge.consts.TaskType;
@@ -107,6 +108,7 @@ public class ParagraphIndexBatchExecutor {
      */
     private int createIndexBatch(String knowledgeId, String docId, List<String> paragraphIds, EmbeddingModel embeddingModel) {
         List<ParagraphSimpleVO> paragraphs = new ArrayList<>(paragraphIds.size());
+        // 分批执行防止存储过滤条件的 IN 列表过长
         BatchUtil.protectBach(paragraphIds, ids -> {
             paragraphs.addAll(paragraphService.listSimpleByIds(knowledgeId,docId,ids));
         });
@@ -125,6 +127,7 @@ public class ParagraphIndexBatchExecutor {
         // 为每块补足来源语境，避免不同文档中的同名术语相互混淆
         String documentName = resolveDocumentName(docId);
         List<EmbeddingEntity> embeddingEntities = new ArrayList<>(paragraphs.size());
+        String resourceType=documentService.getResourceTypeById(docId);
         for (ParagraphSimpleVO paragraph : paragraphs) {
             String title = StringUtils.trimToEmpty(paragraph.getTitle());
             String content = StringUtils.defaultString(paragraph.getContent());
@@ -148,11 +151,12 @@ public class ParagraphIndexBatchExecutor {
                     }
                     continue;
                 }
+                int sourceType= DocumentResourceType.IMAGE.equals(resourceType)?SourceType.IMAGE:SourceType.PARAGRAPH;
                 embeddingEntities.add(EmbeddingEntity.builder()
                         .knowledgeId(knowledgeId)
                         .documentId(docId)
                         .sourceId(paragraph.getId())
-                        .sourceType(SourceType.PARAGRAPH)
+                        .sourceType(sourceType)
                         .content(buildEmbeddingText(documentName, title, chunk))
                         .build());
             }

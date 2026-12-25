@@ -145,6 +145,12 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, DocumentEnt
         this.lambdaUpdate().in(DocumentEntity::getKnowledgeId, knowledgeIds).remove();
     }
 
+    @Override
+    public String getResourceTypeById(String docId) {
+        DocumentEntity entity=super.lambdaQuery().select(DocumentEntity::getResourceType).eq(DocumentEntity::getId,docId).one();
+        return entity==null?null:entity.getResourceType();
+    }
+
     public boolean embedByDocIds(String knowledgeId, List<String> docIds, List<String> stateList) {
         List<String> ownedDocIds = listOwnedDocIds(knowledgeId, docIds);
         publishDocumentIndexEvent(knowledgeId, ownedDocIds, stateList);

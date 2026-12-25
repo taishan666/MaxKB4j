@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.maxkb4j.common.context.UserContext;
+import com.maxkb4j.knowledge.constant.DocumentResourceType;
 import com.maxkb4j.knowledge.dto.DocStrategy;
 import com.maxkb4j.knowledge.dto.DocumentSplit;
 import com.maxkb4j.knowledge.dto.Index;
@@ -32,7 +33,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEntity> implements IDocumentApi {
 
-    private static final String RESOURCE_TYPE_DOCUMENT = "document";
     private static final String INITIAL_INDEX_STATE = "0";
 
     private final IParagraphService paragraphService;
@@ -52,9 +52,13 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
 
     @Override
     public boolean batchCreateDocs(String knowledgeId, int knowledgeType, List<DocumentSplit> docs) {
-        List<String> docIds =createDocuments(knowledgeId, knowledgeType, RESOURCE_TYPE_DOCUMENT, docs);
-        eventPublisher.publishEvent(new DocumentIndexEvent(this, knowledgeId, docIds, List.of(INITIAL_INDEX_STATE)));
+        List<String> docIds =createDocuments(knowledgeId, knowledgeType, DocumentResourceType.DOCUMENT, docs);
+        publishIndexEvent(knowledgeId, docIds);
         return true;
+    }
+
+    public void publishIndexEvent(String knowledgeId, List<String> docIds) {
+        eventPublisher.publishEvent(new DocumentIndexEvent(this, knowledgeId, docIds, List.of(INITIAL_INDEX_STATE)));
     }
 
     public List<String> createDocuments(String knowledgeId, int knowledgeType, String resourceType,
