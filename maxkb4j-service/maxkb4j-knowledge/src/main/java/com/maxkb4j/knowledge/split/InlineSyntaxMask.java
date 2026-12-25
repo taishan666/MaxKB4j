@@ -86,6 +86,56 @@ final class InlineSyntaxMask {
         return restored;
     }
 
+    /**
+     * 按行内图片把文本切成「文本片段 + 图片单元」，图片单元保持原样并各自独立成段。
+     * 被链接包裹的图片整体作为一个单元，避免拆散外层链接。返回的文本片段仍是掩码态，
+     * 需由 {@link #restoreAll} 统一还原。
+     */
+    List<Piece> splitImages(String text) {
+        List<Piece> pieces = new ArrayList<>();
+        String masked = mask(text);
+        Matcher matcher = PLACEHOLDER.matcher(masked);
+        int cursor = 0;
+        while (matcher.find()) {
+            String original = values.get(matcher.group());
+            if (original == null || !containsImage(original)) {
+                continue;
+            }
+            pieces.add(new Piece(masked.substring(cursor, matcher.start()), false));
+            pieces.add(new Piece(original, true));
+            cursor = matcher.end();
+        }
+        pieces.add(new Piece(masked.substring(cursor), false));
+        return pieces;
+    }
+
+    /**
+     * 单元内是否存在图片语法；行内代码与转义字符中的 ! 不算图片。
+     */
+    private static boolean containsImage(String unit) {
+        int i = 0;
+        while (i < unit.length()) {
+            char c = unit.charAt(i);
+            if (c == '\\') {
+                i += 2;
+                continue;
+            }
+            if (c == '`') {
+                int end = codeSpanEnd(unit, i);
+                i = end < 0 ? i + 1 : end;
+                continue;
+            }
+            if (c == '!' && i + 1 < unit.length() && unit.charAt(i + 1) == '[') {
+                return true;
+            }
+            i++;
+        }
+        return false;
+    }
+
+    record Piece(String text, boolean image) {
+    }
+
     private String put(String original) {
         String placeholder = PLACEHOLDER_PREFIX + id + "_" + values.size() + PLACEHOLDER_SUFFIX;
         values.put(placeholder, original);

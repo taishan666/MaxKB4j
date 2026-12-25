@@ -174,9 +174,7 @@ public class DocParser implements DocumentParser {
                             byte[] imageData = embeddedImages.get(resourceName);
                             if (imageData != null && imageData.length > 0) {
                                 String imageUrl = ossFileApi.uploadAndGetFileUrl(resourceName, imageData);
-                                md.append("![](").append(imageUrl).append(")");
-                            } else {
-                                md.append("![Embedded image not found](").append(src).append(")");
+                                md.append("![").append(resourceName).append("](").append(imageUrl).append(")");
                             }
                         } else {
                             md.append("![](").append(src).append(")");

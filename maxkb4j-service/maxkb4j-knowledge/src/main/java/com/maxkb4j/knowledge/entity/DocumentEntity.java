@@ -36,7 +36,7 @@ public class DocumentEntity extends BaseEntity {
     /**
      * 文档初始状态码
      */
-    public static final String STATUS_INITIAL = "nnnn";
+    public static final String STATUS_INITIAL = "nnn0";
     private String name;
     private Integer charLength;
     private String status;

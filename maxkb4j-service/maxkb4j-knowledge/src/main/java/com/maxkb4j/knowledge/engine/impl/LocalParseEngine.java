@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.io.InputStream;
+import java.io.ByteArrayInputStream;
 import java.util.List;
 
 @Slf4j
@@ -34,10 +34,10 @@ public class LocalParseEngine implements DocumentParseEngine {
     }
 
     @Override
-    public String extractText(String fileName, InputStream inputStream) {
+    public String extractText(String fileName, byte[] bytes) {
         for (DocumentParser parser : parsers) {
             if (parser.support(fileName)) {
-                return parser.handle(inputStream);
+                return parser.handle(new ByteArrayInputStream(bytes));
             }
         }
         return "";

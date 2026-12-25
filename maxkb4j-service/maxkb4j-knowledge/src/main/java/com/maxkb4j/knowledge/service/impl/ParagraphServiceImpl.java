@@ -25,6 +25,7 @@ import com.maxkb4j.knowledge.service.IParagraphService;
 import com.maxkb4j.knowledge.service.IProblemParagraphService;
 import com.maxkb4j.knowledge.service.IProblemService;
 import com.maxkb4j.knowledge.store.IDataStore;
+import com.maxkb4j.knowledge.vo.ParagraphSimpleVO;
 import com.maxkb4j.knowledge.vo.ProblemSimpleVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,12 +53,14 @@ public class ParagraphServiceImpl extends ServiceImpl<ParagraphMapper, Paragraph
     private final DocumentMapper documentMapper;
     private final ApplicationEventPublisher eventPublisher;
 
+    @Override
     public void updateStatusById(String id, int type, int status) {
-        baseMapper.updateStatusByIds(List.of(id), type, status, type - 1, type + 1);
+        updateStatusByIds(List.of(id), type, status);
     }
 
+    @Override
     public void updateStatusByIds(List<String> paragraphIds, int type, int status) {
-        baseMapper.updateStatusByIds(paragraphIds, type, status, type - 1, type + 1);
+        baseMapper.updateStatusByIds(paragraphIds, type, status);
     }
 
     @Override
@@ -78,13 +81,29 @@ public class ParagraphServiceImpl extends ServiceImpl<ParagraphMapper, Paragraph
     }
 
 
-    public ParagraphEntity getByKnowledgeIdAndDocIdAndId(String knowledgeId, String docId, String paragraphId) {
-        return baseMapper.selectOne(
+    public ParagraphSimpleVO getByKnowledgeIdAndDocIdAndId(String knowledgeId, String docId, String paragraphId) {
+        ParagraphEntity entity= baseMapper.selectOne(
                 Wrappers.<ParagraphEntity>lambdaQuery()
+                        .select(ParagraphEntity::getId,ParagraphEntity::getTitle,ParagraphEntity::getContent,ParagraphEntity::getChunks,ParagraphEntity::getIsActive)
                         .eq(ParagraphEntity::getKnowledgeId, knowledgeId)
                         .eq(ParagraphEntity::getDocumentId, docId)
                         .eq(ParagraphEntity::getId, paragraphId));
+        return entity==null?null:BeanUtil.copy(entity, ParagraphSimpleVO.class);
     }
+
+
+    @Override
+    public List<ParagraphSimpleVO> listSimpleByIds(String knowledgeId, String docId,List<String> paragraphIds) {
+        List<ParagraphEntity> list= baseMapper.selectList(
+                Wrappers.<ParagraphEntity>lambdaQuery()
+                        .select(ParagraphEntity::getId,ParagraphEntity::getTitle,ParagraphEntity::getContent,ParagraphEntity::getChunks,ParagraphEntity::getIsActive)
+                        .eq(ParagraphEntity::getKnowledgeId, knowledgeId)
+                        .eq(ParagraphEntity::getDocumentId, docId)
+                        .in(ParagraphEntity::getId, paragraphIds));
+        return BeanUtil.copyList(list, ParagraphSimpleVO.class);
+    }
+
+
 
     @Transactional(rollbackFor = Exception.class)
     public void updateParagraphById(String knowledgeId, String docId, ParagraphEntity paragraph) {
@@ -181,7 +200,7 @@ public class ParagraphServiceImpl extends ServiceImpl<ParagraphMapper, Paragraph
     }
 
 
-    public ParagraphEntity createParagraph(String knowledgeId, String docId, String title, String content, Integer position) {
+    public ParagraphEntity createParagraph(String knowledgeId, String docId, String title, String content, List<String> chunks,Integer position) {
         ParagraphEntity paragraph = new ParagraphEntity();
         paragraph.setId(IdWorker.get32UUID());
         paragraph.setTitle(title == null ? "" : title);
@@ -192,6 +211,7 @@ public class ParagraphServiceImpl extends ServiceImpl<ParagraphMapper, Paragraph
         paragraph.setIsActive(true);
         paragraph.setPosition(position == null ? 1 : position);
         paragraph.setDocumentId(docId);
+        paragraph.setChunks(chunks);
         return paragraph;
     }
 
@@ -244,6 +264,7 @@ public class ParagraphServiceImpl extends ServiceImpl<ParagraphMapper, Paragraph
         wrapper.orderByAsc(ParagraphEntity::getPosition);
         return this.page(paragraphPage, wrapper);
     }
+
 
     public List<ProblemSimpleVO> getProblemsByParagraphId(String knowledgeId, String docId, String paragraphId) {
         if (getByKnowledgeIdAndDocIdAndId(knowledgeId, docId, paragraphId) == null) {
@@ -366,7 +387,7 @@ public class ParagraphServiceImpl extends ServiceImpl<ParagraphMapper, Paragraph
 
     //type 1 向量化 2 问题生成 3 网络同步
     public List<String> listParagraphIdsByStates(String docId, int type, List<String> stateList) {
-        return baseMapper.listParagraphIdsByStates(docId, (4 - type), stateList);
+        return baseMapper.listParagraphIdsByStates(docId, type, stateList);
     }
 
     @Override

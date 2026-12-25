@@ -15,6 +15,11 @@ public final class SourceType {
      * 段落来源
      */
     public static final int PARAGRAPH = 1;
+
+    /**
+     * 图片来源
+     */
+    public static final int IMAGE = 3;
     private SourceType() {
     }
 

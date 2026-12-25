@@ -19,7 +19,6 @@ import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
@@ -50,23 +49,15 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
                 .eq(DocumentEntity::getId, docId)) > 0;
     }
 
-    @Transactional(rollbackFor = Exception.class)
+
     @Override
     public boolean batchCreateDocs(String knowledgeId, int knowledgeType, List<DocumentSplit> docs) {
-        createDocuments(knowledgeId, knowledgeType, RESOURCE_TYPE_DOCUMENT, docs);
+        List<String> docIds =createDocuments(knowledgeId, knowledgeType, RESOURCE_TYPE_DOCUMENT, docs);
+        eventPublisher.publishEvent(new DocumentIndexEvent(this, knowledgeId, docIds, List.of(INITIAL_INDEX_STATE)));
         return true;
     }
 
-    /**
-     * 支持指定资源类型（如 image）并返回创建出的文档 ID。
-     */
-    @Transactional(rollbackFor = Exception.class)
-    public List<String> batchCreateImageDocs(String knowledgeId, int knowledgeType, String resourceType,
-                                             List<DocumentSplit> docs) {
-        return createDocuments(knowledgeId, knowledgeType, resourceType, docs);
-    }
-
-    private List<String> createDocuments(String knowledgeId, int knowledgeType, String resourceType,
+    public List<String> createDocuments(String knowledgeId, int knowledgeType, String resourceType,
                                          List<DocumentSplit> docs) {
         if (CollectionUtils.isEmpty(docs)) {
             return List.of();
@@ -79,7 +70,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
             DocumentEntity document = buildDocument(knowledgeId, knowledgeType, resourceType, userId, source);
             document.setCharLength(charLength(source));
             documents.add(document);
-            paragraphs.addAll(buildParagraphs(knowledgeId, document, source, problemAssembler));
+            paragraphs.addAll(buildParagraphs(knowledgeId, document.getId(), source, problemAssembler));
         }
         this.saveBatch(documents);
         if (!paragraphs.isEmpty()) {
@@ -91,9 +82,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         if (!problemAssembler.links().isEmpty()) {
             problemParagraphService.saveBatch(problemAssembler.links());
         }
-        List<String> docIds = documents.stream().map(DocumentEntity::getId).toList();
-        eventPublisher.publishEvent(new DocumentIndexEvent(this, knowledgeId, docIds, List.of(INITIAL_INDEX_STATE)));
-        return docIds;
+        return documents.stream().map(DocumentEntity::getId).toList();
     }
 
     private String resolveOwnerId(String knowledgeId) {
@@ -125,7 +114,7 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         return document;
     }
 
-    private List<ParagraphEntity> buildParagraphs(String knowledgeId, DocumentEntity document, DocumentSplit source,
+    private List<ParagraphEntity> buildParagraphs(String knowledgeId, String docId, DocumentSplit source,
                                                   ProblemLinkAssembler problemAssembler) {
         List<ParagraphEntity> paragraphs = new ArrayList<>();
         if (CollectionUtils.isEmpty(source.getParagraphs())) {
@@ -133,10 +122,10 @@ public class DocumentWriteService extends ServiceImpl<DocumentMapper, DocumentEn
         }
         int position = 1;
         for (ParagraphSplit paragraphSource : source.getParagraphs()) {
-            ParagraphEntity paragraph = paragraphService.createParagraph(knowledgeId, document.getId(),
-                    paragraphSource.getTitle(), contentOf(paragraphSource), position++);
+            ParagraphEntity paragraph = paragraphService.createParagraph(knowledgeId, docId,
+                    paragraphSource.getTitle(), contentOf(paragraphSource),paragraphSource.getChunks(), position++);
             paragraphs.add(paragraph);
-            problemAssembler.link(document.getId(), paragraph.getId(),
+            problemAssembler.link(docId, paragraph.getId(),
                     resolveProblems(paragraphSource, source.getDocStrategy()));
         }
         return paragraphs;

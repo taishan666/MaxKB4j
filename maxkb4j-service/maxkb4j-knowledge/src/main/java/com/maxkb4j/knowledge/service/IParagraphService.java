@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.maxkb4j.knowledge.dto.GenerateProblemDTO;
 import com.maxkb4j.knowledge.dto.ParagraphAddDTO;
 import com.maxkb4j.knowledge.entity.ParagraphEntity;
+import com.maxkb4j.knowledge.vo.ParagraphSimpleVO;
 import com.maxkb4j.knowledge.vo.ProblemSimpleVO;
 
 import java.util.List;
@@ -15,7 +16,7 @@ import java.util.List;
  */
 public interface IParagraphService extends IParagraphApi, IService<ParagraphEntity> {
 
-    ParagraphEntity getByKnowledgeIdAndDocIdAndId(String knowledgeId, String docId, String paragraphId);
+    ParagraphSimpleVO getByKnowledgeIdAndDocIdAndId(String knowledgeId, String docId, String paragraphId);
 
     void updateParagraphById(String knowledgeId, String docId, ParagraphEntity paragraph);
 
@@ -34,6 +35,8 @@ public interface IParagraphService extends IParagraphApi, IService<ParagraphEnti
 
     IPage<ParagraphEntity> pageParagraphByDocId(String knowledgeId, String docId, int current, int size, String title, String content);
 
+    List<ParagraphSimpleVO> listSimpleByIds(String knowledgeId, String docId,List<String> paragraphId);
+
     List<ProblemSimpleVO> getProblemsByParagraphId(String knowledgeId, String docId, String paragraphId);
 
     Boolean batchGenerateRelated(String knowledgeId, String docId, GenerateProblemDTO dto);
@@ -44,7 +47,7 @@ public interface IParagraphService extends IParagraphApi, IService<ParagraphEnti
 
     void updateStatusByIds(List<String> paragraphIds, int type, int status);
 
-    ParagraphEntity createParagraph(String knowledgeId, String docId, String title, String content, Integer position);
+    ParagraphEntity createParagraph(String knowledgeId, String docId, String title, String content,List<String> chunks,Integer position);
 
     List<String> listParagraphIdsByStates(String docId, int type, List<String> stateList);
 }

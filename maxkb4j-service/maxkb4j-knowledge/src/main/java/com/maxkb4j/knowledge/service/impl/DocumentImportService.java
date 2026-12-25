@@ -128,39 +128,20 @@ public class DocumentImportService {
         documentWriteService.batchCreateDocs(knowledgeId, KnowledgeType.WEB, docs);
     }
 
-    public List<DocumentSegmentVO> split(String knowledgeId, MultipartFile[] files, String[] patterns, Integer limit, Boolean withFilter) throws IOException {
-        if (checkFileLimit(knowledgeId, files)) {
-            throw new FileLimitExceededException("common.file.limit.exceeded");
-        }
-        List<SourceFile> sourceFiles = new ArrayList<>();
-        if (files == null) return new ArrayList<>();
-        long[] totalUncompressedSize = new long[1];
-        for (MultipartFile file : files) {
-            if (file == null || file.isEmpty()) continue;
-            String name = file.getOriginalFilename();
-            if (name == null) continue;
-            // 验证文件名安全性
-            if (FilePathSecurityUtil.illegalityFileName(name)) {
-                log.warn("非法的文件名: {}", name);
-                continue; // 跳过非法文件
-            }
-            if (name.toLowerCase().endsWith(".zip")) {
-                // 预览上传：保存源文件，sourceFileId 传 null，由切分流程统一存储
-                expandZip(name, file.getInputStream(), "", null, sourceFiles, totalUncompressedSize);
-            } else {
-                sourceFiles.add(new SourceFile(null, new DocFileVO(name, file.getBytes(), file.getContentType())));
-            }
-        }
-        return splitSourceFiles(sourceFiles, null);
-    }
-
-
     public List<DocumentSegmentVO> splitByFileIds(String knowledgeId, DocumentProcessDTO dto) throws IOException {
         if (dto == null) {
             throw new ApiException("common.illegal.argument");
         }
         List<SourceFile> sourceFiles = loadUploadedFiles(knowledgeId, dto.getFileIdList());
-        return splitSourceFiles(sourceFiles,dto.getDocStrategy());
+        List<DocumentSplit> docs = splitSourceFiles(sourceFiles,dto.getDocStrategy());
+        return docs.stream().map(doc->{
+            DocumentSegmentVO vo = new DocumentSegmentVO();
+            vo.setName(doc.getName());
+            vo.setContent(doc.getParagraphs());
+            vo.setDocStrategy(doc.getDocStrategy());
+            vo.setSourceFileId(doc.getSourceFileId());
+            return vo;
+        }).toList();
     }
 
     /**
@@ -169,18 +150,7 @@ public class DocumentImportService {
     @Transactional(rollbackFor = Exception.class)
     public boolean importByFileIds(String knowledgeId, DocumentProcessDTO dto) throws IOException {
         List<SourceFile> sourceFiles = loadUploadedFiles(knowledgeId, dto.getFileIdList());
-        List<DocumentSegmentVO> segments = splitSourceFiles(sourceFiles, dto.getDocStrategy());
-        List<DocumentSplit> docs = new ArrayList<>();
-        for (DocumentSegmentVO segment : segments) {
-            if (CollectionUtils.isEmpty(segment.getContent())) {
-                continue;
-            }
-            DocumentSplit doc = new DocumentSplit();
-            doc.setName(segment.getName());
-            doc.setParagraphs(segment.getContent());
-            doc.setSourceFileId(segment.getSourceFileId());
-            docs.add(doc);
-        }
+        List<DocumentSplit> docs = splitSourceFiles(sourceFiles, dto.getDocStrategy());
         if (docs.isEmpty()) {
             throw new ApiException("knowledge.document.import.no.paragraphs");
         }
@@ -328,19 +298,20 @@ public class DocumentImportService {
     /**
      * 解析文本并切分，sourceFileId 为 null 时先存储源文件。
      */
-    private List<DocumentSegmentVO> splitSourceFiles(List<SourceFile> sourceFiles, DocStrategy docStrategy) {
-        List<DocumentSegmentVO> result = new ArrayList<>();
+    private List<DocumentSplit> splitSourceFiles(List<SourceFile> sourceFiles, DocStrategy docStrategy) {
+        List<DocumentSplit> result = new ArrayList<>();
         for (SourceFile sourceFile : sourceFiles) {
             DocFileVO fs = sourceFile.file();
-            DocumentSegmentVO vo = new DocumentSegmentVO();
+            DocumentSplit vo = new DocumentSplit();
             vo.setName(fs.getName());
             String fileId = sourceFile.fileId() != null
                     ? sourceFile.fileId()
                     : ossFileApi.storeFile(fs.getBytes(), fs.getName(), fs.getContentType());
-            String text = documentParseApi.extractText(fs.getName(), new ByteArrayInputStream(fs.getBytes()));
+            String text = documentParseApi.extractText(fs.getName(), fs.getBytes());
             List<ParagraphSplit> paragraphs= documentSplitApi.split(text, docStrategy.getSplit());
-            vo.setContent(paragraphs);
+            vo.setParagraphs(paragraphs);
             vo.setSourceFileId(fileId);
+            vo.setDocStrategy(docStrategy);
             result.add(vo);
         }
         return result;

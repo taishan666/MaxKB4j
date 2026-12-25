@@ -98,7 +98,7 @@
 - [ ] 2.1 `SearchRequest`（内部类）增加请求级 `queryEmbedding`；`PgVectorEmbeddingStoreImpl.searchBySource` 优先复用，miss 才调用——单次对话 embedding 调用从最多 4 次降为 2 次。
 - [ ] 2.2 进程内 LRU 缓存（key = 嵌入模型 + query hash；容量/TTL yml 可配、默认保守），高频 FAQ 降为 0 次。
 - [ ] 2.3 检索结果缓存：key = query + knowledgeIds + 关键设置摘要；短 TTL（如 60s）；默认容量 0（关闭）或小容量灰度。
-- [ ] 2.4 缓存失效：写入口分散在 `DocumentIndexListener`/`ParagraphIndexListener` 等多个监听器——失效钩子挂在 store 写操作（`upsert`/`deleteBy*`）一层最稳妥，一处挂载覆盖全部入口；段落 isActive 状态翻转同样纳入（见第五节风险 4）。
+- [ ] 2.4 缓存失效：写入口集中在 `ParagraphIndexListener` 等监听器——失效钩子挂在 store 写操作（`upsert`/`deleteBy*`）一层最稳妥，一处挂载覆盖全部入口；段落 isActive 状态翻转同样纳入（见第五节风险 4）。
 
 **验收**：重复 query 检索延迟下降；段落删除/停用后缓存不返回脏数据。
 **回退**：yml 容量/TTL 配 0 即全部关闭，回到无缓存现状。

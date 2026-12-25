@@ -16,7 +16,6 @@ import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.springframework.stereotype.Service;
 
-import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -75,8 +74,7 @@ public class DocumentWebServiceImpl implements IDocumentWebApi {
         }
 
         // HTML→Markdown 转换
-        String mdText = documentParseApi.extractText("file.html",
-                new ByteArrayInputStream(htmlContent.getBytes(StandardCharsets.UTF_8)));
+        String mdText = documentParseApi.extractText("file.html", htmlContent.getBytes(StandardCharsets.UTF_8));
 
         JSONObject meta = new JSONObject();
         meta.put("sourceUrl", url);

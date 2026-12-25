@@ -10,7 +10,6 @@ import com.maxkb4j.workflow.logic.LfNode;
 import com.maxkb4j.workflow.nodes.WorkflowNode;
 import lombok.Data;
 
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,12 +38,9 @@ public class DocumentExtractNode extends WorkflowNode {
         List<String> contentList = new ArrayList<>();
         List<DocumentSplit> documents = new ArrayList<>();
         for (OssFile file : ossFiles(reference)) {
-            // 对象存储流占用连接与游标，必须显式关闭
-            try (InputStream stream = ossFileApi.getStream(file.getFileId())) {
-                String text = documentParseApi.extractText(file.getName(), stream);
-                contentList.add(text);
-                documents.add(new DocumentSplit(file.getName(), text, file.getFileId()));
-            }
+            String text = documentParseApi.extractText(file.getName(), ossFileApi.getBytes(file.getFileId()));
+            contentList.add(text);
+            documents.add(new DocumentSplit(file.getName(), text, file.getFileId()));
         }
 
         String content = String.join(SPLITTER, contentList);

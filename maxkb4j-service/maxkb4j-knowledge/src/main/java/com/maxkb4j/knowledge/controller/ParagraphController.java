@@ -14,7 +14,7 @@ import com.maxkb4j.knowledge.entity.ParagraphEntity;
 import com.maxkb4j.knowledge.service.IParagraphService;
 import com.maxkb4j.knowledge.service.IProblemParagraphService;
 import com.maxkb4j.knowledge.service.impl.ParagraphMigrationService;
-import com.maxkb4j.knowledge.vo.ParagraphBaseVO;
+import com.maxkb4j.knowledge.vo.ParagraphSimpleVO;
 import com.maxkb4j.knowledge.vo.ParagraphPageVO;
 import com.maxkb4j.knowledge.vo.ProblemSimpleVO;
 import jakarta.validation.Valid;
@@ -48,19 +48,17 @@ public class ParagraphController {
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_EDIT)
     @GetMapping("/knowledge/{id}/document/{docId}/paragraph/{paragraphId}")
-    public R<ParagraphBaseVO> updateParagraphById(@PathVariable String id, @PathVariable("docId") String docId, @PathVariable("paragraphId") String paragraphId) {
-        ParagraphEntity e = paragraphService.getByKnowledgeIdAndDocIdAndId(id, docId, paragraphId);
-        return R.data(e == null ? null : BeanUtil.copy(e, ParagraphBaseVO.class));
+    public R<ParagraphSimpleVO> updateParagraphById(@PathVariable String id, @PathVariable("docId") String docId, @PathVariable("paragraphId") String paragraphId) {
+        return R.data(paragraphService.getByKnowledgeIdAndDocIdAndId(id, docId, paragraphId));
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_DOCUMENT_EDIT)
     @PutMapping("/knowledge/{id}/document/{docId}/paragraph/{paragraphId}")
-    public R<ParagraphBaseVO> updateParagraphById(@PathVariable String id, @PathVariable("docId") String docId, @PathVariable("paragraphId") String paragraphId, @RequestBody ParagraphUpdateDTO dto) {
+    public R<ParagraphSimpleVO> updateParagraphById(@PathVariable String id, @PathVariable("docId") String docId, @PathVariable("paragraphId") String paragraphId, @RequestBody ParagraphUpdateDTO dto) {
         ParagraphEntity paragraph = BeanUtil.copy(dto, ParagraphEntity.class);
         paragraph.setId(paragraphId);
         paragraphService.updateParagraphById(id, docId, paragraph);
-        ParagraphEntity e = paragraphService.getByKnowledgeIdAndDocIdAndId(id, docId, paragraphId);
-        return R.data(e == null ? null : BeanUtil.copy(e, ParagraphBaseVO.class));
+        return R.data(paragraphService.getByKnowledgeIdAndDocIdAndId(id, docId, paragraphId));
     }
 
     @SaCheckPerm(PermissionEnum.KNOWLEDGE_PROBLEM_RELATE)

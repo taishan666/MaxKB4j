@@ -10,16 +10,7 @@ import com.maxkb4j.common.util.MimeTypeUtils;
 import com.maxkb4j.core.assistant.Assistant;
 import com.maxkb4j.core.langchain4j.AiServiceFactory;
 import com.maxkb4j.knowledge.consts.KnowledgeType;
-import com.maxkb4j.knowledge.dto.DocStrategy;
-import com.maxkb4j.knowledge.dto.DocumentProcessDTO;
-import com.maxkb4j.knowledge.dto.DocumentSplit;
-import com.maxkb4j.knowledge.dto.ImageBatchCreateDTO;
-import com.maxkb4j.knowledge.dto.ImagePreviewImportDraft;
-import com.maxkb4j.knowledge.dto.ImagePreviewParagraphDTO;
-import com.maxkb4j.knowledge.dto.Index;
-import com.maxkb4j.knowledge.dto.ParagraphSplit;
-import com.maxkb4j.knowledge.dto.Split;
-import com.maxkb4j.knowledge.dto.Visual;
+import com.maxkb4j.knowledge.dto.*;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.entity.KnowledgeEntity;
 import com.maxkb4j.knowledge.mapper.KnowledgeMapper;
@@ -34,20 +25,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
@@ -107,7 +89,6 @@ public class ImageDocumentService {
     /**
      * 导入图片预览并创建文档：PUT .../document/image/batch_create
      */
-    @Transactional(rollbackFor = Exception.class)
     public List<DocumentVO> batchCreate(String knowledgeId, ImageBatchCreateDTO dto) throws IOException {
         if (dto == null || CollectionUtils.isEmpty(dto.getFileIdList())) {
             throw new ApiException("common.illegal.argument");
@@ -136,7 +117,7 @@ public class ImageDocumentService {
             throw new ApiException("knowledge.document.import.no.paragraphs");
         }
 
-        List<String> docIds = documentWriteService.batchCreateImageDocs(
+        List<String> docIds = documentWriteService.createDocuments(
                 knowledgeId, KnowledgeType.BASE, RESOURCE_TYPE_IMAGE, docs);
         List<DocumentVO> result = new ArrayList<>();
         for (int i = 0; i < docIds.size(); i++) {

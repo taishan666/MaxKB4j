@@ -14,7 +14,7 @@ public interface ParagraphMapper extends BaseMapper<ParagraphEntity> {
 
     List<ParagraphRagVO> retrievalParagraph(List<String> paragraphIds);
 
-    void updateStatusByIds(List<String> paragraphIds, int type, int status, int up, int next);
+    void updateStatusByIds(List<String> paragraphIds, int type, int status);
 
     List<String> listParagraphIdsByStates(String docId, int fromIndex, List<String> stateList);
 

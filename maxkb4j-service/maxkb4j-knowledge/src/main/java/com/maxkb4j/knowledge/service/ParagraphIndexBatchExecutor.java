@@ -1,16 +1,16 @@
 package com.maxkb4j.knowledge.service;
 
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.maxkb4j.common.util.BatchUtil;
+import com.maxkb4j.knowledge.consts.SourceType;
 import com.maxkb4j.knowledge.consts.TaskStatus;
 import com.maxkb4j.knowledge.consts.TaskType;
-import com.maxkb4j.knowledge.listener.DocumentIndexListener;
-import com.maxkb4j.knowledge.listener.ParagraphIndexListener;
-import com.maxkb4j.knowledge.consts.SourceType;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.entity.EmbeddingEntity;
-import com.maxkb4j.knowledge.entity.ParagraphEntity;
+import com.maxkb4j.knowledge.listener.ParagraphIndexListener;
 import com.maxkb4j.knowledge.store.IDataStore;
+import com.maxkb4j.knowledge.vo.ParagraphSimpleVO;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,12 +19,14 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 段落索引批处理器
  *
  * <p>封装文档/段落向量化索引时的状态流转与批量索引逻辑，
- * 供 {@link DocumentIndexListener} 与 {@link ParagraphIndexListener} 复用，避免重复代码。
+ * 供 {@link ParagraphIndexListener} 复用，避免重复代码。
  *
  * <p>状态约定（type=1 表示索引维度）：
  * <ul>
@@ -43,6 +45,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ParagraphIndexBatchExecutor {
 
+
+    /**
+     * 整块为一张 Markdown 图片：{@code ![alt](url)} 或 {@code ![alt](url "title")}。
+     * group(1) 为 alt 描述，group(2) 为 title 描述。
+     */
+    private static final Pattern MARKDOWN_IMAGE_CHUNK = Pattern.compile(
+            "!\\[([^\\]]*)]\\(\\s*<?[^)\\s]*>?(?:\\s+[\"'(]([^\"')]*)[\"')])?\\s*\\)");
 
     private final IDocumentService documentService;
     private final IParagraphService paragraphService;
@@ -97,9 +106,9 @@ public class ParagraphIndexBatchExecutor {
      * @return 实际写入的嵌入实体数量（标题与内容均为空白的段落会被跳过）
      */
     private int createIndexBatch(String knowledgeId, String docId, List<String> paragraphIds, EmbeddingModel embeddingModel) {
-        List<ParagraphEntity> paragraphs = new ArrayList<>(paragraphIds.size());
+        List<ParagraphSimpleVO> paragraphs = new ArrayList<>(paragraphIds.size());
         BatchUtil.protectBach(paragraphIds, ids -> {
-            paragraphs.addAll(paragraphService.listByIds(ids));
+            paragraphs.addAll(paragraphService.listSimpleByIds(knowledgeId,docId,ids));
         });
         if (CollectionUtils.isEmpty(paragraphs)) {
             return 0;
@@ -116,20 +125,37 @@ public class ParagraphIndexBatchExecutor {
         // 为每块补足来源语境，避免不同文档中的同名术语相互混淆
         String documentName = resolveDocumentName(docId);
         List<EmbeddingEntity> embeddingEntities = new ArrayList<>(paragraphs.size());
-        for (ParagraphEntity paragraph : paragraphs) {
+        for (ParagraphSimpleVO paragraph : paragraphs) {
             String title = StringUtils.trimToEmpty(paragraph.getTitle());
             String content = StringUtils.defaultString(paragraph.getContent());
             // 标题与内容均为空白的段落没有可检索信号，跳过以省去无效的向量化与全文写入
             if (StringUtils.isBlank(title) && StringUtils.isBlank(content)) {
                 continue;
             }
-            embeddingEntities.add(EmbeddingEntity.builder()
-                    .knowledgeId(knowledgeId)
-                    .documentId(docId)
-                    .sourceId(paragraph.getId())
-                    .sourceType(SourceType.PARAGRAPH)
-                    .content(buildEmbeddingText(documentName, title, content))
-                    .build());
+            List<String> chunks=paragraph.getChunks();
+            for (String chunk : chunks) {
+                String imageDescription = markdownImageDescription(chunk);
+                if (imageDescription != null) {
+                    // 纯图片块只索引描述信息：图片地址没有文本检索信号，sourceType 标记为图片供下游区分
+                    if (StringUtils.isNotBlank(imageDescription)) {
+                        embeddingEntities.add(EmbeddingEntity.builder()
+                                .knowledgeId(knowledgeId)
+                                .documentId(docId)
+                                .sourceId(IdWorker.get32UUID())
+                                .sourceType(SourceType.IMAGE)
+                                .content(imageDescription)
+                                .build());
+                    }
+                    continue;
+                }
+                embeddingEntities.add(EmbeddingEntity.builder()
+                        .knowledgeId(knowledgeId)
+                        .documentId(docId)
+                        .sourceId(paragraph.getId())
+                        .sourceType(SourceType.PARAGRAPH)
+                        .content(buildEmbeddingText(documentName, title, chunk))
+                        .build());
+            }
         }
 
         if (embeddingEntities.isEmpty()) {
@@ -138,6 +164,21 @@ public class ParagraphIndexBatchExecutor {
         compositeStore.upsert(embeddingModel, embeddingEntities);
         log.info("批量索引完成，共处理 {} 个嵌入实体", embeddingEntities.size());
         return embeddingEntities.size();
+    }
+
+    /**
+     * 整块就是一张 Markdown 图片时返回其描述信息（alt 优先，其次 title），否则返回 {@code null}。
+     */
+    private static String markdownImageDescription(String chunk) {
+        if (StringUtils.isBlank(chunk)) {
+            return null;
+        }
+        Matcher matcher = MARKDOWN_IMAGE_CHUNK.matcher(chunk.trim());
+        if (!matcher.matches()) {
+            return null;
+        }
+        String alt = StringUtils.trimToEmpty(matcher.group(1));
+        return StringUtils.isNotBlank(alt) ? alt : StringUtils.trimToEmpty(matcher.group(2));
     }
 
     /**

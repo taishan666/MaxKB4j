@@ -11,7 +11,6 @@ import com.maxkb4j.knowledge.dto.*;
 import com.maxkb4j.knowledge.entity.DocumentEntity;
 import com.maxkb4j.knowledge.service.DocumentWriteService;
 import com.maxkb4j.knowledge.service.IDocumentService;
-import com.maxkb4j.knowledge.service.IDocumentSplitApi;
 import com.maxkb4j.knowledge.service.ImageDocumentService;
 import com.maxkb4j.knowledge.service.impl.DocumentImportService;
 import com.maxkb4j.knowledge.service.impl.DocumentMigrationService;
@@ -38,7 +37,6 @@ public class DocumentController {
     private final IDocumentService documentService;
     private final DocumentImportService documentImportService;
     private final DocumentMigrationService documentMigrationService;
-    private final IDocumentSplitApi documentSplitApi;
     private final DocumentWriteService documentWriteService;
     private final ImageDocumentService imageDocumentService;
 
